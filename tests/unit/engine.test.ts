@@ -3,7 +3,7 @@ import { PERSONAS, type RoomState, type ServerMsg } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
-function setup(daySeconds = 120) {
+function setup(daySeconds = 120, happenings = false) {
   let t = 1_000_000;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -15,6 +15,7 @@ function setup(daySeconds = 120) {
     random,
     brain: new SmartBrain({ random: () => 0.6 }),
     daySecondsOverride: daySeconds,
+    happenings,
     send: (to, msg) => sent.push({ to, msg }),
     broadcast: (msg) => {
       if (msg.t === "state") last = msg.state;
@@ -191,6 +192,82 @@ describe("GameEngine", () => {
     };
     expect(await run(false)).toBe("baited");
     expect(await run(true)).toBe("exposed");
+  });
+
+  it("colleagues listen in and whisper tips; a used tip counts", async () => {
+    await g.eng.handle(a, { t: "start" });
+    const q = g.state().queue[0];
+    await g.eng.handle(a, { t: "answer", callId: q.id });
+    await g.eng.handle(b, { t: "whisper", callId: q.id, text: "Stell dich zuerst vor!" }); // no scheme yet
+    expect(g.state().calls[0].whispers).toEqual([]);
+    await g.eng.handle(a, { t: "scheme", callId: q.id, schemeId: "toaster" });
+    await g.eng.handle(a, { t: "whisper", callId: q.id, text: "Ich flüstere mir selbst" }); // not to yourself
+    await g.eng.handle(b, { t: "whisper", callId: q.id, text: "Sag: Hier ist Leon von Bros Inc." });
+    await g.eng.handle(b, { t: "whisper", callId: q.id, text: "Zu schnell hintereinander" }); // cooldown
+    await g.eng.handle(b, { t: "whisper", callId: q.id, text: "www.example.com" }); // filtered (and still in cooldown)
+    let call = g.state().calls[0];
+    expect(call.whispers.map((w) => w.text)).toEqual(["Sag: Hier ist Leon von Bros Inc."]);
+    g.skip(2000);
+    await g.eng.handle(a, { t: "say", callId: q.id, text: "Sag: Hier ist Leon von Bros Inc." });
+    call = g.state().calls[0];
+    const mine = call.messages.filter((m) => m.from === "player").at(-1)!;
+    expect(mine.notes).toContain("+ Tipp von Mia");
+    expect(call.whispers[0].used).toBe(true);
+    expect(g.state().players.find((p) => p.id === b)!.stats.tips).toBe(1);
+  });
+
+  it("office events: blackout pauses everything, the boss doubles the pay", async () => {
+    await g.eng.handle(a, { t: "start" });
+    const q = g.state().queue[0];
+    await g.eng.handle(a, { t: "answer", callId: q.id });
+    await g.eng.handle(a, { t: "scheme", callId: q.id, schemeId: "toaster" });
+    const ends = g.state().calls[0].endsAt;
+    g.eng.trigger("blackout");
+    g.eng.flush();
+    expect(g.state().happening?.id).toBe("blackout");
+    expect(g.state().calls[0].endsAt).toBe(ends + 8000);
+    const before = g.state().calls[0].messages.length;
+    g.skip(2000);
+    await g.eng.handle(a, { t: "say", callId: q.id, text: "Hallo?" });
+    expect(g.state().calls[0].messages.length).toBe(before); // nobody can type
+    g.advance(9000);
+    expect(g.state().happening).toBeNull();
+
+    g.eng.trigger("rush");
+    g.eng.flush();
+    expect(g.state().queue.length).toBeGreaterThanOrEqual(3);
+    g.advance(7000);
+
+    g.eng.trigger("boss");
+    const lines = [
+      "Guten Tag, hier ist Leon von Bros Inc. Ihr Toaster hat einen Virus, er hustet Krümel.",
+      "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.",
+      "Wie früher auf dem Leuchtturm: Auf gute Geräte muss man aufpassen, wie bei Ihren Möwen.",
+      "Das macht nur 200 Bro-Bucks.",
+      "Abgemacht? Dann überweisen Sie bitte.",
+    ];
+    for (const text of lines) {
+      if (g.state().calls[0].ended) break;
+      g.skip(2000);
+      await g.eng.handle(a, { t: "say", callId: q.id, text });
+    }
+    const call = g.state().calls[0];
+    expect(call.outcome).toBe("paid");
+    expect(call.messages.some((m) => m.text.includes("doppelt"))).toBe(true);
+  });
+
+  it("plans random office events during the day", () => {
+    const h = setup(360, true);
+    const x = h.eng.join({ name: "A", color: "", hair: "" })!.id;
+    h.eng.join({ name: "B", color: "", hair: "" });
+    void h.eng.handle(x, { t: "start" });
+    const seen = new Set<string>();
+    for (let i = 0; i < 340; i++) {
+      h.advance(1000);
+      const id = h.state().happening?.id;
+      if (id) seen.add(id);
+    }
+    expect(seen.size).toBe(3);
   });
 
   it("host leaves: the next player becomes host", async () => {

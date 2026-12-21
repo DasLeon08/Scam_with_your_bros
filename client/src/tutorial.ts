@@ -36,8 +36,8 @@ export const TUTORIAL: TutorialStep[] = [
     bg: "#ff9a3c",
   },
   {
-    title: "4 · Im Team hacken",
-    text: "Wer gerade nicht telefoniert, hackt den Comic-PC des Anrufers: Tippe die Codes in der richtigen Reihenfolge an (falsche Taste = −2 s). Gefundene Infos erscheinen beim Gespräch. Wer sie erwähnt, bekommt viel Vertrauen.",
+    title: "4 · Im Team helfen",
+    text: "Wer gerade nicht telefoniert, hilft: 👂 Mithören und dem Kollegen Tipps flüstern (sagt er sie, gibt's Vertrauen extra). Oder den Comic-PC des Anrufers hacken: Codes der Reihe nach antippen (falsche Taste = −2 s). Gefundene Infos bringen viel Vertrauen.",
     art: `<div class="tut-hex"><b>B4</b><b>7E</b><b class="on">1F</b><b>C0</b><b>FF</b><b>4C</b></div>`,
     bg: "#9b7bff",
   },
@@ -49,7 +49,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "6 · Quote, Chef und Shop",
-    text: "Knackt die Tagesquote! Am Feierabend bewertet Chef Bruno euren Tag mit Sternen. Danach kauft ihr im Bro-Shop gemeinsam Upgrades und neue Maschen. Viel Spass!",
+    text: "Knackt die Tagesquote! Aber Achtung, im Büro passiert immer was: Der Chef hört mit, der Strom fällt aus, ein Ansturm kommt. Am Feierabend bewertet Chef Bruno euren Tag mit Sternen, danach kauft ihr im Bro-Shop Upgrades und neue Maschen. Viel Spass!",
     art: big(art.boss(150)),
     bg: "#ffc63b",
   },

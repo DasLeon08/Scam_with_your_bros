@@ -79,4 +79,11 @@ export const sfx = {
   tap() {
     tone(1200, 0, 0.03, "square", 0.025);
   },
+  whisper() {
+    tone(1320, 0, 0.07, "sine", 0.05);
+    tone(1760, 0.09, 0.1, "sine", 0.04);
+  },
+  alarm() {
+    for (let i = 0; i < 3; i++) tone(620, i * 0.18, 0.12, "sawtooth", 0.035, 420);
+  },
 };

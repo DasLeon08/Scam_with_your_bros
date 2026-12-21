@@ -1,0 +1,90 @@
+/**
+ * The callers read their lines aloud with the browser's own speech output (no AI, no service, no files).
+ * Every caller gets their own pitch and speed. Can be switched off; the choice is remembered per device.
+ */
+import { isMuted } from "./sound";
+
+const KEY = "bros.voice";
+
+/** pitch 0–2, rate 0.1–10 (1 = normal). */
+const VOICES: Record<string, { pitch: number; rate: number }> = {
+  gustav: { pitch: 0.55, rate: 0.85 },
+  kiki: { pitch: 1.7, rate: 1.25 },
+  balduin: { pitch: 0.85, rate: 0.95 },
+  wilma: { pitch: 1.35, rate: 1.3 },
+  lotte: { pitch: 1.25, rate: 0.82 },
+  ronny: { pitch: 0.75, rate: 1.2 },
+  bluemchen: { pitch: 1.05, rate: 0.75 },
+};
+
+let on = (() => {
+  try {
+    return localStorage.getItem(KEY) !== "0";
+  } catch {
+    return true;
+  }
+})();
+
+const synth = (): SpeechSynthesis | null => {
+  try {
+    return typeof speechSynthesis === "undefined" ? null : speechSynthesis;
+  } catch {
+    return null;
+  }
+};
+
+export const canSpeak = () => synth() !== null;
+export const voiceOn = () => on && canSpeak();
+
+export function toggleVoice(): boolean {
+  on = !on;
+  try {
+    localStorage.setItem(KEY, on ? "1" : "0");
+  } catch {
+    /* private mode */
+  }
+  if (!on) synth()?.cancel();
+  return on;
+}
+
+function germanVoice(s: SpeechSynthesis): SpeechSynthesisVoice | null {
+  const all = s.getVoices();
+  return all.find((v) => v.lang === "de-CH") ?? all.find((v) => v.lang === "de-DE") ?? all.find((v) => v.lang.startsWith("de")) ?? null;
+}
+
+/** Emojis, hashtags and stage directions (*ächz*) sound silly when read aloud. */
+function speakable(text: string): string {
+  return text
+    .replace(/#\S+/g, "")
+    .replace(/\*[^*]+\*/g, "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/[«»]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Reads a caller's line; a new line cuts off the old one. */
+export function speak(personaId: string, text: string) {
+  const s = synth();
+  if (!s || !on || isMuted()) return;
+  const words = speakable(text);
+  if (!words) return;
+  try {
+    s.cancel();
+    const u = new SpeechSynthesisUtterance(words);
+    const v = VOICES[personaId] ?? { pitch: 1, rate: 1 };
+    u.lang = "de-DE";
+    const voice = germanVoice(s);
+    if (voice) u.voice = voice;
+    u.pitch = v.pitch;
+    u.rate = v.rate;
+    u.volume = 0.9;
+    s.speak(u);
+  } catch {
+    /* some browsers block speech until the first click */
+  }
+}
+
+export function hush() {
+  synth()?.cancel();
+}

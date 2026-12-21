@@ -157,6 +157,28 @@ button.chip.on { background: var(--mustard); }
 .why .good { background: #c9f5d9; color: #11663a; }
 .why .bad { background: #ffd7d7; color: #9b1c1c; }
 .typing .concern { font-style: normal; color: var(--ink); font-weight: 700; }
+.sugg .chip.tip { background: var(--pink); color: #fff; animation: pop .3s ease-out; }
+.listen-h { background: var(--violet); color: #fff; }
+.listen-h .step { color: var(--ink); }
+.listen-h .btn { flex: none; }
+.tips-sent { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; font-weight: 800; }
+.tips-sent span { border: 2px dashed var(--ink); border-radius: 8px; padding: 1px 7px; background: #fff; }
+.tips-sent span.used { border-style: solid; background: #c9f5d9; }
+.tips-sent .hint-s { border: 0; background: none; padding: 0; color: var(--muted); font-weight: 700; }
+.lc-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.qitem .btn { padding: 2px 8px; }
+.happening { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 700; animation: pop .3s ease-out; }
+.happening b { font-family: "Lilita"; font-size: 18px; display: flex; gap: 6px; align-items: center; }
+.happening .t { margin-left: auto; }
+.happening.h-boss { background: #ffd7d7; }
+.happening.h-coffee { background: #f3d9b8; }
+.happening.h-rush { background: var(--sky); }
+.blackout { position: absolute; inset: 0; z-index: 30; pointer-events: none; background: rgba(10, 8, 20, .82); display: none; place-items: center; }
+.blackout.on { display: grid; animation: flicker 1.2s steps(2) 2; }
+.blackout div { text-align: center; color: #ffe27a; display: flex; flex-direction: column; gap: 6px; }
+.blackout b { font-family: "Lilita"; font-size: 64px; text-shadow: 0 0 24px rgba(255, 226, 122, .6); }
+.blackout span { font-size: 20px; font-weight: 800; color: #fff; }
+@keyframes flicker { 0% { opacity: 1; } 50% { opacity: .2; } 100% { opacity: 1; } }
 .debrief { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto 10px; text-align: left; }
 .debrief > div { border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .debrief b { font-size: 14px; }

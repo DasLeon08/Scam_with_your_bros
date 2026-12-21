@@ -9,6 +9,8 @@ export interface PlayerStats {
   hacks: number;
   hangups: number;
   baited: number;
+  /** Whispered tips that a colleague used on the phone. */
+  tips: number;
 }
 
 export interface PlayerView {
@@ -81,8 +83,33 @@ export interface CallView {
   proof: [number, number];
   /** Sentences that fit the moment (for the player on the phone). */
   suggest: string[];
+  /** The caller talks with "du". */
+  du: boolean;
   /** After the call: what worked and what didn't. */
   summary?: { good: string[]; bad: string[] };
+  /** Tips from colleagues who listen in (newest last). */
+  whispers: Whisper[];
+}
+
+export interface Whisper {
+  id: number;
+  playerId: string;
+  name: string;
+  text: string;
+  /** The person on the phone said it. */
+  used: boolean;
+}
+
+export type HappeningId = "boss" | "blackout" | "coffee" | "rush";
+
+/** Something that happens in the office for a short time. */
+export interface Happening {
+  id: HappeningId;
+  emoji: string;
+  title: string;
+  text: string;
+  startedAt: number;
+  endsAt: number;
 }
 
 export interface HackView {
@@ -148,6 +175,8 @@ export interface RoomState {
   owned: string[];
   votes: Record<string, string[]>;
   schemes: string[];
+  /** What is going on in the office right now (boss listens in, blackout, …). */
+  happening: Happening | null;
 }
 
 export type ClientMsg =
@@ -160,6 +189,7 @@ export type ClientMsg =
   | { t: "scheme"; callId: string; schemeId: string }
   | { t: "say"; callId: string; text: string }
   | { t: "hangup"; callId: string }
+  | { t: "whisper"; callId: string; text: string }
   | { t: "hack"; callId: string }
   | { t: "tap"; index: number }
   | { t: "closeHack" }

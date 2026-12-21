@@ -117,6 +117,8 @@ export interface MindView {
   /** Example sentences that fit the moment. */
   suggest: string[];
   mood: string;
+  /** The caller talks with "du". */
+  du: boolean;
 }
 
 const CONCERN: Record<Stage, string> = {
@@ -206,6 +208,7 @@ export function viewOf(mind: CallerMind, persona: Persona, scheme: Scheme, playe
     proof: [Math.min(mind.proof, v.proofNeeded), v.proofNeeded],
     suggest: suggestionsFor(mind, persona, scheme, playerName),
     mood: mind.mood,
+    du: v.du,
   };
 }
 

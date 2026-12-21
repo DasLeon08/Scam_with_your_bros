@@ -38,6 +38,12 @@ Then spend your Bro-Bucks in the shop. Rooms are private: create one and share t
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
 
+## Update-Notizen 1.2
+
+- Mithören und Flüstern: Kollegen hören bei Anrufen mit und flüstern Tipps
+- Die Anrufer sprechen mit eigener Stimme (abschaltbar mit 🗣)
+- Büro-Chaos: Der Chef hört mit, Stromausfall, Kaffee-Rush und Ansturm
+
 ## Update-Notizen 1.1
 
 - Viel schlauere Anrufer: Gespräche in Schritten (Wer? → Was? → Beweis → Preis → Deal), sie verstehen Verneinungen,

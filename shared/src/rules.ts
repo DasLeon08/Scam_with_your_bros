@@ -26,7 +26,21 @@ export const RULES = {
   cactusFactor: 0.75,
   maxDelta: 20,
   chatHistory: 40,
+  /** Seconds between two tips of one player. */
+  whisperCooldown: 3,
+  /** Tips kept per call. */
+  whisperKeep: 4,
+  /** Trust bonus when the person on the phone uses a colleague's tip. */
+  tipBonus: 3,
 };
+
+/** Short office events during the shift. Durations in seconds. */
+export const HAPPENINGS = {
+  boss: { emoji: "👔", title: "Chef hört mit!", text: "Erfolge zählen doppelt, aufgelegte Anrufe kosten 30 Bro-Bucks.", seconds: 30 },
+  blackout: { emoji: "⚡", title: "Stromausfall!", text: "Niemand kann tippen. Die Anrufer warten so lange.", seconds: 8 },
+  coffee: { emoji: "☕", title: "Kaffee-Rush!", text: "Alle sind gut drauf: +3 Vertrauen pro Nachricht.", seconds: 25 },
+  rush: { emoji: "📞", title: "Ansturm!", text: "Drei Telefone klingeln gleichzeitig!", seconds: 6 },
+} as const;
 
 export function starsFor(bucks: number, quota: number): number {
   const r = quota > 0 ? bucks / quota : 0;

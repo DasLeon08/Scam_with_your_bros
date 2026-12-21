@@ -17,6 +17,7 @@ import * as art from "./art";
 import { Connection, createRoom, inToki, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { TUTORIAL, markTutorialDone, tutorialDone } from "./tutorial";
 import { isMuted, sfx, toggleMute } from "./sound";
+import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
 
 /* ================================================================== */
 /* state                                                              */
@@ -30,8 +31,10 @@ let titleError = "";
 let busy = false;
 let lastCallId: string | null = null;
 let resultCall: CallView | null = null;
-/** For sounds: what the last state looked like. */
-let heard = { queue: 0, msgs: 0 };
+/** The colleague's call I listen in on. */
+let listenId: string | null = null;
+/** For sounds and voices: what the last state looked like. */
+let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0 };
 let nameTouched = false;
 let scored = "";
 const invited = normalizeCode(linkCode());
@@ -151,6 +154,8 @@ async function createAndJoin() {
 }
 
 function leave(error = "") {
+  hush();
+  listenId = null;
   conn?.close();
   conn = null;
   S = null;
@@ -177,6 +182,35 @@ function listen(next: RoomState) {
     if (mine?.delta !== undefined && c.messages.at(-1)?.from === "caller") (mine.delta >= 0 ? sfx.up : sfx.down)();
   }
   heard.msgs = n;
+
+  // the caller speaks: on my call, on the call I listen to, and the last words of a call that just ended
+  const voiced = c ?? next.calls.find((x) => x.id === listenId) ?? next.calls.find((x) => x.id === heard.callId);
+  if (voiced) {
+    const latest = voiced.messages.reduce((t, m) => Math.max(t, m.at), 0);
+    if (voiced.id !== heard.callId) {
+      heard.callId = voiced.id;
+      heard.lastAt = voiced.playerId === me ? 0 : latest; // listening in starts now, my own call from the greeting
+    }
+    const fresh = voiced.messages.filter((m) => m.from === "caller" && m.at > heard.lastAt);
+    if (fresh.length) speak(voiced.personaId, fresh.map((m) => m.text).join(" "));
+    heard.lastAt = Math.max(heard.lastAt, latest);
+  } else if (heard.callId) {
+    heard.callId = "";
+  }
+
+  // a colleague whispers me a tip
+  const tips = c?.whispers ?? [];
+  const newest = tips.reduce((t, w) => Math.max(t, w.id), 0);
+  if (newest > heard.whisper && tips.some((w) => w.id > heard.whisper && !w.used)) sfx.whisper();
+  heard.whisper = Math.max(heard.whisper, newest);
+
+  // something happens in the office
+  const h = next.happening;
+  if (h && h.startedAt !== heard.happening) {
+    heard.happening = h.startedAt;
+    sfx.alarm();
+    toast(`${h.emoji} ${h.title}`, h.id === "boss" || h.id === "blackout" ? "bad" : "good");
+  }
 }
 
 function onEvent(e: GameEvent) {
@@ -380,6 +414,7 @@ function mountDay(): Mounted {
       <div class="panel center" id="center"></div>
       <div class="col side" id="side"></div>
     </div>
+    <div class="blackout" id="blackout"></div>
   </section>`;
   let centerKey = "";
   return {
@@ -407,11 +442,13 @@ function mountDay(): Mounted {
         <span class="roomchip" title="Raumcode">${esc(s.code)}</span>
         <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38)}</span>`).join("")}</div>
         ${isHost() ? `<button class="btn xs ghost" data-act="endday" title="Schicht für alle beenden">🔔 Feierabend</button>` : ""}
+        ${canSpeak() ? `<button class="btn xs ghost" data-act="voice" title="Stimmen der Anrufer an/aus" aria-label="Stimmen an/aus">${voiceOn() ? "🗣" : "🤐"}</button>` : ""}
         <button class="btn xs ghost" data-act="mute" title="Ton an/aus" aria-label="Ton an/aus">${isMuted() ? "🔇" : "🔊"}</button>
         <button class="btn xs ghost" data-act="leave" title="Raum verlassen">🚪</button>`;
 
-      // left: the caller I'm dealing with, or my desk
-      const target = call ?? (hack && s.calls.find((c) => c.id === hack.callId)) ?? (resultCall && !hack ? resultCall : null);
+      // left: the caller I'm dealing with (or listening to), or my desk
+      const listening = !call && !hack && !resultCall && listenId ? s.calls.find((c) => c.id === listenId && !c.ended) : undefined;
+      const target = call ?? (hack && s.calls.find((c) => c.id === hack.callId)) ?? (resultCall && !hack ? resultCall : null) ?? listening ?? null;
       $("#left")!.innerHTML = target ? callerCard(target) : deskCard();
 
       // center
@@ -421,13 +458,19 @@ function mountDay(): Mounted {
       else if (hack) key = `hack:${hack.callId}`;
       else if (resultCall) key = `result:${resultCall.id}`;
       else key = "office";
+      // listening in on a colleague's call (until it ends or I get busy)
+      const listened = listenId ? s.calls.find((c) => c.id === listenId && !c.ended && c.schemeId) : undefined;
+      if (listenId && !listened) listenId = null;
+      if (key === "office" && listened) key = `listen:${listened.id}`;
       const center = $("#center")!;
       if (key !== centerKey) {
         centerKey = key;
-        center.innerHTML = key.startsWith("call:") ? callSkeleton() : "";
+        center.innerHTML = key.startsWith("call:") ? callSkeleton() : key.startsWith("listen:") ? listenSkeleton() : "";
         if (key.startsWith("call:")) setTimeout(() => $<HTMLInputElement>("#say")?.focus(), 0);
+        if (key.startsWith("listen:")) setTimeout(() => $<HTMLInputElement>("#whisper")?.focus(), 0);
       }
       if (key.startsWith("call:")) updateCall(call!);
+      else if (key.startsWith("listen:")) updateListen(listened!);
       else if (key.startsWith("scheme:")) center.innerHTML = schemePicker(call!);
       else if (key.startsWith("hack:")) center.innerHTML = hackView();
       else if (key.startsWith("result:")) center.innerHTML = resultView(resultCall!);
@@ -438,17 +481,30 @@ function mountDay(): Mounted {
       $("#side")!.innerHTML = `
         ${key === "office" ? "" : `<div class="panel"><h3>📞 Warteschlange (${s.queue.length})</h3>${
           s.queue.length
-            ? s.queue.map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span></div>`).join("")
+            ? s.queue
+                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="Abnehmen">📞</button>` : ""}</div>`)
+                .join("")
             : `<p class="hint">Gerade ruhig…</p>`
         }${free ? "" : `<p class="disc">Erst auflegen, dann abnehmen.</p>`}</div>`}
+        ${happeningPanel()}
         <div class="panel"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
           .map((p) => `<div class="mate-row" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b><span class="st">${esc(p.status)}</span></div></div>`)
           .join("")}</div>
         ${bossTick()}`;
+      const dark = s.happening?.id === "blackout";
+      const bo = $("#blackout")!;
+      bo.classList.toggle("on", dark);
+      bo.innerHTML = dark ? `<div><b>⚡ Stromausfall!</b><span>Niemand kann tippen. Noch <span data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
       updateChat();
       tickTimers();
     },
   };
+}
+
+function happeningPanel() {
+  const h = S!.happening;
+  if (!h || h.id === "blackout") return "";
+  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} <span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span></div>`;
 }
 
 function trustBar(trust: number, h = 26) {
@@ -502,12 +558,13 @@ function officeView() {
             const p = player(c.playerId);
             return `<div class="livecall">${art.caller(c.avatar, 44)}<div class="info"><b style="font-size:14px">${esc(c.name)}</b> mit ${esc(p?.name ?? "?")}${c.schemeId ? ` · «${esc(schemeById(c.schemeId)?.title)}»` : " · wählt Masche"}
               <div class="bar"><i style="width:${c.trust}%; background:var(--mustard)"></i></div></div>
+              <div class="lc-btns">${c.schemeId ? `<button class="btn xs" data-act="listen" data-v="${c.id}">👂 Mithören</button>` : ""}
               ${c.hiddenIntel > 0
                 ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}" ${hackBusy ? "disabled" : ""}>💻 PC hacken</button>`
-                : `<span class="chip">🔒 Alles gefunden</span>`}</div>`;
+                : `<span class="chip">🔒 Alles gefunden</span>`}</div></div>`;
           })
           .join("")
-      : `<div class="empty-note">Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier den PC seines Anrufers hacken.</div>`}
+      : `<div class="empty-note">Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier mithören, ihm Tipps flüstern oder den PC seines Anrufers hacken.</div>`}
   </div>`;
 }
 
@@ -546,15 +603,67 @@ function updateCall(c: CallView) {
   box.innerHTML = c.messages.map((m) => msgHtml(c, m)).join("");
   box.scrollTop = box.scrollHeight;
   $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} denkt nach…` : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
+  const tips = c.whispers
+    .filter((w) => !w.used)
+    .slice(-2)
+    .reverse()
+    .map((w) => `<button class="chip tip" data-act="insert" data-v="${esc(w.text)}" title="Tipp von ${esc(w.name)}">🤫 ${esc(w.name)}: ${esc(w.text.length > 50 ? `${w.text.slice(0, 48)}…` : w.text)}</button>`);
   const chips = c.intel
     .filter((i) => !i.used)
     .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`Ich weiss da was: ${i.label}`)}">🔓 Intel: ${esc(i.label.slice(0, 34))}${i.label.length > 34 ? "…" : ""}</button>`);
   // sentences that fit the moment: the caller's brain knows what it wants to hear
+  chips.unshift(...tips);
   for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(x.length > 58 ? `${x.slice(0, 56)}…` : x)}</button>`);
   chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">📴 Auflegen</button>`);
   $("#sugg")!.innerHTML = chips.join("");
+  const dark = S?.happening?.id === "blackout";
   const btn = $<HTMLButtonElement>("#say-btn")!;
-  btn.disabled = c.thinking;
+  btn.disabled = c.thinking || dark;
+  $<HTMLInputElement>("#say")!.placeholder = dark ? "⚡ Kein Strom… gleich geht's weiter." : "Was sagst du dem Anrufer?";
+  if (dark) $("#typing")!.textContent = "⚡ Stromausfall: Der Anrufer wartet.";
+}
+
+function listenSkeleton() {
+  return `<div class="chat-h listen-h" id="listen-h"></div>
+    <div class="msgs scroll" id="msgs"></div>
+    <div class="composer">
+      <div class="typing" id="typing"></div>
+      <div class="tips-sent" id="tips-sent"></div>
+      <div class="sugg" id="sugg"></div>
+      <form class="row" data-form="whisper" autocomplete="off"><input id="whisper" class="input" maxlength="120" placeholder="Flüster-Tipp…"><button class="btn sm pink" id="whisper-btn">🤫 Flüstern</button></form>
+    </div>`;
+}
+
+/** Listening in on a colleague's call: read along and whisper tips. */
+function updateListen(c: CallView) {
+  const sc = schemeById(c.schemeId!)!;
+  const talker = player(c.playerId);
+  const steps = c.stages.map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}</span>`).join("");
+  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">Du hörst mit: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="steps">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
+    <span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>
+    ${c.hiddenIntel > 0 && !myHack() ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}">💻 Hacken</button>` : ""}
+    <button class="btn xs ghost" data-act="unlisten" title="Zurück ins Büro">✕</button>`;
+  const box = $("#msgs")!;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = c.messages.map((m) => msgHtml(c, m)).join("");
+  if (atEnd || box.dataset.call !== c.id) box.scrollTop = box.scrollHeight;
+  box.dataset.call = c.id;
+  $("#typing")!.innerHTML = c.thinking
+    ? `${esc(first(c.name))} denkt nach…`
+    : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
+  const mine = c.whispers.filter((w) => w.playerId === me);
+  $("#tips-sent")!.innerHTML = mine.length
+    ? mine.map((w) => `<span class="${w.used ? "used" : ""}">${w.used ? "✔" : "🤫"} ${esc(w.text)}</span>`).join("")
+    : `<span class="hint-s">Flüstere ${esc(first(talker?.name ?? "deinem Kollegen"))} einen Tipp. Sagt er ihn, gibt es Vertrauen extra.</span>`;
+  // ideas: what this caller likes (from the caller card) and sentences that fit the moment
+  const persona = personaById(c.personaId);
+  const said = c.messages.filter((m) => m.from === "player").map((m) => m.text.toLowerCase()).join(" ");
+  const likes = (persona?.likes ?? []).filter((w) => w.length > 3 && !said.includes(w)).slice(0, 2);
+  const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+  const ideas = [...likes.map((w) => (c.du ? `Apropos ${cap(w)}: Da kennst du dich doch aus, oder?` : `Apropos ${cap(w)}: Da kennen Sie sich doch aus, oder?`)), ...c.suggest.slice(0, 2)];
+  $("#sugg")!.innerHTML = ideas
+    .map((x) => `<button class="chip say" data-act="whisperins" data-v="${esc(x)}">💡 ${esc(x.length > 54 ? `${x.slice(0, 52)}…` : x)}</button>`)
+    .join("");
 }
 
 function msgHtml(c: CallView, m: CallView["messages"][number]) {
@@ -659,8 +768,8 @@ function mountReview(): Mounted {
           <div><small>Anrufe</small><b>${r.calls}</b> <span class="chip">${r.wins} erfolgreich</span></div>
           <div><small>Aufgelegt</small><b>${r.hangups}</b> ${r.baited ? `<span class="chip" style="background:#ffd4d4">${r.baited} Scambaiter</span>` : ""}</div>
         </div>
-        <table><tr><th>Bro</th><th>Anrufe</th><th>Erfolge</th><th>Hacks</th><th>Bro-Bucks</th><th>Auszeichnung</th></tr>
-          ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
+        <table><tr><th>Bro</th><th>Anrufe</th><th>Erfolge</th><th>Hacks</th><th>Tipps</th><th>Bro-Bucks</th><th>Auszeichnung</th></tr>
+          ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.tips}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
         </table>
         <div class="notes">
           <div><b class="display" style="font-size:17px">📝 Notizen vom Chef</b><br>${r.notes.map(esc).join("<br>")}</div>
@@ -809,6 +918,7 @@ stage.addEventListener("click", async (e) => {
       if (confirm("Schicht für alle beenden und zur Chef-Bewertung?")) send({ t: "endDay" });
       break;
     case "answer":
+      listenId = null;
       send({ t: "answer", callId: v });
       break;
     case "scheme":
@@ -827,8 +937,33 @@ stage.addEventListener("click", async (e) => {
     }
     case "hack":
       resultCall = null;
+      listenId = null;
       send({ t: "hack", callId: v });
       break;
+    case "voice": {
+      const on = toggleVoice();
+      el.textContent = on ? "🗣" : "🤐";
+      toast(on ? "🗣 Die Anrufer sprechen jetzt laut." : "🤐 Stimmen aus.");
+      break;
+    }
+    case "listen":
+      listenId = v;
+      resultCall = null;
+      render();
+      break;
+    case "unlisten":
+      listenId = null;
+      hush();
+      render();
+      break;
+    case "whisperins": {
+      const input = $<HTMLInputElement>("#whisper");
+      if (input) {
+        input.value = v.slice(0, 120);
+        input.focus();
+      }
+      break;
+    }
     case "mute": {
       const off = toggleMute();
       el.textContent = off ? "🔇" : "🔊";
@@ -902,6 +1037,14 @@ stage.addEventListener("submit", (e) => {
     case "chat": {
       const input = $<HTMLInputElement>("#tc-in")!;
       if (input.value.trim()) send({ t: "chat", text: input.value });
+      input.value = "";
+      break;
+    }
+    case "whisper": {
+      const input = $<HTMLInputElement>("#whisper")!;
+      if (!listenId || !input.value.trim()) return;
+      send({ t: "whisper", callId: listenId, text: input.value });
+      sfx.whisper();
       input.value = "";
       break;
     }

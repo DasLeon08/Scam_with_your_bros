@@ -16,24 +16,38 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Wer abnimmt, wählt eine Masche und chattet: sich vorstellen, das Problem erklären, den Anrufer überzeugen,
    einen Preis nennen und den Deal abschliessen. Dann zahlt er Bro-Bucks. Bei 0 % Vertrauen oder wenn die
    Geduld zu Ende ist, legt er auf.
-3. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers, indem sie Codes in der richtigen
+3. **Mithören und Flüstern:** Wer gerade nicht telefoniert, kann bei Kollegen mithören (👂), sieht das ganze
+   Gespräch und was der Anrufer gerade wissen will, und flüstert Tipps. Der Tipp erscheint beim Kollegen als
+   Vorschlag. Sagt er ihn, gibt es +3 Vertrauen, und der Flüsterer bekommt den Punkt (Auszeichnung
+   «🤫 Souffleur des Tages»).
+4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers, indem sie Codes in der richtigen
    Reihenfolge antippen (falsche Taste = −2 s). Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
    im Gespräch einen Vertrauensbonus.
-4. **Scambaiter:** «Herr Blümchen» ist in Wahrheit Agent Brösel. Wer ihm vertraut, verliert Bro-Bucks und
+5. **Scambaiter:** «Herr Blümchen» ist in Wahrheit Agent Brösel. Wer ihm vertraut, verliert Bro-Bucks und
    bekommt Katzen-Pop-ups. Wer seinen Dienstausweis hackt und ihn enttarnt, bekommt einen Bonus.
-5. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
-6. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
+6. **Büro-Chaos:** Zwei- bis dreimal pro Schicht passiert etwas:
+   - 👔 **Chef hört mit** (30 s): Erfolge zählen doppelt, aufgelegte Anrufe kosten 30 Bro-Bucks.
+   - ⚡ **Stromausfall** (8 s): Niemand kann tippen oder hacken. Anrufer und Timer warten so lange.
+   - ☕ **Kaffee-Rush** (25 s): +3 Vertrauen auf jede Nachricht.
+   - 📞 **Ansturm:** Drei Telefone klingeln gleichzeitig.
+7. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
+8. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
 
 **Anrufer:** Gustav Grummelbart (Leuchtturmwärter), Kiki Sternschnuppe (Influencerin), Prof. Dr. Balduin Knopf
 (Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin), Oma Lotte Löffel (Backweltmeisterin a. D.),
 Ronny Rakete (Fitness-Coach) und Herr Blümchen (Scambaiter).
 
-**Ton:** Kleine Soundeffekte (Klingeln, Kasse, Auflegen, Intel) entstehen per WebAudio, ganz ohne Audiodateien.
-Der 🔊-Knopf oben schaltet sie aus.
+**Ton:** Kleine Soundeffekte (Klingeln, Kasse, Auflegen, Intel, Flüstern, Alarm) entstehen per WebAudio, ganz ohne
+Audiodateien. Der 🔊-Knopf oben schaltet sie aus.
+
+**Stimmen:** Die Anrufer lesen ihre Antworten laut vor, mit der eingebauten Sprachausgabe des Browsers
+(`speechSynthesis`, keine KI, kein Dienst). Jede Figur hat ihre eigene Tonhöhe und ihr eigenes Tempo: Gustav tief
+und langsam, Kiki hoch und schnell. Man hört den eigenen Anruf und den, bei dem man mithört. Der 🗣-Knopf oben
+schaltet die Stimmen aus.
 
 ## Tutorial
 
-Beim ersten Öffnen erscheint eine kurze Anleitung mit 7 Schritten: Raum per Code, Abnehmen, Vertrauen, Hacken,
+Beim ersten Öffnen erscheint eine kurze Anleitung mit 7 Schritten: Raum per Code, Abnehmen, Gespräch, Team-Hilfe,
 Scambaiter, Quote, Chef und Shop. Sie lässt sich jederzeit mit «Überspringen» oder Esc schliessen und kommt danach
 nicht mehr von selbst. Über **«❓ So geht's»** auf dem Titelscreen und in der Lobby öffnet man sie wieder
 (`client/src/tutorial.ts`).

@@ -17,8 +17,26 @@ async function tryClick(page: Page, selector: string) {
 
 /** A simple player bot that only uses what a human sees and clicks. */
 async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
+  let whispers = 0;
+  const seen = new Set<string>();
   while (!(await page.locator("#report").count())) {
-    if (await page.locator("[data-act=scheme]").count()) {
+    // office events (boss listens in, blackout, coffee, rush)
+    const ev = (await page.locator(".happening b, .blackout.on b").first().textContent({ timeout: 200 }).catch(() => null))?.replace(/\s*\d+:\d+$/, "").trim();
+    if (ev && !seen.has(ev)) {
+      seen.add(ev);
+      log.push(`${role} sees event: ${ev}`);
+    }
+    if (await page.locator("#whisper").count()) {
+      // listening in: whisper the first idea, then go back to the office
+      await tryClick(page, ".sugg [data-act=whisperins]");
+      if ((await page.locator("#whisper").inputValue().catch(() => "")).trim()) {
+        await page.locator("#whisper").press("Enter").catch(() => {});
+        whispers++;
+        log.push(`${role}: whispered a tip`);
+      }
+      await page.waitForTimeout(400);
+      await tryClick(page, "[data-act=unlisten]");
+    } else if (await page.locator("[data-act=scheme]").count()) {
       await tryClick(page, "[data-act=scheme][data-v=toaster]");
     } else if (await page.locator("#say").count()) {
       const caller = (await page.locator(".caller h2").first().textContent()) ?? "";
@@ -28,7 +46,7 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
         else await tryClick(page, ".sugg [data-act=hangup]");
       } else if (await page.locator("#say-btn:not([disabled])").count()) {
         // the bot says what a player would: the intel if there is some, else the first suggested sentence
-        if (!(await tryClick(page, ".sugg .chip.hot"))) await tryClick(page, ".sugg .chip.say");
+        if (!(await tryClick(page, ".sugg .chip.hot")) && !(await tryClick(page, ".sugg .chip.tip"))) await tryClick(page, ".sugg .chip.say");
         if ((await page.locator("#say").inputValue().catch(() => "")).trim()) await page.locator("#say").press("Enter").catch(() => {});
         await page.waitForTimeout(1700); // the server's cooldown between messages
       }
@@ -46,6 +64,8 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
     } else if (await page.locator("[data-act=dismiss]").count()) {
       log.push(`${role}: ${(await page.locator(".result h1").textContent())?.trim()}`);
       await tryClick(page, "[data-act=dismiss]");
+    } else if (role === "hacker" && whispers < 2 && (await page.locator(".office [data-act=listen]").count())) {
+      await tryClick(page, ".office [data-act=listen]");
     } else if (role === "hacker" && (await page.locator(".office [data-act=hack]:not([disabled])").count())) {
       await tryClick(page, ".office [data-act=hack]");
     } else if (await page.locator(".office [data-act=answer]").count()) {
@@ -113,6 +133,8 @@ test("two browser windows play a complete day in one room", async ({ browser }) 
   const calls = Number((await A.locator(".resgrid div").nth(1).locator("b").textContent())!.trim());
   console.log(`Review: ${quota.replace(/\s+/g, " ")} · ${calls} calls`);
   expect(calls).toBeGreaterThanOrEqual(3);
+  expect(log.some((l) => l.includes("whispered"))).toBe(true);
+  expect(log.some((l) => l.includes("sees event"))).toBe(true);
   await A.screenshot({ path: "test-results/review.png" });
 
   // shop and the next day

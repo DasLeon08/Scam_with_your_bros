@@ -6,13 +6,13 @@
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.1",
-  "update_title": "Schlauere Anrufer",
+  "version": "1.2",
+  "update_title": "Teamwork und Büro-Chaos",
   "notes": [
-    "Viel schlauere Anrufer: Gespräche in Schritten (Wer? → Was? → Beweis → Preis → Deal)",
-    "Unter jeder Nachricht steht, was sie bewirkt hat, nach dem Anruf gibt es ein Fazit",
-    "Zwei neue Anrufer: Oma Lotte Löffel und Ronny Rakete",
-    "Soundeffekte, abschaltbar mit 🔊"
+    "Mithören und Flüstern: Kollegen hören bei Anrufen mit und flüstern Tipps",
+    "Die Anrufer sprechen mit eigener Stimme (abschaltbar mit 🗣)",
+    "Büro-Chaos: Der Chef hört mit, Stromausfall, Kaffee-Rush und Ansturm",
+    "Neu seit 1.1: schlauere Anrufer in Schritten, Oma Lotte und Ronny Rakete"
   ],
   "cover_image": "cover.png",
   "screenshots": [
