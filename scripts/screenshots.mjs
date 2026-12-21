@@ -53,7 +53,7 @@ const say = async (text) => {
   await A.press("#say", "Enter");
   await A.waitForTimeout(1700);
 };
-await say("Guten Tag! Hier ist die Abteilung für Küchengeräte-Gesundheit. Ihr Toaster hustet seit Dienstag.");
+await say("Guten Tag, hier ist Leon von Bros Inc., Abteilung Toasterheilkunde.");
 // Mia solves the minigame halfway for the hack screenshot, then finishes it
 const tapNext = async () => {
   const code = (await B.locator(".seq span.next").textContent({ timeout: 2000 }).catch(() => ""))?.trim();
@@ -66,6 +66,7 @@ await shot(B, "shots/3.png");
 while (!(await B.locator(".found").count())) await tapNext();
 await B.waitForTimeout(300);
 await others[1].locator(".office [data-act=answer]").first().click().catch(() => {});
+await say("Ihr Toaster hat leider einen Virus, er hustet schon Krümel.");
 await A.locator(".sugg .chip.hot").first().click();
 await say("");
 await A.waitForTimeout(3600); // let the toast fade
@@ -80,10 +81,11 @@ for (let round = 0; round < 4; round++) {
     await A.locator(".sugg .chip.hot").first().click({ timeout: 3000 }).catch(() => {});
   }
   for (let i = 0; i < 10 && (await A.locator("#say").count()); i++) {
-    for (const chip of await A.locator(".sugg [data-act=insert]").all()) await chip.click({ timeout: 1000 }).catch(() => {});
-    await say("Das ist wirklich wichtig, bitte!").catch(() => {});
+    await A.locator(".sugg .chip.say").first().click({ timeout: 1000 }).catch(() => {});
+    await say("").catch(() => {});
   }
   const result = (await A.locator(".result h1").textContent({ timeout: 5000 }).catch(() => "")) ?? "";
+  if (process.env.RESULT_SHOT) await A.screenshot({ path: process.env.RESULT_SHOT }).catch(() => {});
   await A.locator("[data-act=dismiss]").click({ timeout: 5000 }).catch(() => {});
   if (result.includes("+")) break;
   await A.locator(".office .ringcard", { hasNotText: "Blümchen" }).locator("[data-act=answer]").first().click({ timeout: 30000 });

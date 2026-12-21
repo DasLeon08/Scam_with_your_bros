@@ -36,6 +36,8 @@ export interface CallMsg {
   playerId?: string;
   text: string;
   delta?: number;
+  /** What the caller made of the player's message: "+ Problem erklärt", "− Druck mag er nicht". */
+  notes?: string[];
   at: number;
 }
 
@@ -71,6 +73,16 @@ export interface CallView {
   amount?: number;
   turns: number;
   patience: number;
+  /** The caller's steps: Wer? → Was? → Beweis → Preis → Deal. */
+  stages: { label: string; done: boolean; current: boolean }[];
+  /** What the caller wants to know right now. */
+  concern: string;
+  /** Proof points collected / needed. */
+  proof: [number, number];
+  /** Sentences that fit the moment (for the player on the phone). */
+  suggest: string[];
+  /** After the call: what worked and what didn't. */
+  summary?: { good: string[]; bad: string[] };
 }
 
 export interface HackView {

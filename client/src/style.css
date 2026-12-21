@@ -147,6 +147,19 @@ button.chip.on { background: var(--mustard); }
 .sugg { display: flex; gap: 6px; flex-wrap: wrap; min-height: 24px; }
 .sugg .chip { background: var(--paper2); }
 .sugg .chip.hot { background: var(--mint); }
+.sugg .chip.say { text-align: left; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.step { font-size: 11px; font-weight: 900; border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; background: rgba(255, 255, 255, .45); opacity: .6; }
+.step.done { background: var(--mint); opacity: 1; }
+.step.now { background: #fff; opacity: 1; box-shadow: 2px 2px 0 var(--ink); }
+.why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.why span { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 1px 6px; background: rgba(0, 0, 0, .07); }
+.why .good { background: #c9f5d9; color: #11663a; }
+.why .bad { background: #ffd7d7; color: #9b1c1c; }
+.typing .concern { font-style: normal; color: var(--ink); font-weight: 700; }
+.debrief { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto 10px; text-align: left; }
+.debrief > div { border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.debrief b { font-size: 14px; }
 .composer .input { flex: 1; font-size: 16px; padding: 8px 12px; }
 .result { flex: 1; display: grid; place-items: center; text-align: center; padding: 20px; }
 .result h1 { font-size: 54px; line-height: 1; }
@@ -247,6 +260,10 @@ button.chip.on { background: var(--mustard); }
 .tut-bar { width: 360px; height: 38px; border: 4px solid var(--ink); border-radius: 999px; background: #fff; position: relative; overflow: hidden; }
 .tut-bar i { position: absolute; inset: 0 18% 0 0; background: linear-gradient(90deg, var(--red), var(--mustard) 45%, var(--mint)); border-right: 4px solid var(--ink); }
 .tut-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; }
+.tut-steps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 380px; }
+.tut-steps span { border: 3px solid var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 900; background: rgba(255, 255, 255, .5); }
+.tut-steps .on { background: var(--mint); }
+.tut-steps .now { background: #fff; box-shadow: 3px 3px 0 var(--ink); }
 .tut-hex { display: grid; grid-template-columns: repeat(3, 70px); gap: 8px; padding: 14px; background: #13101f; border-radius: 12px; border: 3px solid var(--ink); }
 .tut-hex b { font-family: "JetBrains Mono", monospace; color: #9fe9cf; border: 2px solid #3d3660; border-radius: 6px; text-align: center; padding: 6px 0; font-size: 20px; }
 .tut-hex b.on { border-color: var(--mustard); color: var(--mustard); box-shadow: 0 0 0 2px var(--mustard); }

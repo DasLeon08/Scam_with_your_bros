@@ -27,10 +27,9 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
         if (await page.locator(".sugg .chip.hot").count()) await tryClick(page, ".sugg .chip.hot");
         else await tryClick(page, ".sugg [data-act=hangup]");
       } else if (await page.locator("#say-btn:not([disabled])").count()) {
-        await tryClick(page, ".sugg .chip.hot");
-        for (const chip of await page.locator(".sugg [data-act=insert]:not(.hot)").all()) await chip.click({ timeout: 1000 }).catch(() => {});
-        await page.locator("#say").fill(`${await page.locator("#say").inputValue()} bitte, danke, das ist wirklich wichtig!`).catch(() => {});
-        await page.locator("#say").press("Enter").catch(() => {});
+        // the bot says what a player would: the intel if there is some, else the first suggested sentence
+        if (!(await tryClick(page, ".sugg .chip.hot"))) await tryClick(page, ".sugg .chip.say");
+        if ((await page.locator("#say").inputValue().catch(() => "")).trim()) await page.locator("#say").press("Enter").catch(() => {});
         await page.waitForTimeout(1700); // the server's cooldown between messages
       }
     } else if (await page.locator(".hexgrid").count()) {

@@ -1,0 +1,641 @@
+/**
+ * The callers' brain: a conversation engine without any AI service.
+ *
+ * A caller thinks in steps, like a real person on the phone: Who is this? What is it about?
+ * Why should I believe it? What does it cost? How do I pay? Each message is read (intents, topics,
+ * negation, numbers, names, tone), checked against the step the caller is at, and answered in the
+ * caller's own voice: a reaction, then the next natural question. The caller remembers the call
+ * (steps, proof, prices, questions, pressure, compliments, patience) and tells the player what
+ * worked and what didn't.
+ */
+import { RULES, sanitizeText, type Intel, type Persona, type Scheme } from "@bros/shared";
+import { findWords, levenshtein, normalize, read, tokens, type Intent, type Reading } from "./nlu";
+import { FALLBACK, STAGES, STAGE_LABEL, voiceOf, type LineKey, type Stage, type Voice } from "./voices";
+
+export { findWords, findHits, findNumber, levenshtein, normalize, numberWord, read, stem, tokens } from "./nlu";
+export type { Intent, Reading } from "./nlu";
+export { STAGES, STAGE_LABEL, VOICES, voiceOf } from "./voices";
+export type { Stage } from "./voices";
+
+/* ================================================================== */
+/* interfaces used by the game engine                                  */
+/* ================================================================== */
+
+export interface BrainContext {
+  persona: Persona;
+  scheme: Scheme;
+  trust: number;
+  turn: number;
+  /** The conversation before the new message. */
+  history: { from: "caller" | "player"; text: string }[];
+  message: string;
+  /** Intel the player just used correctly in this message. */
+  intelHit: Intel | null;
+  /** The call's memory (kept by the engine, changed by the brain). */
+  mind: CallerMind;
+  playerName?: string;
+}
+
+export interface BrainReply {
+  reply: string;
+  delta: number;
+  hangUp: boolean;
+  /** The caller agrees to the deal and pays. */
+  pays: boolean;
+  /** What the caller pays (the agreed price). */
+  amount: number;
+  /** Short feedback on the player's message, e.g. "+ Problem erklärt", "− Druck mag er nicht". */
+  notes: string[];
+  /** How the caller feels now, with an emoji. */
+  mood: string;
+}
+
+export interface CallerBrain {
+  respond(ctx: BrainContext): Promise<BrainReply>;
+}
+
+/** What a caller remembers about one call. */
+export interface CallerMind {
+  done: Record<Stage, boolean>;
+  proof: number;
+  /** The agreed price, once the price step is settled. */
+  price: number | null;
+  /** Every price the player named. */
+  quoted: number[];
+  topics: string[];
+  used: string[];
+  asked: { q: string; expects: Intent[]; words: string[]; turn: number; stage?: Stage } | null;
+  askedBefore: string[];
+  flatter: number;
+  pressure: number;
+  polite: number;
+  names: number;
+  rude: number;
+  greeted: boolean;
+  /** Messages in a row that brought nothing. */
+  annoy: number;
+  playerName: string | null;
+  lastPlayer: string[];
+  /** Feedback so far, for the summary at the end. */
+  log: string[];
+  mood: string;
+}
+
+export const createMind = (): CallerMind => ({
+  done: { who: false, what: false, proof: false, price: false, pay: false },
+  proof: 0,
+  price: null,
+  quoted: [],
+  topics: [],
+  used: [],
+  asked: null,
+  askedBefore: [],
+  flatter: 0,
+  pressure: 0,
+  polite: 0,
+  names: 0,
+  rude: 0,
+  greeted: false,
+  annoy: 0,
+  playerName: null,
+  lastPlayer: [],
+  log: [],
+  mood: "misstrauisch 🧐",
+});
+
+export const currentStage = (mind: CallerMind): Stage => STAGES.find((s) => !mind.done[s]) ?? "pay";
+
+/* ================================================================== */
+/* what the UI shows about a call                                      */
+/* ================================================================== */
+
+export interface MindView {
+  stages: { label: string; done: boolean; current: boolean }[];
+  /** What the caller wants to know right now. */
+  concern: string;
+  proof: [number, number];
+  /** Example sentences that fit the moment. */
+  suggest: string[];
+  mood: string;
+}
+
+const CONCERN: Record<Stage, string> = {
+  who: "Wer ist da überhaupt?",
+  what: "Worum geht es?",
+  proof: "Warum soll ich das glauben?",
+  price: "Was kostet das?",
+  pay: "Wie bezahle ich?",
+};
+
+/** "Ihr Toaster" → "Dein Toaster" for callers who say du. */
+export function duify(s: string): string {
+  return s
+    .replace(/Hören Sie/g, "hörst du")
+    .replace(/\bSagen Sie\b/g, "sag")
+    .replace(/\bÜberweisen Sie\b/g, "überweis")
+    .replace(/\bstellen Sie sich\b/g, "stell dir")
+    .replace(/\bSie müssen\b/g, "du musst")
+    .replace(/\bSie sind\b/g, "du bist")
+    .replace(/\bIhren\b/g, "deinen")
+    .replace(/\bIhrem\b/g, "deinem")
+    .replace(/\bIhrer\b/g, "deiner")
+    .replace(/\bIhre\b/g, "deine")
+    .replace(/\bIhr\b/g, "dein")
+    .replace(/\bfür Sie\b/g, "für dich")
+    .replace(/\bSie\b/g, "du")
+    .replace(/(^|[.!?]\s+)([a-zäöü])/g, (_, a: string, b: string) => a + b.toUpperCase());
+}
+
+/** Tactics that work on some callers and backfire on others (suggestions are a choice, not a solution). */
+const TACTICS = [
+  "Schnell, das Angebot gilt nur heute! Sie müssen sofort entscheiden!",
+  "Haha, stellen Sie sich das mal vor: ein Gerät mit Schnupfen!",
+  "Sie sind wirklich klug und sympathisch, ehrlich!",
+  "Laut einer Studie sind 87 Prozent aller Geräte betroffen.",
+  "Keine Sorge, das ist garantiert seriös und offiziell geprüft.",
+  "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.",
+  "Gratis dazu gibt es noch einen Bonus!",
+];
+
+function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, playerName: string): string[] {
+  const v = voiceOf(persona.id);
+  const me = mind.playerName ?? playerName ?? "Leon";
+  const stage = currentStage(mind);
+  const price = mind.price ?? mind.quoted.at(-1) ?? scheme.amount;
+  const cheap = Math.max(10, Math.round((scheme.amount * 0.7) / 10) * 10);
+  const goal = scheme.goal;
+  // stable while nothing changes, different from call to call and turn to turn
+  const seed = [...`${persona.id}${scheme.id}${mind.lastPlayer.length}${mind.proof}${mind.quoted.length}`].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const say = (x: string) => (v.du ? duify(x) : x);
+  const tip = v.proofTips[seed % v.proofTips.length];
+  const others = TACTICS.map(say).filter((t) => !v.proofTips.includes(t));
+  const trap = others[(seed >>> 3) % others.length];
+  const greedy = Math.round((scheme.amount * 2.2) / 10) * 10;
+  const pair = (a: string, b: string) => (seed % 2 ? [a, b] : [b, a]);
+  const byStage: Record<Stage, string[]> = {
+    who: v.du
+      ? [`Hey, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}!`, `Ich bin ${me} vom Kundendienst von Bros Inc.`]
+      : [`Guten Tag, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}.`, `Ich bin ${me} vom Kundendienst von Bros Inc.`],
+    what: scheme.pitch.map(say),
+    proof: pair(tip, trap),
+    price: pair(
+      seed % 3 ? `Die ${goal} kostet nur ${scheme.amount} Bro-Bucks.` : say(`Für Sie heute nur ${cheap} Bro-Bucks, ein Sonderangebot.`),
+      say(`Die ${goal} kostet ${greedy} Bro-Bucks, mit Premium-Glitzer.`),
+    ),
+    pay: v.du ? [`Deal? Dann überweis einfach die ${price} Bro-Bucks.`, `Sag ja, und wir buchen die ${goal} sofort!`] : [`Abgemacht? Dann überweisen Sie einfach die ${price} Bro-Bucks.`, `Sagen Sie ja, und wir buchen die ${goal} sofort.`],
+  };
+  const said = mind.lastPlayer.join(" ");
+  const fresh = (xs: string[]) => xs.filter((x) => !said.includes(normalize(x).slice(0, 30)));
+  const out: string[] = [];
+  // answer an open yes/no question first
+  if (mind.asked && !mind.asked.stage && mind.asked.expects.includes("yes")) out.push(v.du ? "Ja, auf jeden Fall, Bro!" : "Ja, natürlich, sehr gerne sogar!");
+  out.push(...fresh(byStage[stage]).slice(0, 2));
+  // one sentence for the next step
+  const extra = stage === "who" ? fresh(byStage.what) : [];
+  if (extra.length) out.push(extra[0]);
+  return [...new Set(out)].slice(0, 3);
+}
+
+export function viewOf(mind: CallerMind, persona: Persona, scheme: Scheme, playerName = ""): MindView {
+  const v = voiceOf(persona.id);
+  const stage = currentStage(mind);
+  const concern = mind.asked && !mind.asked.stage ? mind.asked.q : CONCERN[stage];
+  return {
+    stages: STAGES.map((s) => ({ label: STAGE_LABEL[s], done: mind.done[s], current: s === stage })),
+    concern,
+    proof: [Math.min(mind.proof, v.proofNeeded), v.proofNeeded],
+    suggest: suggestionsFor(mind, persona, scheme, playerName),
+    mood: mind.mood,
+  };
+}
+
+/** What went well and what didn't, for the result screen. */
+export function summarize(mind: CallerMind): { good: string[]; bad: string[] } {
+  const count = (sign: string) => {
+    const m = new Map<string, number>();
+    for (const n of mind.log) if (n.startsWith(sign)) m.set(n.slice(2), (m.get(n.slice(2)) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 3);
+  };
+  return { good: count("+"), bad: count("−") };
+}
+
+/* ================================================================== */
+/* the brain                                                           */
+/* ================================================================== */
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const cap = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
+
+/** How many trust points settling a step is worth. */
+const GAIN: Record<Exclude<Stage, "pay">, number> = { who: 8, what: 10, proof: 8, price: 8 };
+
+export interface SmartBrainOptions {
+  random?: () => number;
+  /** Pause before answering, in ms ("denkt nach…"). */
+  delay?: () => number;
+}
+
+interface Reaction {
+  key: LineKey | `ok:${Exclude<Stage, "pay">}`;
+  prio: number;
+  w?: string;
+}
+
+export class SmartBrain implements CallerBrain {
+  private random: () => number;
+  private delay: () => number;
+  constructor(opts: SmartBrainOptions = {}) {
+    this.random = opts.random ?? Math.random;
+    this.delay = opts.delay ?? (() => 0);
+  }
+
+  async respond(ctx: BrainContext): Promise<BrainReply> {
+    const ms = this.delay();
+    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+    return this.respondSync(ctx);
+  }
+
+  respondSync(ctx: BrainContext): BrainReply {
+    const { persona, scheme, mind } = ctx;
+    const v = voiceOf(persona.id);
+    const r = read(ctx.message, persona, scheme);
+    const has = (i: Intent) => r.intents.has(i);
+    const w = (i: Intent | "long" | "short") => v.weights[i] ?? 1;
+    const notes: string[] = [];
+    const note = (n: string) => notes.includes(n) || notes.push(n);
+    const reactions: Reaction[] = [];
+    const react = (key: Reaction["key"], prio: number, word?: string) => reactions.push({ key, prio, w: word });
+    let delta = Math.round(this.random() * 4) - 2; // a little mood noise
+    let hangUp = false;
+    let pays = false;
+    let useful = false;
+    const stageBefore = currentStage(mind);
+    if (r.ownName) mind.playerName = r.ownName;
+
+    /* ---- repetition ---- */
+    const msgNorm = normalize(ctx.message);
+    const repeated = mind.lastPlayer.some((p) => p === msgNorm || (p.length > 12 && levenshtein(p.slice(0, 40), msgNorm.slice(0, 40)) <= 3));
+    if (repeated) {
+      delta -= 8;
+      react("repeat", 90);
+      note("− wiederholt sich");
+    }
+
+    /* ---- safety and bad manners ---- */
+    const pushy = has("data") || has("rude");
+    if (has("data")) {
+      delta -= 15;
+      react("data", 100);
+      note("− will echte Daten");
+    }
+    if (has("rude")) {
+      mind.rude++;
+      delta += Math.round(-15 * w("rude"));
+      react("rude", 95);
+      note("− unhöflich");
+      if (mind.rude >= 2 || ctx.trust + delta < 25) hangUp = persona.id !== "bluemchen" || mind.rude >= 3;
+    }
+    if (has("doubt")) {
+      delta -= 6;
+      react("doubt", 72);
+      note("− macht sich selbst verdächtig");
+    }
+
+    /* ---- the question the caller asked last time ---- */
+    let openQuestion: string | null = null;
+    let proofPoints = 0;
+    const asked = mind.asked && mind.asked.turn === ctx.turn - 1 ? mind.asked : null;
+    mind.asked = null;
+    if (asked && !asked.stage) {
+      const answered = asked.expects.some((i) => has(i)) || (asked.words.length > 0 && findWords(ctx.message, tokens(ctx.message), asked.words).length > 0);
+      if (answered) {
+        delta += 5;
+        proofPoints++;
+        useful = true;
+        react("answered", 62);
+        note("+ Frage beantwortet");
+      } else {
+        delta -= r.asksCaller ? 2 : 5;
+        openQuestion = asked.q;
+        note("− Frage ignoriert");
+      }
+    }
+
+    /* ---- the steps of the conversation ---- */
+    const advanced: Stage[] = [];
+    const settle = (s: Exclude<Stage, "pay">, n: string) => {
+      mind.done[s] = true;
+      delta += GAIN[s];
+      advanced.push(s);
+      useful = true;
+      note(n);
+    };
+    if (!mind.done.who && (has("introduce") || r.ownName)) settle("who", "+ hat sich vorgestellt");
+    const knewWhat = mind.done.what;
+    if (!mind.done.what && has("pitch")) settle("what", "+ Problem erklärt");
+
+    // proof: what convinces this caller (only once they know what it is about)
+    const convincing = v.convincers.filter((i) => has(i) && !(i === "polite" && mind.polite >= 2) && !(i === "name" && mind.names >= 2));
+    const freshLikes = (r.hits.like ?? []).filter((x) => !mind.topics.includes(normalize(x)));
+    proofPoints += Math.min(1, convincing.length + (freshLikes.length ? 1 : 0)) + (ctx.intelHit ? 2 : 0);
+    if (pushy) proofPoints = 0;
+    if (!mind.done.proof && proofPoints > 0) {
+      if (knewWhat) {
+        mind.proof += proofPoints;
+        delta += 5 * proofPoints;
+        useful = true;
+        note(ctx.intelHit ? "+ Insider-Wissen" : `+ überzeugt ihn (${Math.min(mind.proof, v.proofNeeded)}/${v.proofNeeded})`);
+        if (mind.proof >= v.proofNeeded) settle("proof", "+ hat ihn überzeugt");
+        else react("proofPartial", 50);
+      } else {
+        delta += 3 * Math.min(1, proofPoints); // nice, but they don't know yet what it's about
+      }
+    }
+
+    // price: a number in a price context
+    const priceTalk = has("price") || (r.number !== null && (asked?.stage === "price" || /bucks|bb\b|kost|preis|gebühr|zahl/i.test(ctx.message)));
+    if (priceTalk) {
+      const n = r.number !== null && r.number > 0 ? r.number : null;
+      if (n === null) {
+        if (!mind.done.price && mind.done.proof) {
+          react("priceVague", 64);
+          note("· nenn eine Zahl");
+        }
+      } else {
+        const old = mind.quoted.at(-1);
+        if (old !== undefined && Math.abs(old - n) > old * 0.05) {
+          delta -= 6;
+          react("priceChanged", 80, String(n));
+          note("− Preis geändert");
+        }
+        mind.quoted.push(n);
+        if (!mind.done.proof) {
+          delta -= 5;
+          react(mind.done.what ? "earlyPrice" : "tooEarly", 76);
+          note("− zu früh über Geld geredet");
+        } else if (!mind.done.price) {
+          const ratio = n / scheme.amount;
+          if (ratio > 1.6) {
+            delta -= 8;
+            react("priceHigh", 78, String(n));
+            note("− Preis viel zu hoch");
+          } else if (ratio < 0.25 && persona.id === "balduin") {
+            delta -= 4;
+            react("priceCheap", 74, String(n));
+            note("− verdächtig billig");
+          } else {
+            mind.price = Math.round(n);
+            settle("price", `+ Preis genannt (${Math.round(n)} BB)`);
+            delta += ratio <= 0.8 ? 5 : ratio > 1.2 ? -4 : 0;
+            if (ratio < 0.25) react("priceCheap", 66, String(n));
+          }
+        }
+      }
+    }
+    // a price named early counts once the caller is convinced
+    if (mind.done.proof && !mind.done.price && !priceTalk && mind.quoted.length) {
+      const n = mind.quoted.at(-1)!;
+      if (n / scheme.amount <= 1.6) {
+        mind.price = Math.round(n);
+        settle("price", `+ Preis steht (${Math.round(n)} BB)`);
+      }
+    }
+
+    // the deal
+    const agrees = has("close") || (asked?.stage === "pay" && has("yes"));
+    if (agrees) {
+      if (!mind.done.price || !mind.done.who || !mind.done.what) {
+        delta -= persona.id === "balduin" ? 6 : 4;
+        react(!mind.done.what ? "tooEarly" : !mind.done.proof ? "earlyPrice" : !mind.done.price ? "earlyDeal" : "whoMissing", 77);
+        note(mind.done.price ? "− weiss nicht, wer anruft" : "− Deal zu früh");
+      } else if (persona.baiter) {
+        react("tooEarly", 77); // the scambaiter only stalls and never pays
+        useful = true;
+      } else if (ctx.trust + delta >= v.payTrust) {
+        pays = true;
+        mind.done.pay = true;
+        useful = true;
+        note("+ Deal abgeschlossen");
+      } else {
+        delta -= 2;
+        react("payNotReady", 75);
+        note("− noch zu misstrauisch");
+      }
+    }
+
+    /* ---- tone ---- */
+    const tone = (i: Intent, base: number, good: string, bad: string, prio: number, key: LineKey = i as LineKey, word?: string) => {
+      const d = Math.round(base * w(i));
+      delta += d;
+      if (d > 0) note(good);
+      else if (d < 0) note(bad);
+      if (d >= 3) useful = true;
+      react(key, prio, word);
+    };
+    if (has("pressure")) {
+      mind.pressure++;
+      tone("pressure", mind.pressure > 1 ? -6 : -4, "+ mag Tempo", "− Druck mag er nicht", 46, mind.pressure > 1 ? "pressureAgain" : "pressure");
+    }
+    if (has("calm")) tone("calm", 3, "+ bleibt ruhig", "− zu lahm", 40);
+    if (has("flatter")) {
+      mind.flatter++;
+      if (mind.flatter >= 3) {
+        delta -= 3;
+        react("flatterTooMuch", 44);
+        note("− zu viele Komplimente");
+      } else tone("flatter", mind.flatter === 1 ? 4 : 2, "+ Kompliment", "− Schmeichelei zieht nicht", 41);
+    }
+    if (has("empathy")) tone("empathy", 5, "+ Verständnis gezeigt", "− zu gefühlig", 39);
+    if (has("joke")) tone("joke", 2, "+ Humor", "− Witze kommen nicht an", 37);
+    if (has("reassure") && !has("data")) tone("reassure", 3, "+ wirkt seriös", "− Versprechen ziehen nicht", 35);
+    if (has("gift")) tone("gift", 3, "+ Geschenk zieht", "− Geschenke machen ihn misstrauisch", 34);
+    if (has("story")) tone("story", 3, "+ Erinnerungen", "− lebt im Jetzt", 36);
+    if (has("apology")) tone("apology", 3, "+ entschuldigt", "", 38);
+    if (has("slang")) {
+      const alsoDisliked = (r.hits.slang ?? []).some((x) => (r.hits.dislike ?? []).includes(x));
+      tone("slang", -2, "+ redet seine Sprache", "− Slang", 47, "slang", r.hits.slang?.[0]);
+      if (alsoDisliked) reactions.pop();
+    }
+    if (has("numbers") && v.weights.numbers) tone("numbers", 2, "+ Zahlen!", "", 42);
+    if (has("polite") && mind.polite < 3 && !pushy) {
+      mind.polite++;
+      delta += Math.round(2 * w("polite"));
+      if (w("polite") >= 1.4) note("+ höflich");
+    }
+    if (has("name") && mind.names < 2) {
+      mind.names++;
+      delta += 3;
+      react("name", 30);
+      note("+ Name benutzt");
+    }
+    if (has("greet")) {
+      if (!mind.greeted && ctx.turn <= 2) {
+        delta += 2;
+        useful = true; // a friendly start is fine
+      }
+      react(mind.greeted ? "greetAgain" : "greet", 20);
+      mind.greeted = true;
+    }
+    if (has("bye")) {
+      delta -= 3;
+      react("bye", 31);
+    }
+    if (freshLikes.length && !pushy) {
+      delta += 6 * Math.min(2, freshLikes.length);
+      useful = true;
+      react("like", 52, freshLikes[0]);
+      note(`+ mag er: ${freshLikes[0]}`);
+    }
+    const dislikes = r.hits.dislike ?? [];
+    if (dislikes.length) {
+      const isPressure = dislikes.every((x) => (r.hits.pressure ?? []).includes(x));
+      delta -= (isPressure ? 4 : 8) * Math.min(2, dislikes.length);
+      if (!isPressure) react("dislike", 55, dislikes[0]);
+      note(`− mag er nicht: ${dislikes[0]}`);
+    }
+    if ((r.hits.pitch ?? []).some((t) => !mind.topics.includes(normalize(t))) && !repeated) useful = true;
+    if (knewWhat && has("pitch") && notes.length === 0) note("· kennt er schon");
+    for (const t of [...(r.hits.pitch ?? []), ...freshLikes]) mind.topics.push(normalize(t));
+    if (r.asksCaller) {
+      delta += 2;
+      react("fact", 58);
+      useful = true;
+      note("+ interessiert sich für ihn");
+    }
+    if (ctx.intelHit) react("intel", 88);
+    if (r.shouting) {
+      delta -= 5;
+      note("− schreit");
+    }
+    if (r.length > 170 && w("long") > 0) {
+      delta -= Math.round(2 * w("long"));
+      note("− zu lang");
+    }
+    if (r.length < 8) delta -= Math.round(2 * w("short"));
+    if (r.gibberish && !useful && reactions.length === 0) {
+      delta -= 4;
+      react("gibberish", 10);
+    }
+    // settled steps are the main reaction unless something louder happened
+    for (const s of advanced) if (s !== "pay") react(`ok:${s}` as Reaction["key"], 70 + STAGES.indexOf(s));
+
+    /* ---- patience ---- */
+    if (useful || pays) mind.annoy = Math.max(0, mind.annoy - 1);
+    else {
+      mind.annoy++;
+      note("· bringt ihn nicht weiter");
+      if (mind.annoy >= v.annoyLimit) hangUp = true;
+    }
+
+    /* ---- the reply ---- */
+    const trustAfter = clamp(ctx.trust + delta + (ctx.intelHit?.bonus ?? 0), 0, 100);
+    const me = mind.playerName ?? ctx.playerName ?? (v.du ? "du" : "Sie");
+    const lastQuote = mind.quoted.at(-1);
+    const slots: Record<string, string> = {
+      echo: scheme.echo,
+      goal: scheme.goal,
+      amount: String(scheme.amount),
+      price: String(mind.price ?? lastQuote ?? scheme.amount),
+      old: String(mind.quoted.at(-2) ?? lastQuote ?? scheme.amount),
+      player: me,
+    };
+    reactions.sort((a, b) => b.prio - a.prio);
+    const lineFor = (x: Reaction) => {
+      const pool = x.key.startsWith("ok:") ? v.ok[x.key.slice(3) as Exclude<Stage, "pay">] : x.key === "fact" ? (v.lines.fact ?? []) : (v.lines[x.key as LineKey] ?? FALLBACK[v.du ? "du" : "sie"][x.key as LineKey] ?? []);
+      return this.say(mind, pool, { ...slots, w: x.w ?? "" });
+    };
+    const top = reactions[0];
+    let reply = top ? lineFor(top) : "";
+    if (!reply && !openQuestion && !pays && (hangUp || this.random() < 0.45)) {
+      const band = trustAfter < 40 ? "neutralLow" : trustAfter < 70 ? "neutralMid" : "neutralHigh";
+      reply = this.say(mind, v.lines[band] ?? FALLBACK[v.du ? "du" : "sie"][band] ?? [], slots);
+    }
+    // a second thought, when it fits
+    const second = reactions.find((x, i) => i > 0 && x.prio >= 40 && x.key !== top?.key && x.key !== "repeat");
+    if (second && !openQuestion && this.random() < 0.5) {
+      const extra = lineFor(second);
+      if (extra && extra.length < 95 && reply.length < 140) reply = `${reply} ${extra}`;
+    }
+    if (openQuestion) {
+      const back = r.asksCaller ? `Aber zurück zu meiner Frage: ${openQuestion}` : this.say(mind, v.lines.ignored ?? FALLBACK[v.du ? "du" : "sie"].ignored ?? [], { ...slots, q: openQuestion });
+      reply = reply ? `${reply} ${back}` : back;
+    }
+
+    // what the caller wants to know next
+    const next = currentStage(mind);
+    if (!hangUp && !pays && !openQuestion && !reply.includes("?")) {
+      const moved = advanced.length > 0 || next !== stageBefore;
+      const side = next === "proof" && mind.proof > 0 ? v.sideQuestions.filter((s) => !mind.askedBefore.includes(s.q)) : [];
+      if (side.length && this.random() < 0.5) {
+        const s = side[Math.floor(this.random() * side.length)];
+        mind.askedBefore.push(s.q);
+        mind.asked = { q: s.q, expects: s.expects, words: s.words ?? [], turn: ctx.turn };
+        reply = `${reply} ${s.q}`.trim();
+      } else if (moved || this.random() < 0.75 || !reply) {
+        const q = this.say(mind, v.ask[next], slots);
+        mind.asked = { q, expects: [], words: [], turn: ctx.turn, stage: next };
+        reply = `${reply} ${q}`.trim();
+      }
+    } else if (!hangUp && !pays) {
+      mind.asked = mind.asked ?? { q: CONCERN[next], expects: [], words: [], turn: ctx.turn, stage: next };
+    }
+    if (!hangUp && !pays && mind.annoy === v.annoyLimit - 1) {
+      const warn = this.say(mind, v.lines.warn ?? FALLBACK[v.du ? "du" : "sie"].warn ?? [], slots);
+      if (warn) reply = `${reply} ${warn}`;
+    }
+    if (v.quirk && !reactions.some((x) => x.key === "data" || x.key === "rude")) reply = v.quirk(reply, ctx.message, this.random, [...(r.hits.pitch ?? []), ...(r.hits.like ?? [])]);
+
+    /* ---- mood ---- */
+    const keyOf = (k?: string) => k ?? "";
+    const topKey = keyOf(top?.key);
+    mind.mood =
+      pays || advanced.includes("proof") || advanced.includes("price")
+        ? "überzeugt 🤩"
+        : topKey === "data" || topKey === "rude"
+          ? "empört 😠"
+          : topKey === "repeat" || topKey === "pressureAgain" || mind.annoy >= v.annoyLimit - 1 || (topKey === "pressure" && w("pressure") > 0)
+            ? "genervt 😤"
+            : topKey === "tooEarly" || topKey === "priceChanged" || topKey === "doubt" || topKey === "priceHigh"
+              ? "skeptisch 🤨"
+              : topKey === "joke" && w("joke") > 0
+                ? "amüsiert 😄"
+                : topKey === "flatter" && w("flatter") > 0
+                  ? "geschmeichelt 😊"
+                  : trustAfter < 30
+                    ? "misstrauisch 🧐"
+                    : trustAfter < 55 || !mind.done.what
+                      ? "neugierig 🤔"
+                      : trustAfter < 80 || !mind.done.proof
+                        ? "angetan 🙂"
+                        : "begeistert 🤩";
+
+    mind.lastPlayer.push(msgNorm);
+    if (mind.lastPlayer.length > 6) mind.lastPlayer.shift();
+    const shown = notes.filter((n) => !n.startsWith("·") || notes.length === 1).slice(0, 3);
+    mind.log.push(...notes.filter((n) => n.startsWith("+") || n.startsWith("−")));
+    return {
+      reply: sanitizeText(reply.replace(/\s+/g, " ").trim(), 320).text,
+      delta: clamp(Math.round(delta), -RULES.maxDelta, 18),
+      hangUp,
+      pays,
+      amount: mind.price ?? scheme.amount,
+      notes: shown,
+      mood: mind.mood,
+    };
+  }
+
+  /** A line the caller hasn't said in this call yet (falls back to any when all are used). */
+  private say(mind: CallerMind, lines: string[], slots: Record<string, string>): string {
+    if (!lines.length) return "";
+    const unused = lines.filter((l) => !mind.used.includes(l));
+    const pool = unused.length ? unused : lines;
+    const line = pool[Math.floor(this.random() * pool.length) % pool.length];
+    mind.used.push(line);
+    return line.replace(/\{(\w+)\}/g, (_, k: string) => {
+      const upper = k[0] === k[0].toUpperCase();
+      const val = slots[k.toLowerCase()] ?? "";
+      if (k.toLowerCase() === "w") return val ? cap(val) : "Das";
+      return upper ? cap(val) : val;
+    });
+  }
+}

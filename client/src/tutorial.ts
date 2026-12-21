@@ -30,9 +30,9 @@ export const TUTORIAL: TutorialStep[] = [
     bg: "#5be3b0",
   },
   {
-    title: "3 · Vertrauen aufbauen",
-    text: "Bei 100 % zahlt der Anrufer Bro-Bucks, bei 0 % legt er auf, und seine Geduld ist begrenzt. Sprich über das, was er mag, und wiederhol dich nicht. Die Vorschläge 💡 💛 ✨ über dem Eingabefeld helfen.",
-    art: `<div class="tut-bar"><i></i><span>Vertrauen 82 %</span></div>`,
+    title: "3 · Wie ein echtes Gespräch",
+    text: "Jeder Anrufer will der Reihe nach wissen: Wer bist du? Worum geht es? Warum soll er dir glauben? Was kostet es? Erst dann sagt er «Deal» und zahlt. Oben siehst du, wo ihr steht, und was er gerade wissen will. Unter deinen Nachrichten steht, was gut ankam. Die 💬-Vorschläge helfen, wenn dir nichts einfällt.",
+    art: `<div class="tut-steps"><span class="on">✔ Wer?</span><span class="on">✔ Was?</span><span class="now">▶ Beweis</span><span>· Preis</span><span>· Deal</span></div>`,
     bg: "#ff9a3c",
   },
   {

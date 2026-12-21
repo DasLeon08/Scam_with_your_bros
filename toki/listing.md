@@ -38,6 +38,14 @@ Then spend your Bro-Bucks in the shop. Rooms are private: create one and share t
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
 
+## Update-Notizen 1.1
+
+- Viel schlauere Anrufer: Gespräche in Schritten (Wer? → Was? → Beweis → Preis → Deal), sie verstehen Verneinungen,
+  Zahlen als Wort und Namen und merken sich Preise und Fragen
+- Unter jeder Nachricht steht, was sie bewirkt hat, und nach dem Anruf gibt es ein Fazit
+- Zwei neue Anrufer: Oma Lotte Löffel und Ronny Rakete
+- Soundeffekte (abschaltbar)
+
 ## Update-Notizen 1.0
 
 - Private Räume mit 5-stelligem Code für 2 bis 8 Spieler

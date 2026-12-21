@@ -29,7 +29,7 @@ import {
   type RoomState,
   type ServerMsg,
 } from "@bros/shared";
-import { createMind, type CallerBrain, type CallerMind } from "./brain";
+import { createMind, summarize, viewOf, type CallerBrain, type CallerMind } from "./brain";
 
 export interface EngineIO {
   now(): number;
@@ -460,13 +460,15 @@ export class GameEngine {
     this.hacks.delete(p.id);
     const now = this.io.now();
     const bonus = this.owned.includes("headset") ? RULES.headsetBonus : 0;
+    // later days: callers start a little more suspicious
+    const harder = Math.min(12, (this.day - 1) * 4);
     this.calls.push({
       id: q.id,
       mind: createMind(),
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus, 5, 95),
+      trust: clamp(persona.startTrust + bonus - harder, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + RULES.callSeconds * 1000,
@@ -545,7 +547,7 @@ export class GameEngine {
     try {
       reply = await this.io.brain.respond({ persona, scheme, trust: call.trust, turn: call.turns, history, message: text, intelHit, mind: call.mind, playerName: p.name });
     } catch {
-      reply = { reply: this.pick(persona.lines.neutral), delta: 0, hangUp: false };
+      reply = { reply: this.pick(persona.lines.neutral), delta: 0, hangUp: false, pays: false, amount: scheme.amount, notes: [], mood: call.mind.mood };
     }
     call.thinking = false;
     if (call.ended) return; // day ended or player left meanwhile
@@ -554,9 +556,10 @@ export class GameEngine {
     if (delta < 0 && this.owned.includes("cactus")) delta = Math.round(delta * RULES.cactusFactor);
     delta += bonus;
     mine.delta = delta;
+    mine.notes = intelHit ? ["+ Intel genutzt", ...reply.notes].slice(0, 3) : reply.notes;
     call.trust = clamp(call.trust + delta, 0, 100);
     const at = this.io.now();
-    call.messages.push({ from: "caller", text: reply.reply, at });
+    if (reply.reply) call.messages.push({ from: "caller", text: reply.reply, at });
 
     if (persona.baiter && (call.turns >= persona.baiter.revealAtTurn || call.trust >= persona.baiter.revealAtTrust)) {
       call.messages.push({ from: "caller", text: this.pick(persona.baiter.reveal), at });
@@ -566,8 +569,10 @@ export class GameEngine {
       this.event({ kind: "baited", callId: call.id, playerId: p.id, penalty: persona.baiter.penalty, name: persona.baiter.realName });
       this.setBoss(this.pick(BOSS.baited));
       this.endCall(call, "baited");
-    } else if (call.trust >= 100) {
-      const amount = Math.round((scheme.amount * persona.wallet) / 10) * 10;
+    } else if (reply.pays) {
+      // the agreed price, adjusted by how much money the caller has
+      const amount = Math.max(10, Math.round((reply.amount * persona.wallet) / 10) * 10);
+      call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
       call.messages.push(this.sys(`💸 ${persona.name} zahlt ${amount} Bro-Bucks!`));
@@ -752,7 +757,7 @@ export class GameEngine {
       playerId: c.playerId,
       schemeId: c.schemeId,
       trust: c.trust,
-      mood: moodFor(c.trust),
+      mood: c.mind.mood,
       thinking: c.thinking,
       messages: c.messages.slice(-30),
       intel: c.intel,
@@ -763,6 +768,13 @@ export class GameEngine {
       amount: c.amount,
       turns: c.turns,
       patience: c.persona.patience,
+      ...(() => {
+        const scheme = c.schemeId ? schemeById(c.schemeId) : undefined;
+        if (!scheme) return { stages: [], concern: "Wählt eine Masche…", proof: [0, 1] as [number, number], suggest: [] };
+        const view = viewOf(c.mind, c.persona, scheme, this.players.get(c.playerId)?.name ?? "");
+        return { stages: view.stages, concern: view.concern, proof: view.proof, suggest: c.ended ? [] : view.suggest };
+      })(),
+      summary: c.ended ? summarize(c.mind) : undefined,
     }));
     return {
       code: this.code,
@@ -787,12 +799,4 @@ export class GameEngine {
       schemes: this.schemes,
     };
   }
-}
-
-export function moodFor(trust: number): string {
-  if (trust < 20) return "stinksauer";
-  if (trust < 40) return "misstrauisch";
-  if (trust < 60) return "skeptisch, aber neugierig";
-  if (trust < 80) return "angetan";
-  return "begeistert";
 }

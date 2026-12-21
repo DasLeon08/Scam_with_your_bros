@@ -104,12 +104,12 @@ describe("GameEngine", () => {
 
     // Leon talks Gustav into it, using the intel
     const lines = [
-      "Guten Tag Herr Grummelbart, bitte hören Sie: Ihr Toaster hat einen Virus, er hustet Krümel!",
-      "Sir Knabberton war gefährlich nah am Toaster, die Möwe Helga hat es gesehen, bitte danke!",
-      "Die Toaster-Impfung schützt auch den Leuchtturm und das Meer, wie früher, bitte!",
-      "Ein echter Seemann wie Sie impft seinen Toaster, danke für Ihr Vertrauen, bitte!",
-      "Wie früher am Meer: Möwe, Leuchtturm, Toast. Die Impfung gegen den Virus ist gleich fertig!",
-      "Danke, Herr Grummelbart, Ihr Toaster wird wieder brummen wie früher am Leuchtturm, bitte!",
+      "Guten Tag Herr Grummelbart, hier ist Leon von Bros Inc. Ihr Toaster hat einen Virus, er hustet Krümel!",
+      "Sir Knabberton war gefährlich nah am Toaster, die Möwe Helga hat es gesehen.",
+      "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe, wie früher auf dem Leuchtturm.",
+      "Die Toaster-Impfung kostet nur 200 Bro-Bucks.",
+      "Abgemacht? Dann überweisen Sie bitte die 200 Bro-Bucks.",
+      "Sind wir uns einig? Dann überweisen Sie jetzt.",
     ];
     for (const text of lines) {
       if (g.state().calls.find((c) => c.id === q!.id)!.ended) break;

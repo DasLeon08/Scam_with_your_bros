@@ -6,13 +6,13 @@
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.0",
-  "update_title": "Erste Schicht bei Bros Inc.",
+  "version": "1.1",
+  "update_title": "Schlauere Anrufer",
   "notes": [
-    "Private Räume mit 5-stelligem Code für 2 bis 8 Spieler",
-    "5 fiktive Anrufer mit Vertrauensbalken, darunter ein Scambaiter",
-    "Minigame «Fake-Hacking» für Team-Infos",
-    "Tagesquote, Chef-Bewertung und Bro-Shop"
+    "Viel schlauere Anrufer: Gespräche in Schritten (Wer? → Was? → Beweis → Preis → Deal)",
+    "Unter jeder Nachricht steht, was sie bewirkt hat, nach dem Anruf gibt es ein Fazit",
+    "Zwei neue Anrufer: Oma Lotte Löffel und Ronny Rakete",
+    "Soundeffekte, abschaltbar mit 🔊"
   ],
   "cover_image": "cover.png",
   "screenshots": [

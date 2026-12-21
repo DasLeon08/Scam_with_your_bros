@@ -77,6 +77,30 @@ const agent = (w: number, reveal = false) =>
        <circle cx="40" cy="49" r="2.8" fill="${INK}" stroke="none"/><circle cx="60" cy="49" r="2.8" fill="${INK}" stroke="none"/><path d="M40 60 Q50 68 60 60" fill="none"/>`}
   ${reveal ? `<path d="M34 56 Q42 60 50 56 Q58 60 66 56" fill="#5a4a30" stroke-width="2"/>` : ""}`);
 
+const lotte = (w: number) =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#c45b8a"/>
+  <path d="M30 82 Q50 90 70 82" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 5"/>
+  <circle cx="50" cy="48" r="25" fill="#f7d4ba"/>
+  <path d="M24 48 Q20 22 50 21 Q80 22 76 48 Q70 32 50 33 Q30 32 24 48Z" fill="#e8e6f0"/>
+  <circle cx="50" cy="16" r="10" fill="#e8e6f0"/><path d="M42 14 Q50 10 58 14" fill="none" stroke-width="2"/>
+  <circle cx="40" cy="50" r="7" fill="#fff" fill-opacity=".5"/><circle cx="60" cy="50" r="7" fill="#fff" fill-opacity=".5"/><path d="M47 50 L53 50"/>
+  <circle cx="40" cy="50" r="2.4" fill="${INK}" stroke="none"/><circle cx="60" cy="50" r="2.4" fill="${INK}" stroke="none"/>
+  <path d="M41 62 Q50 69 59 62" fill="none"/>
+  <circle cx="32" cy="58" r="3.5" fill="#ff9aa8" stroke="none"/><circle cx="68" cy="58" r="3.5" fill="#ff9aa8" stroke="none"/>
+  <g transform="translate(70,78)"><path d="M0 8 L20 8 L17 18 L3 18Z" fill="#ffc63b"/><path d="M2 8 Q10 0 18 8" fill="#c0703a"/><circle cx="10" cy="3" r="2" fill="#c33" stroke="none"/></g>`);
+
+const ronny = (w: number) =>
+  S(w, `<path d="M8 100 Q8 72 50 72 Q92 72 92 100Z" fill="#2fb4e8"/>
+  <path d="M26 78 Q20 90 22 100 M74 78 Q80 90 78 100" fill="none" stroke-width="2.5"/>
+  <path d="M36 72 L36 86 Q50 92 64 86 L64 72" fill="#ffd9b0"/>
+  <circle cx="50" cy="46" r="25" fill="#ffcfa3"/>
+  <path d="M26 38 Q28 18 50 18 Q72 18 74 38 Q62 28 50 28 Q38 28 26 38Z" fill="#3b2a1e"/>
+  <rect x="23" y="32" width="54" height="8" rx="3" fill="#ff4d6d"/><path d="M77 36 l9 -4 l-2 10z" fill="#ff4d6d"/>
+  <path d="M35 44 L45 46 M65 44 L55 46" stroke-width="3.5"/>
+  <circle cx="40" cy="50" r="2.8" fill="${INK}" stroke="none"/><circle cx="60" cy="50" r="2.8" fill="${INK}" stroke="none"/>
+  <path d="M38 59 Q50 70 62 59 Z" fill="#fff"/>
+  <g transform="translate(2,74)"><rect x="0" y="6" width="5" height="14" rx="2" fill="#555"/><rect x="18" y="6" width="5" height="14" rx="2" fill="#555"/><path d="M5 13 L18 13" stroke-width="3"/></g>`);
+
 const unknown = (w: number) =>
   S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#4a4560"/>
   <circle cx="50" cy="46" r="25" fill="#3a3550"/>
@@ -88,6 +112,8 @@ export function caller(avatar: string, w: number, reveal = false): string {
     case "kiki": return kiki(w);
     case "prof": return prof(w);
     case "wilma": return wilma(w);
+    case "lotte": return lotte(w);
+    case "ronny": return ronny(w);
     case "agent": return agent(w, reveal);
     default: return unknown(w);
   }

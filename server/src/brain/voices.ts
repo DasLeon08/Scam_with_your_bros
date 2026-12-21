@@ -1,0 +1,487 @@
+/**
+ * How each caller talks and what convinces them. Every line is invented and silly on purpose.
+ * Slots: {w} a word the player used · {echo} the claim repeated back · {goal} what they buy ·
+ * {amount} the usual price · {price} the price the player named · {old} an earlier price ·
+ * {player} the player's name · {q} an open question.
+ */
+import type { Intent } from "./nlu";
+
+export type Stage = "who" | "what" | "proof" | "price" | "pay";
+export const STAGES: Stage[] = ["who", "what", "proof", "price", "pay"];
+export const STAGE_LABEL: Record<Stage, string> = { who: "Wer?", what: "Was?", proof: "Beweis", price: "Preis", pay: "Deal" };
+
+export type LineKey =
+  | "proofPartial" | "tooEarly" | "priceHigh" | "priceCheap" | "priceVague" | "priceChanged" | "payNotReady"
+  | "like" | "dislike" | "pressure" | "pressureAgain" | "calm" | "flatter" | "flatterTooMuch" | "empathy" | "joke"
+  | "rude" | "data" | "reassure" | "doubt" | "gift" | "apology" | "bye" | "greet" | "greetAgain" | "name"
+  | "answered" | "ignored" | "repeat" | "gibberish" | "neutralLow" | "neutralMid" | "neutralHigh" | "warn"
+  | "story" | "slang" | "numbers" | "intel" | "fact" | "whoMissing" | "earlyPrice" | "earlyDeal";
+
+export interface SideQuestion {
+  q: string;
+  expects: Intent[];
+  words?: string[];
+}
+
+export interface Voice {
+  /** Talks with "du" (otherwise "Sie"). */
+  du: boolean;
+  /** Proof points this caller needs before the price. */
+  proofNeeded: number;
+  /** What counts as proof for this caller. */
+  convincers: Intent[];
+  /** How strongly the tone of a message moves trust (1 = normal, 0 = doesn't care, negative = the opposite). */
+  weights: Partial<Record<Intent | "long" | "short", number>>;
+  /** Useless messages before the caller hangs up. */
+  annoyLimit: number;
+  /** Trust needed to say yes to the deal. */
+  payTrust: number;
+  /** The caller's questions for each step. */
+  ask: Record<Stage, string[]>;
+  /** Reactions when a step is settled. */
+  ok: Record<Exclude<Stage, "pay">, string[]>;
+  lines: Partial<Record<LineKey, string[]>>;
+  /** Sentences that would convince this caller (offered as suggestions). */
+  proofTips: string[];
+  sideQuestions: SideQuestion[];
+  facts: string[];
+  /** A personal twist on some replies. */
+  quirk?: (reply: string, msg: string, rnd: () => number, topics: string[]) => string;
+}
+
+/* ---------------- shared fallbacks ---------------- */
+
+const SIE: Partial<Record<LineKey, string[]>> = {
+  whoMissing: ["Moment, ich weiss ja nicht mal, wer Sie sind!", "Halt! Mit wem spreche ich überhaupt?"],
+  earlyPrice: ["Über Geld reden wir, wenn ich Ihnen glaube.", "Geld? Erst müssen Sie mich überzeugen."],
+  earlyDeal: ["Moment, Sie haben mir noch gar nicht gesagt, was das kostet!", "Abmachen? Erst will ich den Preis wissen."],
+  proofPartial: ["Hm. Das ist ein Anfang. Aber noch bin ich nicht überzeugt.", "Gut, das spricht für Sie. Aber reicht das?"],
+  tooEarly: ["Moment, eins nach dem anderen!", "Langsam, so weit sind wir noch nicht."],
+  priceHigh: ["{price} Bro-Bucks?! Das ist ja Wucher!", "So viel? Nein, nein, nein."],
+  priceCheap: ["Nur {price}? Das ist ja fast verdächtig günstig.", "{price} Bro-Bucks… da stimmt doch etwas nicht."],
+  priceVague: ["Und wie viel genau?", "Nennen Sie mir eine Zahl."],
+  priceChanged: ["Vorhin waren es noch {old} Bro-Bucks, jetzt {price}? Das ist aber merkwürdig.", "Erst {old}, jetzt {price}? Sie wissen ja selbst nicht, was es kostet!"],
+  payNotReady: ["Ich weiss nicht… irgendwas an Ihnen gefällt mir noch nicht.", "Fast. Aber ganz traue ich Ihnen noch nicht."],
+  like: ["{w}! Davon verstehe ich etwas.", "Oh, {w}. Jetzt haben Sie mich."],
+  dislike: ["{w}? Damit brauchen Sie mir nicht zu kommen.", "Hören Sie mir auf mit {w}."],
+  pressure: ["Nicht so hektisch!", "Hetzen Sie mich nicht."],
+  pressureAgain: ["Schon wieder dieser Druck! Das gefällt mir gar nicht."],
+  calm: ["Gut, dass Sie mich nicht hetzen.", "Ja, ganz in Ruhe. So mag ich das."],
+  flatter: ["Na, na. Schmeicheln können Sie.", "Oh, danke."],
+  flatterTooMuch: ["Jetzt tragen Sie aber dick auf."],
+  empathy: ["Endlich versteht mich mal jemand.", "Ja, genau so ist es."],
+  joke: ["Haha, der war gut.", "Hehe. Sie sind ja lustig."],
+  rude: ["So redet man nicht mit mir!", "Werden Sie nicht frech!"],
+  data: ["Persönliche Daten gebe ich am Telefon nicht raus. Niemals.", "Nein. So etwas sage ich am Telefon nicht."],
+  reassure: ["Hm, wenn Sie das sagen…", "Versprochen? Na gut."],
+  doubt: ["Sie sagen selbst, das ist nicht seriös?!", "Wie bitte? Das klingt ja nach Betrug!"],
+  gift: ["Gratis? Da ist doch ein Haken dran.", "Ein Geschenk? Wie nett."],
+  apology: ["Na gut, Schwamm drüber.", "Entschuldigung angenommen."],
+  bye: ["Wie, Sie gehen schon? Und was ist jetzt mit der {goal}?"],
+  greet: ["Ja, guten Tag.", "Hallo."],
+  greetAgain: ["Sie haben mich schon begrüsst."],
+  name: ["Sie kennen ja sogar meinen Namen.", "Richtig, so heisse ich."],
+  answered: ["Aha. Das beantwortet meine Frage.", "Gut, danke."],
+  ignored: ["Sie haben meine Frage nicht beantwortet: {q}", "Und meine Frage? {q}"],
+  repeat: ["Das haben Sie schon gesagt.", "Sie wiederholen sich."],
+  gibberish: ["Wie bitte? Das habe ich nicht verstanden.", "Was war das?"],
+  neutralLow: ["Ich höre. Aber überzeugt bin ich nicht.", "Hm."],
+  neutralMid: ["Aha. Und weiter?", "Ich höre zu."],
+  neutralHigh: ["Das klingt gut. Weiter.", "Ja, ja, erzählen Sie."],
+  warn: ["Ich gebe Ihnen noch eine Chance.", "Langsam verliere ich die Geduld."],
+  story: ["Ach, früher… da war alles anders.", "Das erinnert mich an etwas."],
+  slang: ["Bitte reden Sie anständig."],
+  numbers: ["Eine Zahl. Gut."],
+  intel: ["Woher wissen Sie das?! … Na gut, jetzt bin ich neugierig.", "Das… das weiss doch fast niemand! Sie kennen mich ja."],
+};
+
+const DU: Partial<Record<LineKey, string[]>> = {
+  whoMissing: ["Wait, ich weiss ja nicht mal, wer du bist!", "Stopp, wer bist du überhaupt?"],
+  earlyPrice: ["Geld? Erst überzeugst du mich!", "Über Kohle reden wir später."],
+  earlyDeal: ["Deal? Du hast ja noch nicht mal gesagt, was es kostet!", "Wait, was kostet das überhaupt?"],
+  proofPartial: ["Okay, das ist ein Anfang. Mehr!", "Nice. Aber da geht noch was."],
+  tooEarly: ["Wait, eins nach dem anderen!", "Stopp, so weit sind wir noch nicht."],
+  priceHigh: ["{price} Bro-Bucks?! Spinnst du?", "So viel? Vergiss es."],
+  priceCheap: ["Nur {price}? Klingt fast zu billig.", "{price}? Wo ist der Haken?"],
+  priceVague: ["Und wie viel genau?", "Zahl, bitte!"],
+  priceChanged: ["Vorhin waren's noch {old}, jetzt {price}? Sus.", "Erst {old}, dann {price}? Entscheid dich mal!"],
+  payNotReady: ["Hm, irgendwas passt mir noch nicht.", "Fast. Aber noch nicht ganz."],
+  like: ["{w}! Jetzt reden wir!", "{w}? Ich bin dabei."],
+  dislike: ["{w}? Nope.", "Ugh, {w}."],
+  pressure: ["Druck? Okay, ich mag Tempo!", "Dringend? Erzähl!"],
+  pressureAgain: ["Ja, ja, hab's verstanden, es ist dringend."],
+  calm: ["Okay, chillig.", "Easy, danke."],
+  flatter: ["Danke! 😊", "Stopp, ich werd rot."],
+  flatterTooMuch: ["Okay, das ist jetzt ein bisschen viel."],
+  empathy: ["Endlich versteht mich jemand.", "Danke, das tut gut."],
+  joke: ["Haha, du bist lustig!", "Lol, okay."],
+  rude: ["Wow. Nicht cool.", "Sag das nochmal und ich leg auf!"],
+  data: ["Meine Daten? Nope. Niemals am Telefon.", "Vergiss es, sowas sag ich nicht."],
+  reassure: ["Okay, ich glaub dir. Fast.", "Garantiert? Na gut."],
+  doubt: ["Du sagst selbst, es ist nicht seriös?!", "Klingt nach Scam, Digga."],
+  gift: ["Gratis?! Sag das doch gleich!", "Ein Geschenk? Nice!"],
+  apology: ["Okay, verziehen."],
+  bye: ["Was, du legst auf? Und die {goal}?"],
+  greet: ["Hi!", "Yo."],
+  greetAgain: ["Ja hi, hatten wir schon."],
+  name: ["Du kennst meinen Namen? Nice.", "Genau, das bin ich."],
+  answered: ["Okay, macht Sinn.", "Nice, danke."],
+  ignored: ["Du hast meine Frage ignoriert: {q}", "Ähm, meine Frage? {q}"],
+  repeat: ["Das hast du schon gesagt.", "Copy-Paste? Echt jetzt?"],
+  gibberish: ["Hä? Bist du ein Bot?", "Was war das denn?"],
+  neutralLow: ["Langweilig bis jetzt.", "Hm. Und?"],
+  neutralMid: ["Okay, weiter.", "Und dann?"],
+  neutralHigh: ["Ich bin dabei! Weiter!", "Nice, weiter so!"],
+  warn: ["Letzte Chance, sonst bin ich weg.", "Mach's spannender oder ich leg auf."],
+  story: ["Früher? Okay, Opa.", "Cool Story."],
+  slang: ["Nice, du redest wie ich."],
+  numbers: ["Zahlen! Okay."],
+  intel: ["Woher weisst du das?! Okay, jetzt bin ich neugierig.", "Wait, das weiss doch keiner! Respekt."],
+};
+
+export const FALLBACK = { sie: SIE, du: DU };
+
+/** Things the caller mishears (Gustav). */
+const MISHEAR: Record<string, string> = {
+  toaster: "Toast-Ester", virus: "Walross", impfung: "Kimpfung", kühlschrank: "Kühlschwank", heimweh: "Heimwerk",
+  nordpol: "Nordpool", wolke: "Molke", goldfisch: "Goldfrisch", gewonnen: "geschwommen", gebühr: "Gemüse",
+  krümel: "Krümelmonster", sofort: "Sofa", garantiert: "garniert", offiziell: "offenziell", seriös: "Sauerteig", abteilung: "Ab-Teilung",
+};
+
+/* ---------------- the callers ---------------- */
+
+export const VOICES: Record<string, Voice> = {
+  gustav: {
+    du: false,
+    proofNeeded: 2,
+    convincers: ["empathy", "calm", "story", "like", "polite", "reassure", "name"],
+    weights: { pressure: 1.8, flatter: 0.7, empathy: 1.4, joke: 0.4, slang: 1.4, polite: 1.5, calm: 1.5, long: 0, short: 1 },
+    annoyLimit: 4,
+    payTrust: 55,
+    ask: {
+      who: ["Wer ist denn da überhaupt?", "Mit wem spreche ich, bitte? Laut und deutlich!"],
+      what: ["Und was wollen Sie von einem alten Seemann?", "Worum geht es denn, junger Mensch?"],
+      proof: ["Und warum sollte ich Ihnen das glauben?", "Das kann ja jeder behaupten. Überzeugen Sie mich!"],
+      price: ["Und was kostet mich der Spass?", "Wie teuer ist das denn?"],
+      pay: ["Na gut. Und wie bezahle ich das jetzt?", "Und wie geht das mit dem Bezahlen?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Nie gehört. Aber gut, Sie klingen anständig.", "Aha. {player} also. Na schön."],
+      what: ["Was? {Echo}? So ein Unsinn… oder doch nicht?", "{Echo}? Hm. Das würde einiges erklären."],
+      proof: ["Na gut, na gut. Sie scheinen ein anständiger Mensch zu sein.", "Hm. Sie reden wie ein echter Seemann. Ich glaube Ihnen."],
+      price: ["{price} Bro-Bucks… Das kriege ich zusammen.", "Hm, {price}. Das ist im Rahmen."],
+    },
+    lines: {
+      like: ["{w}! Jetzt reden wir! Damit kenne ich mich aus.", "Ach, {w}… da werden Erinnerungen wach.", "Sie mögen auch {w}? Sie sind mir ja direkt sympathisch."],
+      dislike: ["{w}? Hören Sie mir auf mit {w}!", "Mit {w} brauchen Sie mir gar nicht zu kommen."],
+      pressure: ["Nicht so hektisch! Ich bin 71, ich renne nirgendwo mehr hin.", "Hetzen Sie mich nicht, sonst lege ich auf!"],
+      pressureAgain: ["Schon WIEDER dieses Gehetze! Mein Puls!"],
+      calm: ["Ganz in Ruhe, genau. Endlich mal einer mit Manieren.", "Gut so. Auf dem Leuchtturm hatten wir auch nie Eile."],
+      story: ["Früher, ja… da hat man noch Toaster gebaut, die hielten ewig.", "Ach, früher auf dem Leuchtturm… erzählen Sie weiter."],
+      empathy: ["Endlich hört mir mal jemand zu.", "Ja, genau so ist es. Sie verstehen das."],
+      rude: ["WIE BITTE?! So redet man nicht mit einem alten Seemann!", "Frechdachs! Ich hetze gleich die Möwen auf Sie!"],
+      data: ["Mein Passwort? Das steht auf einem Zettel im Leuchtturm, und da kommen Sie nicht hin!", "Persönliche Daten gebe ich am Telefon nicht raus. Das hat mir meine Tochter eingebläut."],
+      joke: ["Hä? Ach so, ein Witz. Hehe.", "Haha. Früher hat man noch richtig gelacht."],
+      name: ["Grummelbart, richtig. Wenigstens kennen Sie meinen Namen.", "Herr Grummelbart für Sie. Gut so."],
+      warn: ["Junger Mensch, meine Geduld ist gleich am Ende!", "Noch so ein Satz, und ich lege auf."],
+      neutralLow: ["Ich höre. Aber ich glaube Ihnen noch kein Wort.", "Hm. Weiter."],
+      neutralMid: ["Na, erzählen Sie weiter.", "Aha. Und dann?"],
+      neutralHigh: ["Sie gefallen mir. Erzählen Sie weiter.", "Ja, ja, das klingt alles gut."],
+      priceHigh: ["{price} Bro-Bucks?! Dafür bekomme ich ja zehn neue Leuchttürme!", "So viel? Da muss ich ja meine Möwen verkaufen!"],
+      tooEarly: ["Langsam, langsam! Ich weiss ja noch nicht mal, worum es geht.", "Moment! Eins nach dem anderen, ich bin nicht mehr der Jüngste."],
+      fact: ["Ich? Ich war 40 Jahre Leuchtturmwärter. Da sieht man viel Meer und wenig Menschen.", "Meine Lieblingsmöwe heisst Helga. Sie klaut mir jeden Tag das Brot.", "Mein Toaster ist von 1974 und läuft immer noch. Fast immer."],
+    },
+    proofTips: [
+      "Ich verstehe Ihre Sorge, Herr Grummelbart. Wir machen das ganz in Ruhe.",
+      "Wie früher auf dem Leuchtturm: Auf gute Geräte muss man aufpassen.",
+      "Ihre Möwen wären stolz auf Sie, wenn alles wieder läuft wie früher.",
+    ],
+    sideQuestions: [
+      { q: "Kennen Sie sich eigentlich mit Möwen aus?", expects: ["yes", "like", "joke", "story"], words: ["möwe", "vogel"] },
+      { q: "Waren Sie schon mal am Meer?", expects: ["yes", "like", "story"], words: ["meer", "strand"] },
+    ],
+    facts: [],
+    quirk: (reply, msg, rnd) => {
+      if (rnd() > 0.3) return reply;
+      for (const t of msg.toLowerCase().split(/[^a-zäöü]+/)) {
+        const m = MISHEAR[t];
+        if (m && !reply.toLowerCase().includes(t)) return `${m}? Ach so, ${t[0].toUpperCase()}${t.slice(1)}! ${reply}`;
+      }
+      return reply;
+    },
+  },
+
+  kiki: {
+    du: true,
+    proofNeeded: 1,
+    convincers: ["like", "gift", "flatter", "joke", "pressure", "reassure"],
+    weights: { pressure: -0.6, flatter: 1.5, joke: 1.2, slang: -0.8, gift: 1.6, polite: 0.4, long: 1.6, empathy: 0.8, calm: 0.3, story: 0.3 },
+    annoyLimit: 3,
+    payTrust: 50,
+    ask: {
+      who: ["Wer bist du überhaupt? Bist du verifiziert?", "Wait, wer ist da? Hast du Follower?"],
+      what: ["Und? Worum geht's? Mach schnell!", "Okay, und was willst du von mir? Kurz!"],
+      proof: ["Und warum sollte das viral gehen?", "Klingt random. Überzeug mich!"],
+      price: ["Und was kostet das? Ich hab nur ein Influencer-Budget.", "Wie teuer? Kurze Antwort!"],
+      pay: ["Okay, okay! Wie zahl ich das?", "Und wie läuft das mit dem Bezahlen?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Klingt wie ein Startup. Okay! ✔️", "Okay, {player}, du klingst wichtig."],
+      what: ["Waaas, {echo}?! Das ist so random, ich liebe es!", "{Echo}? Omg, das wird ein Reel!"],
+      proof: ["Okay, ich bin hooked! Das wird so viral!", "Literally überzeugt. #glaubdir"],
+      price: ["{price} Bro-Bucks? Weniger als mein Ringlicht!", "{price} geht klar, wenn es viral wird."],
+    },
+    lines: {
+      like: ["{w}!!! Endlich redet jemand meine Sprache! 💅", "Stopp. {w}? Ich bin sooo dabei.", "{w} ist literally mein Lieblingswort."],
+      dislike: ["Ugh, {w}. Das ist so 2019.", "{w}? Gähn. 😴"],
+      pressure: ["Uh, Zeitdruck! Ich liebe Drama! 🔥", "Nur heute?! Ich hab FOMO, erzähl weiter!"],
+      flatter: ["Awww, danke!! 🥹 Du darfst in meine Story.", "Stopp, ich werd rot. Sag das nochmal, ich nehm's auf."],
+      gift: ["GRATIS?! Ich bin sooo dabei! 🎁", "Ein Geschenk? Das unboxe ich live!"],
+      data: ["Mein Passwort?? Das ist mein Kaktus-Name rückwärts, und den verrate ich nicht! 🌵", "Daten? Nope. Das hab ich in einem Video gelernt: niemals am Telefon."],
+      rude: ["Wow. Blockiert. Fast. 🙄", "Sag das nochmal und ich mach einen Callout-Post!"],
+      warn: ["Du hast noch 5 Sekunden, dann swipe ich weg.", "Langweilig! Letzte Chance!"],
+      tooEarly: ["Wait, wait, du bist zu schnell. Selbst für mich!", "Stopp! Ich weiss ja noch gar nicht, worum's geht!"],
+      fact: ["Ich bin Influencerin! 3 Follower, davon 2 Bots. Aber die Bots sind sehr treu.", "Mein Kaktus Prickelpit hat mehr Follower als ich.", "Ich träume von einer Glitzer-Yacht. Mit Ringlicht."],
+    },
+    proofTips: ["Das ist gerade mega im Trend und exklusiv nur für dich!", "Gratis dazu gibt's einen Glitzer-Shoutout in unserer Story!", "Das geht garantiert viral, du wirst berühmt!"],
+    sideQuestions: [
+      { q: "Wird das viral?", expects: ["yes", "like", "reassure"], words: ["viral", "trend"] },
+      { q: "Darf ich das in meine Story posten?", expects: ["yes", "gift"], words: ["story"] },
+    ],
+    facts: [],
+    quirk: (reply, _msg, rnd, topics) => {
+      if (rnd() > 0.5 || reply.includes("#") || !topics.length) return reply;
+      return `${reply} ${[...new Set(topics)].slice(0, 2).map((t) => `#${t.replace(/\s+/g, "")}`).join(" ")}`;
+    },
+  },
+
+  balduin: {
+    du: false,
+    proofNeeded: 3,
+    convincers: ["numbers", "reassure", "like", "polite", "empathy"],
+    weights: { pressure: 1.3, flatter: 0.2, joke: -0.6, slang: 2, numbers: 1.8, reassure: 0.6, long: -1, short: 1.6, polite: 1, empathy: 0.6, gift: -0.5 },
+    annoyLimit: 4,
+    payTrust: 60,
+    ask: {
+      who: ["Mit wem habe ich das Vergnügen? Name und Institution, bitte.", "Wer spricht? Bitte präzise."],
+      what: ["Und Ihr Anliegen? In einem Satz.", "Kommen Sie zur Sache: Worum geht es?"],
+      proof: ["Belege, bitte. Zahlen, Studien, Messwerte.", "Worauf stützt sich diese Behauptung?"],
+      price: ["Und die Kosten? Exakt, bitte.", "Welcher Betrag ist veranschlagt?"],
+      pay: ["Die Datenlage ist hinreichend. Wie erfolgt die Zahlung?", "Gut. Wie ist der Zahlungsvorgang geregelt?"],
+    },
+    ok: {
+      who: ["Bros Inc. Ich notiere das.", "{player}. Notiert. Fahren Sie fort."],
+      what: ["{Echo}? Faszinierend. Erläutern Sie den Mechanismus.", "Das Phänomen «{echo}» wäre einer Studie würdig."],
+      proof: ["Die Evidenz ist überzeugend. Bemerkenswert.", "Ihre Argumentation ist schlüssig. Ich bin beeindruckt."],
+      price: ["{price} Bro-Bucks. Rechnerisch vertretbar.", "{price}. Ein angemessener Betrag."],
+    },
+    lines: {
+      like: ["{w}! Endlich ein Mensch mit Bildung.", "«{w}» – ein exzellentes Wort. Fahren Sie fort."],
+      dislike: ["«{w}»? Das ist wissenschaftlich unhaltbar.", "Bitte vermeiden Sie das Wort «{w}»."],
+      pressure: ["Zeitdruck ist ein klassisches Manipulationsmuster. Ich notiere das.", "Eile ist der Feind der Präzision."],
+      pressureAgain: ["Sie erhöhen den Druck zum wiederholten Mal. Statistisch auffällig."],
+      flatter: ["Komplimente sind keine Argumente.", "Danke. Das ist dennoch kein Beleg."],
+      flatterTooMuch: ["Ihre Komplimentdichte ist verdächtig hoch."],
+      joke: ["Humor. Ich habe davon gehört.", "Das war ein Witz? Ich lache später, nach der Analyse."],
+      numbers: ["Endlich Zahlen! Das gefällt mir.", "Eine quantitative Aussage. Präzise. Sehr gut."],
+      slang: ["«{w}»? Bitte drücken Sie sich wissenschaftlich aus.", "Jugendsprache. Ich bin enttäuscht."],
+      rude: ["Ihr Ton ist inakzeptabel. Ich notiere das im Protokoll.", "Beleidigungen sind das Ende jeder Argumentation."],
+      data: ["Meine Kontodaten? Selbstverständlich nicht. Das wäre methodisch grob fahrlässig.", "Persönliche Daten am Telefon? Nein. Das lehrt jedes Grundlagenseminar."],
+      gift: ["Nichts ist gratis. Das ist Thermodynamik.", "Ein Bonus? Wie wird er berechnet?"],
+      priceCheap: ["{price}? Ein unplausibel niedriger Betrag.", "So günstig? Methodisch verdächtig."],
+      tooEarly: ["Sie überspringen Schritte. Das ist methodisch unsauber.", "Bitte in der korrekten Reihenfolge."],
+      warn: ["Ihre Argumentation verliert an Substanz. Ich gebe Ihnen einen letzten Versuch.", "Noch ein inhaltsleerer Satz, und ich beende das Gespräch."],
+      fact: ["Ich erforsche Knöpfe. Seit 38 Jahren. Ich besitze exakt 4711 Stück.", "Meine Katze heisst Doktor Schnurr. Sie hat promoviert. Inoffiziell.", "Ich zähle alles doppelt. Sicher ist sicher."],
+    },
+    proofTips: [
+      "Laut einer Studie sind 87 Prozent aller Geräte betroffen.",
+      "Die Methode ist wissenschaftlich geprüft, mit präzisen Messwerten.",
+      "Die Erfolgsquote liegt exakt bei 99,3 Prozent.",
+    ],
+    sideQuestions: [
+      { q: "Gibt es dazu eine Studie?", expects: ["yes", "numbers"], words: ["studie", "forschung", "wissenschaft"] },
+      { q: "Wie hoch ist die Erfolgsquote in Prozent?", expects: ["numbers"], words: ["prozent"] },
+    ],
+    facts: [],
+    quirk: (reply, msg, rnd) => {
+      const r = rnd();
+      if (r < 0.18 && !/[.!?]$/.test(msg.trim())) return `${reply} Übrigens fehlt am Ende Ihres Satzes ein Satzzeichen.`;
+      if (r > 0.85) return `${reply} (Ihre Nachricht hatte exakt ${msg.trim().split(/\s+/).length} Wörter.)`;
+      return reply;
+    },
+  },
+
+  wilma: {
+    du: false,
+    proofNeeded: 2,
+    convincers: ["joke", "like", "gift", "flatter", "pressure", "reassure"],
+    weights: { pressure: -0.3, joke: 1.8, flatter: 1, empathy: 0.8, slang: 0, long: 1.3, polite: 0.8, calm: 0.2 },
+    annoyLimit: 3,
+    payTrust: 50,
+    ask: {
+      who: ["Wer ist dran? Schnell, schnell!", "Hallo-hallo! Wer spricht da?"],
+      what: ["Und was gibt's? Zack, zack!", "Worum geht's? Meine Schnecken warten!"],
+      proof: ["Und warum soll ich das glauben? Haha!", "Klingt lustig. Aber stimmt das auch?"],
+      price: ["Und was kostet das? Schnell!", "Wie viel? Ich hab's eilig!"],
+      pay: ["Abgemacht? Wie zahle ich, haha?", "Und wie geht das Bezahlen? Schnell!"],
+    },
+    ok: {
+      who: ["Bros Inc.! Klingt sportlich!", "{player}! Haha, schöner Name!"],
+      what: ["Was, {echo}? Haha, das ist ja verrückt!", "{Echo}! Moment, das muss ich Blitz erzählen!"],
+      proof: ["Haha, Sie haben mich! Ich glaub's!", "Gewonnen! Sie haben mich überzeugt!"],
+      price: ["{price} Bro-Bucks? Das ist ja weniger als ein Pokal!", "{price}, okay, das geht!"],
+    },
+    lines: {
+      like: ["{w}! Jetzt wird's spannend!", "Oh, {w}! Davon kann ich stundenlang erzählen!", "{w}? Da bin ich Weltmeisterin! Fast."],
+      dislike: ["Uff, {w}. Das ist mir zu kompliziert.", "{w}? Da schlafen mir die Schnecken ein."],
+      pressure: ["Schnell? Schnell mag ich! Wie Blitz!", "Zack, zack, ich mag Tempo!"],
+      joke: ["HAHAHA! Der war gut! Noch einen!", "Haha, Sie gefallen mir!", "Hihihi! Den muss ich mir merken!"],
+      calm: ["Ganz ruhig? Haha, das kann ich nicht!"],
+      warn: ["Uff, das wird mir zu langweilig. Noch eine Chance!", "Haha… nein, im Ernst, das ist mir zu lahm."],
+      rude: ["Na hören Sie mal! Das ist ja unsportlich!", "So nicht! Da lacht ja nicht mal meine Schnecke."],
+      data: ["Meine Kontonummer? Haha, nein! Die kennt nicht mal Blitz!", "Daten am Telefon? Niemals! Das ist mein goldenes Gesetz."],
+      tooEarly: ["Hoppla, nicht so schnell! Ich bin doch keine Rennschnecke! Also schon, aber trotzdem.", "Haha, Fehlstart! Nochmal von vorne!"],
+      fact: ["Ich trainiere Rennschnecken! Mein Champion heisst Blitz.", "Morgen ist mein Geburtstag! Haha, ich werde 58. Oder 59?", "Ich lache gern. Haha. Sehen Sie?"],
+    },
+    proofTips: ["Haha, danach ist Ihr Gerät schneller als jede Rennschnecke!", "Und es gibt einen goldenen Pokal dazu!", "Garantiert! Und lustig ist es auch noch."],
+    sideQuestions: [
+      { q: "Ist das schneller als meine Schnecke Blitz?", expects: ["yes", "joke", "like"], words: ["schneller", "blitz", "schnell"] },
+      { q: "Gibt es dafür einen Pokal?", expects: ["yes", "gift", "like"], words: ["pokal", "gewinn"] },
+    ],
+    facts: [],
+    quirk: (reply, _msg, rnd) => (rnd() < 0.18 ? `Moment, eine Schnecke büxt aus… So! ${reply}` : reply),
+  },
+
+  lotte: {
+    du: false,
+    proofNeeded: 2,
+    convincers: ["empathy", "story", "like", "polite", "calm", "flatter", "name"],
+    weights: { pressure: 1.6, flatter: 1.2, empathy: 1.5, joke: 0.8, slang: 1.2, polite: 1.6, calm: 1.4, long: -0.5, story: 1.3 },
+    annoyLimit: 5,
+    payTrust: 55,
+    ask: {
+      who: ["Wer ist denn da? Mein Enkel sagt, ich soll immer fragen.", "Und wer sind Sie, Kindchen?"],
+      what: ["Und was möchten Sie von einer alten Frau?", "Worum geht es denn, Kindchen?"],
+      proof: ["Mein Enkel sagt, am Telefon wird viel gelogen. Warum sollte ich Ihnen glauben?", "Hm. Und woher weiss ich, dass Sie es gut meinen?"],
+      price: ["Und was kostet das? Meine Rente ist nicht gross.", "Wie viel wäre das denn?"],
+      pay: ["Na gut, Kindchen. Und wie bezahle ich das?", "Und wie mache ich das mit dem Bezahlen? Ich kenne mich da nicht aus."],
+    },
+    ok: {
+      who: ["Bros Inc.? Ach, das klingt ja ordentlich.", "{player}, so ein schöner Name. Mein Enkel heisst fast so."],
+      what: ["Ach du meine Güte! {Echo}? Das arme Ding!", "{Echo}? Das habe ich ja gar nicht gemerkt!"],
+      proof: ["Ach, Sie sind ja ein ganz Lieber. Ich glaube Ihnen.", "Wissen Sie was? Sie erinnern mich an meinen Enkel. Ich vertraue Ihnen."],
+      price: ["{price} Bro-Bucks… das geht gerade noch.", "{price}? Na, das kann ich mir leisten."],
+    },
+    lines: {
+      like: ["{w}! Ach, da könnte ich Ihnen Geschichten erzählen!", "Sie mögen auch {w}? Sie sind mir ja sympathisch!"],
+      dislike: ["{w}? Davon verstehe ich nichts, Kindchen.", "Ach, hören Sie mir auf mit {w}, das macht mir Angst."],
+      pressure: ["Nicht so schnell, Kindchen, ich komme ja nicht mit!", "Hetzen Sie eine alte Frau nicht so."],
+      calm: ["Ganz in Ruhe, ja. Das ist schön.", "Danke, dass Sie Geduld mit mir haben."],
+      story: ["Früher, ja… da hat man noch miteinander geredet.", "Ach, das erinnert mich an meinen Mann selig."],
+      flatter: ["Ach, Sie Charmeur!", "Das hat mir lange keiner mehr gesagt."],
+      empathy: ["Sie verstehen mich. Das ist selten heutzutage.", "Ach, Kindchen, das tut gut."],
+      data: ["Meine Bankdaten? Nein, nein, das hat mir mein Enkel streng verboten!", "So etwas sage ich am Telefon nicht. Niemals."],
+      rude: ["So redet man nicht mit einer alten Dame!", "Ich bin enttäuscht von Ihnen, Kindchen."],
+      warn: ["Kindchen, Sie reden wirr. Ich rufe gleich meinen Enkel an.", "Ich weiss nicht so recht… das wird mir unheimlich."],
+      neutralLow: ["Hm, ich weiss nicht recht, Kindchen.", "Ach, Kindchen…"],
+      neutralMid: ["Na, erzählen Sie ruhig.", "Ja, ich höre, Kindchen."],
+      neutralHigh: ["Sie sind ja ein ganz Netter.", "Das klingt schön, erzählen Sie weiter."],
+      tooEarly: ["Langsam, langsam, ich komme gar nicht mit!", "Moment, ich weiss ja noch gar nicht, worum es geht."],
+      fact: ["Ich war dreimal Backweltmeisterin! 1979, 1983 und… ach, ich weiss nicht mehr.", "Mein Kater heisst Herr Strudel. Er schläft immer auf dem Toaster.", "Mein Enkel ruft jeden Sonntag an. Fast jeden."],
+    },
+    proofTips: [
+      "Ich verstehe gut, dass Sie vorsichtig sind. Wir machen das ganz in Ruhe.",
+      "Meine Oma hat auch immer gesagt: Auf gute Geräte muss man aufpassen.",
+      "Ich habe gehört, Sie backen die besten Kuchen weit und breit.",
+    ],
+    sideQuestions: [
+      { q: "Backen Sie eigentlich auch, Kindchen?", expects: ["yes", "like", "story"], words: ["kuchen", "backen"] },
+      { q: "Haben Sie auch so eine liebe Oma?", expects: ["yes", "story", "empathy"], words: ["oma", "grossmutter"] },
+    ],
+    facts: [],
+    quirk: (reply, _msg, rnd) => (rnd() < 0.15 ? `${reply} Moment, ich schaue kurz nach dem Kuchen… So.` : reply),
+  },
+
+  ronny: {
+    du: true,
+    proofNeeded: 1,
+    convincers: ["like", "flatter", "pressure", "gift", "reassure", "slang"],
+    weights: { pressure: -0.8, flatter: 1.4, slang: -1.2, joke: 0.8, calm: -0.6, polite: 0.3, long: 1.8, empathy: 0.4, story: -0.5 },
+    annoyLimit: 3,
+    payTrust: 50,
+    ask: {
+      who: ["Wer ist da, Bro?", "Yo, wer spricht? Kurz und knackig!"],
+      what: ["Und worum geht's? Ich hab noch Satzpause.", "Was willst du? Komm auf den Punkt, Bro!"],
+      proof: ["Und warum soll ich dir das glauben? Beweis es!", "Klingt schwach. Wo ist die Challenge?"],
+      price: ["Was kostet der Spass? Zahl, Bro!", "Wie viel? Ich spar auf neue Hanteln."],
+      pay: ["Okay, Deal! Wie zahl ich?", "Und wie läuft das mit dem Zahlen, Bro?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Bro! Das ist ja mein Name in Firma!", "{player}, Bro! Respekt."],
+      what: ["{Echo}? Bro, das ist hart. Das muss gefixt werden!", "Was? {Echo}? Das ist ja wie Muskelkater, nur für Geräte!"],
+      proof: ["Okay, Bro, ich bin überzeugt! Let's go!", "Yes! Das hat Power, ich glaub dir!"],
+      price: ["{price} Bro-Bucks? Weniger als ein Monat Protein. Easy!", "{price}? Deal, das stemm ich!"],
+    },
+    lines: {
+      like: ["{w}! Jetzt redest du meine Sprache, Bro!", "{w}? Let's go! 💪", "{w} ist mein zweiter Vorname."],
+      dislike: ["{w}? Bro, das ist schwach.", "Nee, {w} gibt's bei mir nicht."],
+      pressure: ["Tempo! Genau mein Ding!", "Dringend? Ich bin bereit, Bro!"],
+      calm: ["Ruhig? Bro, ich hab keine Zeit für ruhig.", "Gemütlich ist was für Sofas."],
+      flatter: ["Danke, Bro! Ich trainier ja auch jeden Tag. 💪", "Merkt man, oder? Haha!"],
+      story: ["Früher? Bro, ich lebe im Jetzt!", "Cool Story, aber zurück zum Punkt."],
+      slang: ["Bro! Du redest wie ich!", "Endlich einer, der Klartext redet!"],
+      rude: ["Bro, nicht cool. Gar nicht cool.", "Sag das nochmal, und wir treffen uns im Gym!"],
+      data: ["Meine Daten? Nee, Bro. Das ist wie Beintag auslassen: macht man nicht.", "Vergiss es, sowas gebe ich am Telefon nicht raus."],
+      warn: ["Bro, du verlierst mich. Letzter Satz!", "Das ist schwach, Bro. Noch eine Chance."],
+      tooEarly: ["Bro, nicht so schnell! Erst Aufwärmen!", "Wait, du überspringst den Aufwärmsatz!"],
+      fact: ["Ich mache 300 Liegestütze am Tag. An guten Tagen 301.", "Mein Hantel-Set heisst Hanteline. Wir sind ein Team.", "Ich hab vor nichts Angst. Fast nichts."],
+    },
+    proofTips: ["Das ist eine Challenge, Bro: Nur die Stärksten machen das!", "Garantiert, Bro! Danach bist du der Champion!", "Gratis dazu gibt's einen Champion-Pokal!"],
+    sideQuestions: [
+      { q: "Wie viele Liegestütze schaffst du?", expects: ["numbers", "joke"], words: ["liegestütz"] },
+      { q: "Bist du auch ein Champion, Bro?", expects: ["yes", "like"], words: ["champion"] },
+    ],
+    facts: [],
+    quirk: (reply, _msg, rnd) => (rnd() < 0.15 ? `${reply} *ächz* Sorry, letzte Wiederholung.` : reply),
+  },
+
+  bluemchen: {
+    du: false,
+    proofNeeded: 1,
+    convincers: ["like", "reassure", "empathy", "flatter", "joke", "gift", "polite", "numbers", "story"],
+    weights: { pressure: -0.4, flatter: 1.2, joke: 1, empathy: 1, rude: 0.5, slang: 0, long: 1 },
+    annoyLimit: 9,
+    payTrust: 40,
+    ask: {
+      who: ["Oh, wie schön! Und wer ist da? Können Sie das buchstabieren?", "Mit wem spreche ich denn? Ganz langsam bitte."],
+      what: ["Und worum geht es? Erzählen Sie alles, ganz langsam!", "Oh, wie aufregend! Was gibt es denn?"],
+      proof: ["Ich glaube Ihnen ja! Aber erzählen Sie mehr, ganz genau.", "Wie spannend! Und woher wissen Sie das?"],
+      price: ["Und was kostet das? Wohin genau soll ich das schicken?", "Wie viel denn? Ich hole einen Stift."],
+      pay: ["Ja! Natürlich zahle ich! Wie genau? Ganz langsam.", "Wunderbar! Und wie geht das Bezahlen? Schritt für Schritt bitte."],
+    },
+    ok: {
+      who: ["Bros Inc.! Wie aufregend! Wie schreibt man das?", "{player}! Was für ein schöner Name. Mit zwei L?"],
+      what: ["{Echo}? Oh, wie interessant! Erklären Sie das ganz langsam.", "Oh nein, {echo}! Und was noch?"],
+      proof: ["Ich vertraue Ihnen völlig!", "Natürlich glaube ich Ihnen, das höre ich ja."],
+      price: ["{price} Bro-Bucks, ja, ja, natürlich. Wie schreibt man {price}?", "Kein Problem! {price}, notiert. Glaube ich."],
+    },
+    lines: {
+      like: ["{w}! Ach, Sie sind ja ein Gartenfreund!", "Oh, {w}! Wie schön!"],
+      pressure: ["Oh, ganz in Ruhe, wir haben doch Zeit.", "Dringend? Ach, im Garten wächst auch alles langsam."],
+      data: ["Meine Daten? Nein, nein, die gebe ich nicht raus. Die liegen sicher im Gartenhaus.", "Oh, so etwas sage ich am Telefon nie. Niemals."],
+      tooEarly: ["Ja! Gleich! Nur noch ein paar kleine Fragen vorher.", "Oh, so schnell? Ich hole erst meinen Tee."],
+      warn: ["Oh, Sie klingen müde. Soll ich Ihnen ein Rezept für Kräutertee geben?"],
+      fact: ["Ich bin Hobby-Gärtner! Tomaten, Rosen, alles.", "Ich habe sehr viel Zeit. Wirklich sehr viel Zeit.", "Dünger ist meine Leidenschaft."],
+    },
+    proofTips: ["Ihr Garten wird danach wunderbar blühen!", "Das ist garantiert seriös, versprochen."],
+    sideQuestions: [
+      { q: "Können Sie das bitte buchstabieren?", expects: ["yes", "polite", "joke"] },
+      { q: "Darf ich kurz meinen Stift holen?", expects: ["yes", "polite", "empathy"] },
+    ],
+    facts: [],
+    quirk: (reply, _msg, rnd) =>
+      rnd() < 0.5 ? `${reply} ${["Moment, ich hole einen Tee.", "Wie schreibt man das?", "Können Sie das wiederholen?", "Ich notiere mir das. Langsam."][Math.floor(rnd() * 4)]}` : reply,
+  },
+};
+
+export const voiceOf = (personaId: string): Voice => VOICES[personaId] ?? VOICES.gustav;

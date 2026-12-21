@@ -13,8 +13,9 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Die anderen treten nur mit diesem Code bei. Es gibt keine öffentlichen Lobbys, kein Matchmaking und keine Raumliste.
    Nur der Host startet die Schicht.
 2. **Anrufe:** Fiktive Anrufer klingeln. Jeder hat eine Persönlichkeit, einen Vertrauensbalken und eine Geduld.
-   Wer abnimmt, wählt eine Masche und chattet. Bei 100 % Vertrauen zahlt der Anrufer Bro-Bucks.
-   Bei 0 % oder wenn die Geduld zu Ende ist, legt er auf.
+   Wer abnimmt, wählt eine Masche und chattet: sich vorstellen, das Problem erklären, den Anrufer überzeugen,
+   einen Preis nennen und den Deal abschliessen. Dann zahlt er Bro-Bucks. Bei 0 % Vertrauen oder wenn die
+   Geduld zu Ende ist, legt er auf.
 3. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers, indem sie Codes in der richtigen
    Reihenfolge antippen (falsche Taste = −2 s). Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
    im Gespräch einen Vertrauensbonus.
@@ -24,7 +25,11 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
 6. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
 
 **Anrufer:** Gustav Grummelbart (Leuchtturmwärter), Kiki Sternschnuppe (Influencerin), Prof. Dr. Balduin Knopf
-(Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin) und Herr Blümchen (Scambaiter).
+(Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin), Oma Lotte Löffel (Backweltmeisterin a. D.),
+Ronny Rakete (Fitness-Coach) und Herr Blümchen (Scambaiter).
+
+**Ton:** Kleine Soundeffekte (Klingeln, Kasse, Auflegen, Intel) entstehen per WebAudio, ganz ohne Audiodateien.
+Der 🔊-Knopf oben schaltet sie aus.
 
 ## Tutorial
 
@@ -36,26 +41,36 @@ nicht mehr von selbst. Über **«❓ So geht's»** auf dem Titelscreen und in de
 ## Schlaue Anrufer ohne KI
 
 Die Anrufer brauchen **keine KI, keinen Key und keinen Anbieter**. Ein eigener Gesprächs-Algorithmus auf dem
-Spielserver (`server/src/brain.ts`) sorgt dafür, dass sie sich trotzdem lebendig anfühlen:
+Spielserver (`server/src/brain/`) sorgt dafür, dass sie sich wie echte Gesprächspartner anfühlen.
 
-- **Er versteht, was man schreibt:** Begrüssung, Vorstellen, Masche erklären, Preis nennen, Abschluss-Versuch,
-  Druck, Komplimente, Mitgefühl, Witze, Fragen, Frechheiten, Entschuldigungen. Tippfehler (auch vertauschte
-  Buchstaben), Wortformen und zusammengesetzte Wörter erkennt er («Toster», «Toasters», «Toastervirus»).
-- **Gedächtnis pro Gespräch:** Themen, die schon dran waren, zählen kein zweites Mal. Wiederholungen merkt er,
-  ebenso wiederholten Druck und zu viele Komplimente. Den genannten Preis behält er im Kopf.
-- **Rückfragen:** Der Anrufer fragt selbst nach, zum Beispiel «Woher haben Sie meine Nummer?» oder «Was kostet
-  das?». Eine passende Antwort bringt Vertrauen, eine ignorierte Frage kostet welches.
-- **Eigene Persönlichkeiten:**
-  - Gustav verhört sich («Walross? Ach so, Virus!») und hasst Hektik.
-  - Kiki liebt Drama, Gratis-Sachen und Hashtags.
-  - Der Professor will Zahlen und Studien und korrigiert Satzzeichen.
-  - Wilma lacht über Witze und wird von ihren Schnecken abgelenkt.
-  - Herr Blümchen hält einen mit Fragen hin.
-- **Deal abschliessen:** Bei hohem Vertrauen fragt der Anrufer, wie er bezahlen soll. Wer dann den Deal
-  abschliesst («Abgemacht, überweisen Sie die Bro-Bucks»), bekommt das Geld. Wer zu früh abschliessen will,
-  verliert Vertrauen.
-- **Er wiederholt sich nicht:** Jede Antwort kommt pro Gespräch nur einmal, solange es noch andere gibt.
-- **Er denkt kurz nach**, 0,5 bis 1,4 Sekunden. Das lässt sich mit `THINK_MS` einstellen.
+- **Ein Gespräch in Schritten:** Wie am echten Telefon will jeder Anrufer der Reihe nach wissen:
+  **Wer?** (wer ruft an) → **Was?** (worum geht es) → **Beweis** (warum soll ich das glauben) → **Preis** → **Deal**.
+  Er stellt immer die Frage, die gerade dran ist. Wer einen Schritt erledigt, gewinnt Vertrauen. Wer vorprescht
+  («Zahlen Sie jetzt!», obwohl er noch gar nicht weiss, wer anruft), macht ihn misstrauisch.
+- **Jeder lässt sich anders überzeugen:** Gustav und Oma Lotte wollen Ruhe, Verständnis und Geschichten von früher.
+  Der Professor will Zahlen und Studien (und braucht drei Beweise). Kiki und Ronny wollen Tempo, Trends und
+  Gratis-Sachen. Wilma will lachen. Was beim einen wirkt, kann beim anderen schaden.
+- **Er versteht, was man schreibt:**
+  - Begrüssung, Vorstellen (auch den eigenen Namen: «Ich bin Mia» → er nennt einen danach «Mia»), Masche,
+    Preis, Abschluss.
+  - Druck, Ruhe, Komplimente, Mitgefühl, Witze, Fragen, Ja/Nein, Frechheiten, Entschuldigungen.
+  - **Verneinung:** «keine Eile» ist Ruhe, kein Druck. «Ich frage nicht nach Ihrem Passwort» beruhigt.
+  - **Zahlen als Wort:** «zweihundertfünfzig» ist 250.
+  - **Tippfehler** (auch vertauschte Buchstaben), Wortformen und zusammengesetzte Wörter («Toster», «Toastervirus»).
+- **Gedächtnis pro Gespräch:**
+  - Er merkt sich Themen, Wiederholungen, Druck, Komplimente und Frechheiten.
+  - Er merkt sich jeden genannten Preis: «Vorhin waren es noch 200, jetzt 350?»
+  - Er merkt sich seine eigenen Fragen. Wer sie ignoriert, hört davon.
+- **Persönliche Fragen:** Wer ihn etwas über sich fragt, bekommt eine Antwort (Möwe Helga, Kater Herr Strudel,
+  4711 Knöpfe …) und etwas Sympathie.
+- **Geduld statt Rundenlimit:** Nachrichten, die nichts bringen, kosten Geduld. Vor dem Auflegen warnt er.
+- **Er sagt, was ankam:** Unter jeder Nachricht steht, was sie bewirkt hat (z. B. «+ Problem erklärt»,
+  «− Druck mag er nicht»). Nach dem Anruf gibt es ein kurzes Fazit «Kam gut an / Kam schlecht an».
+- **Vorschläge mit Köpfchen:** Über dem Eingabefeld steht, was der Anrufer gerade wissen will, dazu passende ganze
+  Sätze. Die Vorschläge sind eine Wahl, keine Lösung: Mancher Beweis passt nicht zu jedem Anrufer, und einer der
+  Preise ist gierig.
+- **Er wiederholt sich nicht** und denkt kurz nach (0,5 bis 1,4 Sekunden, einstellbar mit `THINK_MS`).
+- **Später wird es schwerer:** Ab Tag 2 sind die Anrufer zu Beginn etwas misstrauischer.
 - **Sicherheit:** Fragt jemand nach echten Daten (Passwort, IBAN, Karte, PIN …), lehnt der Anrufer das immer ab
   und verliert Vertrauen. Alles bleibt Fantasie, und jede Antwort läuft durch denselben Filter wie der Chat.
 

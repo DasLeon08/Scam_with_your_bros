@@ -1,7 +1,6 @@
 import "./style.css";
 import {
   COLORS,
-  PITCH_WORDS,
   HAIRS,
   RULES,
   SCHEMES,
@@ -17,6 +16,7 @@ import {
 import * as art from "./art";
 import { Connection, createRoom, inToki, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { TUTORIAL, markTutorialDone, tutorialDone } from "./tutorial";
+import { isMuted, sfx, toggleMute } from "./sound";
 
 /* ================================================================== */
 /* state                                                              */
@@ -30,6 +30,8 @@ let titleError = "";
 let busy = false;
 let lastCallId: string | null = null;
 let resultCall: CallView | null = null;
+/** For sounds: what the last state looked like. */
+let heard = { queue: 0, msgs: 0 };
 let nameTouched = false;
 let scored = "";
 const invited = normalizeCode(linkCode());
@@ -109,6 +111,7 @@ function join(code: string) {
       render();
     },
     onState(state) {
+      listen(state);
       S = state;
       render();
     },
@@ -163,17 +166,33 @@ function send(msg: Parameters<Connection["send"]>[0]) {
   conn?.send(msg);
 }
 
+/** Plays a sound when a phone starts ringing or the caller reacts to me. */
+function listen(next: RoomState) {
+  if (next.phase === "day" && next.queue.length > heard.queue) sfx.ring();
+  heard.queue = next.queue.length;
+  const c = next.calls.find((x) => x.playerId === me && !x.ended);
+  const n = c?.messages.length ?? 0;
+  if (c && n > heard.msgs) {
+    const mine = [...c.messages].reverse().find((m) => m.from === "player" && m.playerId === me);
+    if (mine?.delta !== undefined && c.messages.at(-1)?.from === "caller") (mine.delta >= 0 ? sfx.up : sfx.down)();
+  }
+  heard.msgs = n;
+}
+
 function onEvent(e: GameEvent) {
   const mine = "playerId" in e && e.playerId === me;
   const who = "playerId" in e ? player(e.playerId)?.name ?? "Jemand" : "";
   switch (e.kind) {
     case "paid":
+      sfx.cash();
       toast(`💸 ${mine ? "Du hast" : `${who} hat`} ${e.amount} Bro-Bucks von ${first(e.name)} geholt!`, "good");
       break;
     case "lost":
+      if (mine && e.outcome !== "dropped") sfx.hangup();
       if (e.outcome !== "dropped") toast(`📴 ${first(e.name)} hat bei ${mine ? "dir" : who} aufgelegt.`, "bad");
       break;
     case "intel":
+      sfx.intel();
       toast(`🔓 ${mine ? "Du hast" : `${who} hat`} Intel gefunden!`, "good");
       break;
     case "missed":
@@ -350,7 +369,7 @@ function mountLobby(): Mounted {
 
 /* ---------------- day ---------------- */
 
-const OS: Record<string, string> = { gustav: "GrummelOS 3.1", kiki: "GlitzerOS ✨", balduin: "KnopfDOS 6.0", wilma: "TurboSchneck XP", bluemchen: "BlümchenOS" };
+const OS: Record<string, string> = { gustav: "GrummelOS 3.1", kiki: "GlitzerOS ✨", balduin: "KnopfDOS 6.0", wilma: "TurboSchneck XP", lotte: "OmaOS 98", ronny: "GainzOS 💪", bluemchen: "BlümchenOS" };
 
 function mountDay(): Mounted {
   stage.innerHTML = `
@@ -388,6 +407,7 @@ function mountDay(): Mounted {
         <span class="roomchip" title="Raumcode">${esc(s.code)}</span>
         <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38)}</span>`).join("")}</div>
         ${isHost() ? `<button class="btn xs ghost" data-act="endday" title="Schicht für alle beenden">🔔 Feierabend</button>` : ""}
+        <button class="btn xs ghost" data-act="mute" title="Ton an/aus" aria-label="Ton an/aus">${isMuted() ? "🔇" : "🔊"}</button>
         <button class="btn xs ghost" data-act="leave" title="Raum verlassen">🚪</button>`;
 
       // left: the caller I'm dealing with, or my desk
@@ -518,22 +538,19 @@ function callSkeleton() {
 
 function updateCall(c: CallView) {
   const sc = schemeById(c.schemeId!)!;
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div><div class="display">Masche: «${esc(sc.title)}»</div><div style="font-size:12px">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)} · Runde ${c.turns}/${c.patience}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
+  const steps = c.stages
+    .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.label === "Beweis" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
+    .join("");
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">Masche: «${esc(sc.title)}»</div><div class="steps">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
   const box = $("#msgs")!;
   box.innerHTML = c.messages.map((m) => msgHtml(c, m)).join("");
   box.scrollTop = box.scrollHeight;
-  $("#typing")!.textContent = c.thinking ? `${first(c.name)} denkt nach…` : "";
-  const persona = personaById(c.personaId);
+  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} denkt nach…` : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
   const chips = c.intel
     .filter((i) => !i.used)
     .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`Ich weiss da was: ${i.label}`)}">🔓 Intel: ${esc(i.label.slice(0, 34))}${i.label.length > 34 ? "…" : ""}</button>`);
-  // suggest words that weren't used yet in this call (repeating them doesn't impress anyone)
-  const said = c.messages.filter((m) => m.from === "player").map((m) => m.text.toLowerCase()).join(" ");
-  for (const k of sc.keywords.filter((w) => !said.includes(w)).slice(0, 3)) chips.push(`<button class="chip" data-act="insert" data-v="${esc(k)}">💡 ${esc(k)}</button>`);
-  const like = persona?.likes.find((w) => !said.includes(w) && w.length > 3);
-  if (like) chips.push(`<button class="chip" data-act="insert" data-v="${esc(like)}">💛 ${esc(like)}</button>`);
-  const pitch = PITCH_WORDS.find((w) => !said.includes(w));
-  if (pitch) chips.push(`<button class="chip" data-act="insert" data-v="${esc(pitch)}">✨ ${esc(pitch)}</button>`);
+  // sentences that fit the moment: the caller's brain knows what it wants to hear
+  for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(x.length > 58 ? `${x.slice(0, 56)}…` : x)}</button>`);
   chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">📴 Auflegen</button>`);
   $("#sugg")!.innerHTML = chips.join("");
   const btn = $<HTMLButtonElement>("#say-btn")!;
@@ -547,7 +564,8 @@ function msgHtml(c: CallView, m: CallView["messages"][number]) {
   }
   const p = player(m.playerId);
   const d = m.delta === undefined ? "" : `<span class="delta ${m.delta < 0 ? "neg" : ""}">${m.delta > 0 ? "+" : ""}${m.delta}</span>`;
-  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · Bros Inc.</span>${esc(m.text)}${d}</div></div>`;
+  const notes = m.notes?.length ? `<div class="why">${m.notes.map((n) => `<span class="${n.startsWith("+") ? "good" : n.startsWith("−") ? "bad" : ""}">${esc(n)}</span>`).join("")}</div>` : "";
+  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · Bros Inc.</span>${esc(m.text)}${d}${notes}</div></div>`;
 }
 
 function hackView() {
@@ -608,6 +626,9 @@ function resultView(c: CallView) {
     <div style="font-size:80px">${em}</div>
     <h1>${esc(title)}</h1>
     ${lastCaller ? `<p style="font-size:17px; margin:14px auto; max-width:460px">«${esc(lastCaller.text)}»<br><span class="sub">– ${esc(c.name)}</span></p>` : ""}
+    ${c.summary && (c.summary.good.length || c.summary.bad.length)
+      ? `<div class="debrief"><div><b>👍 Kam gut an</b>${c.summary.good.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div><div><b>👎 Kam schlecht an</b>${c.summary.bad.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div></div>`
+      : ""}
     <button class="btn pink" data-act="dismiss" style="margin-top:10px">Zurück ins Büro</button>
   </div></div>`;
 }
@@ -799,7 +820,7 @@ stage.addEventListener("click", async (e) => {
     case "insert": {
       const input = $<HTMLInputElement>("#say");
       if (input) {
-        input.value = `${input.value.trim()} ${v}`.trim().slice(0, 220);
+        input.value = (v.includes(" ") && v.length > 24 ? v : `${input.value.trim()} ${v}`.trim()).slice(0, 220);
         input.focus();
       }
       break;
@@ -808,7 +829,14 @@ stage.addEventListener("click", async (e) => {
       resultCall = null;
       send({ t: "hack", callId: v });
       break;
+    case "mute": {
+      const off = toggleMute();
+      el.textContent = off ? "🔇" : "🔊";
+      if (!off) sfx.tap();
+      break;
+    }
     case "tap":
+      sfx.tap();
       send({ t: "tap", index: Number(v) });
       break;
     case "closehack":
@@ -882,6 +910,7 @@ stage.addEventListener("submit", (e) => {
       const call = myCall();
       if (!call || call.thinking || !input.value.trim()) return;
       send({ t: "say", callId: call.id, text: input.value });
+      sfx.send();
       input.value = "";
       break;
     }

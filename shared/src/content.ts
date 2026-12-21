@@ -31,7 +31,7 @@ export interface Persona {
   dislikes: string[];
   schemeAffinity: Record<string, number>;
   intel: Intel[];
-  /** Short personality summary (for writers; the voice itself lives in server/src/brain.ts). */
+  /** Short personality summary (for writers; the voice itself lives in server/src/brain/voices.ts). */
   prompt: string;
   lines: {
     greet: string[];
@@ -62,9 +62,9 @@ export const PERSONAS: Persona[] = [
     avatar: "gustav",
     bg: "#7cc8ff",
     startTrust: 30,
-    patience: 8,
+    patience: 11,
     wallet: 1,
-    likes: ["möwe", "leuchtturm", "meer", "früher", "bitte", "danke", "herr grummelbart", "toast", "seemann"],
+    likes: ["möwe", "leuchtturm", "meer", "früher", "toast", "seemann", "schiff", "anker", "helga"],
     dislikes: ["sofort", "schnell", "dringend", "versicherung", "app", "online", "cloud"],
     schemeAffinity: { toaster: 10, fridge: 0, cloud: -10, goldfish: 5 },
     intel: [
@@ -106,7 +106,7 @@ export const PERSONAS: Persona[] = [
     avatar: "kiki",
     bg: "#ffb3d1",
     startTrust: 45,
-    patience: 6,
+    patience: 9,
     wallet: 0.9,
     likes: ["viral", "follower", "trend", "exklusiv", "story", "likes", "glitzer", "influencer", "berühmt", "mega"],
     dislikes: ["langweilig", "formular", "warten", "später", "geduld", "kompliziert"],
@@ -136,7 +136,7 @@ export const PERSONAS: Persona[] = [
     avatar: "prof",
     bg: "#d8c7a6",
     startTrust: 25,
-    patience: 9,
+    patience: 12,
     wallet: 1.2,
     likes: ["wissenschaft", "studie", "prozent", "genau", "professor", "präzise", "statistik", "knopf", "forschung", "exakt"],
     dislikes: ["ungefähr", "irgendwie", "vielleicht", "lol", "krass", "egal", "halt"],
@@ -166,7 +166,7 @@ export const PERSONAS: Persona[] = [
     avatar: "wilma",
     bg: "#c9f2a8",
     startTrust: 40,
-    patience: 7,
+    patience: 10,
     wallet: 1,
     likes: ["schnecke", "rennen", "gewinnen", "sieg", "tempo", "witz", "haha", "lustig", "pokal", "champion"],
     dislikes: ["langsam", "kompliziert", "steuer", "formular", "traurig", "verlieren"],
@@ -186,6 +186,62 @@ export const PERSONAS: Persona[] = [
       pay: ["Abgemacht! Hier sind die Bro-Bucks, haha! Und jetzt weiter trainieren!"],
       hangup: ["Neee, das ist nichts für mich. Tschüssi!"],
       timeout: ["Ups, das Rennen fängt an! Ich muss auflegen!"],
+    },
+  },
+  {
+    id: "lotte",
+    name: "Oma Lotte Löffel",
+    tagline: "Backweltmeisterin a. D., 79 · ruft gern zurück",
+    traits: ["👵 Herzensgut", "🥧 Backt für alle", "📵 Technik? Nein danke"],
+    avatar: "lotte",
+    bg: "#ffd6a5",
+    startTrust: 35,
+    patience: 13,
+    wallet: 1.1,
+    likes: ["kuchen", "backen", "enkel", "rezept", "früher", "geschichte", "tee", "garten", "zwetschgen", "strudel"],
+    dislikes: ["app", "online", "update", "digital", "passwort", "internet", "schnell", "sofort"],
+    schemeAffinity: { toaster: 10, fridge: 15, cloud: -15, goldfish: 5 },
+    intel: [
+      { id: "kater", label: "Ihr Kater heisst «Herr Strudel».", keywords: ["strudel"], bonus: 15 },
+      { id: "kuchen", label: "Sie backt jeden Sonntag Zwetschgenkuchen für die ganze Strasse.", keywords: ["zwetschgen"], bonus: 12 },
+    ],
+    prompt: "Herzensgute, einsame Grossmutter und ehemalige Backweltmeisterin. Erzählt gern, liebt Kuchen und Enkel. Ihr Enkel hat ihr eingeschärft, am Telefon vorsichtig zu sein. Technik-Wörter verwirren sie.",
+    lines: {
+      greet: ["Löffel? Hallo? Ach, ist das mein Enkel? Nein? Wer ist denn da?", "Oma Lotte am Apparat. Ich hab gerade einen Kuchen im Ofen, also sprechen Sie ruhig."],
+      up: ["Ach, Sie sind ja ein ganz Lieber.", "Na, das klingt ja vernünftig."],
+      down: ["Mein Enkel hat gesagt, ich soll vorsichtig sein.", "Hm, das gefällt mir nicht."],
+      neutral: ["Moment, ich muss nach dem Kuchen schauen…", "Wie bitte, Kindchen?"],
+      pay: ["Na gut, Kindchen. Hier sind die Bro-Bucks. Und kommen Sie mal auf ein Stück Kuchen vorbei!"],
+      hangup: ["Nein, nein, das ist mir nicht geheuer. Ich rufe jetzt meinen Enkel an. Auf Wiederhören!"],
+      timeout: ["Oh, der Kuchen brennt an! Ich muss auflegen, Kindchen!"],
+    },
+  },
+  {
+    id: "ronny",
+    name: "Ronny Rakete",
+    tagline: "Fitness-Coach, 29 · zählt Liegestütze statt Schafe",
+    traits: ["💪 Ehrgeizig", "🏆 Will gewinnen", "⏱ Ungeduldig"],
+    avatar: "ronny",
+    bg: "#a5e8ff",
+    startTrust: 42,
+    patience: 9,
+    wallet: 1,
+    likes: ["challenge", "gewinnen", "rekord", "training", "protein", "champion", "stark", "muskeln", "bro", "wettkampf", "gains"],
+    dislikes: ["faul", "pause", "ausrede", "schwach", "langweilig", "sofa", "kompliziert"],
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 0, goldfish: 15 },
+    intel: [
+      { id: "hantel", label: "Sein Hantel-Set heisst «Hanteline».", keywords: ["hanteline"], bonus: 14 },
+      { id: "tauben", label: "Er hat heimlich Angst vor Tauben.", keywords: ["taube", "tauben"], bonus: 10 },
+    ],
+    prompt: "Ehrgeiziger Fitness-Bro, will in allem gewinnen. Redet von Gains und Challenges, duzt alle. Kein Geduldsfaden, aber begeistert, wenn es nach Wettkampf klingt.",
+    lines: {
+      greet: ["Yo, Ronny hier! Bin mitten im Satz, also schiess los, Bro!", "Ronny Rakete! Mach's kurz, ich hab noch 50 Liegestütze offen."],
+      up: ["Yes, Bro! Das gefällt mir!", "Okay, das hat Power!"],
+      down: ["Nee, Bro, das ist schwach.", "Das klingt nach Ausrede."],
+      neutral: ["Warte, Satzpause… okay, weiter.", "Hä? Nochmal, aber knackig."],
+      pay: ["Deal, Bro! Hier sind die Bro-Bucks. Und jetzt: High five durchs Telefon! ✋"],
+      hangup: ["Bro, das ist mir zu schwach. Ich geh trainieren. Peace!"],
+      timeout: ["Ich muss los, mein Protein-Shake wird warm! Ciao!"],
     },
   },
   {
@@ -234,8 +290,6 @@ export const PERSONAS: Persona[] = [
   },
 ];
 
-/** Sales words every caller likes a little (each counts once per call). */
-export const PITCH_WORDS = ["garantiert", "exklusiv", "gratis", "geschenk", "offiziell", "zertifiziert", "experte", "sonderangebot", "nur heute", "bonus", "vip", "einmalig", "persönlich"];
 
 export interface Scheme {
   id: string;
@@ -244,6 +298,12 @@ export interface Scheme {
   goal: string;
   amount: number;
   keywords: string[];
+  /** How a caller repeats the claim back ("mein Toaster hat einen Virus"). */
+  echo: string;
+  /** The made-up department the player calls from. */
+  dept: string;
+  /** Example sentences that explain the problem (suggestions). */
+  pitch: string[];
   /** Needs to be bought in the shop first. */
   shop?: boolean;
 }
@@ -256,6 +316,9 @@ export const SCHEMES: Scheme[] = [
     goal: "«Toaster-Impfung»",
     amount: 220,
     keywords: ["toaster", "virus", "impfung", "krümel", "toast", "hustet", "fieber"],
+    echo: "mein Toaster hat einen Virus",
+    dept: "Toasterheilkunde",
+    pitch: ["Ihr Toaster hat leider einen Virus, er hustet schon Krümel.", "Unsere Messungen zeigen: Ihr Toaster hat Fieber. Ein klarer Toaster-Virus!"],
   },
   {
     id: "fridge",
@@ -264,6 +327,9 @@ export const SCHEMES: Scheme[] = [
     goal: "«Kühlschrank-Kur am Nordpol»",
     amount: 180,
     keywords: ["kühlschrank", "heimweh", "nordpol", "kur", "trösten", "traurig", "eis"],
+    echo: "mein Kühlschrank hat Heimweh",
+    dept: "Kühlgeräte-Seelsorge",
+    pitch: ["Ihr Kühlschrank hat Heimweh nach dem Nordpol, er brummt ganz traurig.", "Hören Sie, wie traurig Ihr Kühlschrank brummt? Das ist Heimweh."],
   },
   {
     id: "cloud",
@@ -272,6 +338,9 @@ export const SCHEMES: Scheme[] = [
     goal: "«Wolken-Entleerung»",
     amount: 300,
     keywords: ["wolke", "voll", "regen", "entleeren", "himmel", "speicher"],
+    echo: "meine Wolke ist voll",
+    dept: "Himmelsspeicher",
+    pitch: ["Ihre persönliche Wolke am Himmel ist voll, bald regnet es Speicher!", "Ihre Wolke ist zu 100 Prozent voll und muss geleert werden."],
     shop: true,
   },
   {
@@ -280,7 +349,10 @@ export const SCHEMES: Scheme[] = [
     emoji: "🐠🏆",
     goal: "«Goldfisch-Gewinngebühr»",
     amount: 380,
-    keywords: ["goldfisch", "gewonnen", "preis", "pokal", "aquarium", "gewinn"],
+    keywords: ["goldfisch", "gewonnen", "pokal", "aquarium", "gewinn", "wettbewerb"],
+    echo: "mein Goldfisch hat gewonnen",
+    dept: "Haustier-Gewinnspiele",
+    pitch: ["Gratuliere! Ihr Goldfisch hat den goldenen Aquarium-Pokal gewonnen!", "Ihr Goldfisch hat beim grossen Unterwasser-Wettbewerb gewonnen!"],
     shop: true,
   },
 ];
