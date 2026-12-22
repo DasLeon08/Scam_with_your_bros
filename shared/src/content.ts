@@ -640,7 +640,7 @@ export const UPGRADES = { radioTipBonus: 8, generatorSeconds: 3, orchestraWait: 
 export const SHOP: ShopItem[] = [
   { id: "headset", title: "Headset Deluxe", text: "Klingt so seriös, dass jeder Anrufer mit +5 Vertrauen startet.", price: 300, art: "headset", bg: "#7cc8ff" },
   { id: "scheme_cloud", title: "Masche: «Ihre Wolke ist voll»", text: "Neue Masche! Überzeug Anrufer, dass ihre Fantasie-Wolke geleert werden muss.", price: 450, art: "cloud", bg: "#5be3b0", scheme: "cloud" },
-  { id: "coffee", title: "Kaffeemaschine 3000", text: "Koffein-Turbo: +5 Sekunden in jedem Minigame.", soloText: "Koffein-Turbo für Praktikant Paul: Er hackt 5 Sekunden schneller.", price: 250, art: "coffee", bg: "#ffc63b" },
+  { id: "coffee", title: "Kaffeemaschine 3000", text: "Koffein-Turbo: +5 Sekunden in jedem Minigame.", soloText: "Koffein-Turbo: +5 Sekunden, wenn du hackst, und Praktikant Paul ist 5 Sekunden schneller.", price: 250, art: "coffee", bg: "#ffc63b" },
   { id: "scheme_goldfish", title: "Masche: «Ihr Goldfisch hat gewonnen»", text: "Der Goldfisch des Anrufers hat angeblich einen Wettbewerb gewonnen. Gebühren fallen an.", price: 600, art: "fish", bg: "#ff5d8f", scheme: "goldfish" },
   { id: "cactus", title: "Bürokaktus Kurt", text: "Beruhigt misstrauische Anrufer: Vertrauen sinkt 25 % langsamer.", price: 350, art: "cactus", bg: "#d8f0c0" },
   { id: "radio", title: "Flüster-Funkgerät", text: "Geflüsterte Tipps wirken stärker: +8 statt +3 Vertrauen.", soloText: "Damit erreichst du Praktikant Paul immer: Seine Hacks gehen nie mehr schief.", price: 300, art: "radio", bg: "#e6dcff" },

@@ -3,6 +3,8 @@
 import type { Lang } from "./lang";
 import type { Fit, Role } from "./roles";
 import type { SaveGame } from "./save";
+import type { PassHints } from "./hackgames";
+import type { HornId } from "./office";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
@@ -324,7 +326,7 @@ export interface Happening {
 }
 
 /** codes: tap them in order · icons: the same with look-alike symbols · memory: the order disappears. */
-export type HackKind = "codes" | "icons" | "memory";
+export type HackKind = "codes" | "icons" | "memory" | "feed" | "cats" | "password" | "robot";
 
 export interface HackView {
   callId: string;
@@ -332,12 +334,22 @@ export interface HackView {
   grid: string[];
   sequence: string[];
   progress: number;
+  /** So many right taps and it's done. */
+  steps: number;
   endsAt: number;
   result: "win" | "fail" | null;
   found?: string;
   kind: HackKind;
   /** memory: from this moment on the order is hidden. */
   hideAt?: number;
+  /** feed: the food on the other side, and which food each animal (grid) has got (-1 = none yet). */
+  food?: string[];
+  links?: number[];
+  /** password: what is known about the right one. */
+  hints?: PassHints;
+  /** robot: what to look for (id of a task), and what is marked already. */
+  task?: string;
+  marked?: number[];
 }
 
 export interface ChatMsg {
@@ -457,6 +469,9 @@ export type ClientMsg =
   | { t: "chair"; take: boolean }
   | { t: "chief"; act: ChiefAct; playerId?: string; text?: string }
   | { t: "verdict"; stars: number; line: string; bestId: string }
+  /** The soundboard, and tapping things in the office: everybody hears and sees it. */
+  | { t: "horn"; id: HornId }
+  | { t: "poke"; id: string }
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   | { t: "swap"; do: "card"; index: number }
@@ -491,6 +506,9 @@ export type GameEvent =
   | { kind: "sabotage"; emoji: string; text: string }
   /** to: who gets to see it – "all", "crew" (all but the boss) or one player. */
   | { kind: "chief"; emoji: string; text: string; good: boolean; to: string }
+  | { kind: "horn"; playerId: string; id: HornId }
+  /** line: a number that picks what the thing says; the same for everybody. */
+  | { kind: "poke"; playerId: string; id: string; line: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

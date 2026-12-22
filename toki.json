@@ -1,18 +1,18 @@
 {
   "title": "Scam with your Bros",
   "slug": "scam-with-your-bros",
-  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller, and the others have to win them over. Every day there's a shift of the day that's the same for everyone. Earn experience, climb the career ladder and unlock hats. In English and German. Plays on computers and phones. Rooms are private: create one and share the 5-character code.",
-  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer, die anderen müssen ihn überzeugen. Jeden Tag gibt es eine Schicht des Tages, die für alle gleich ist. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Läuft am Computer und am Handy. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
+  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop in seven minigames, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller, and the others have to win them over. Every day there's a shift of the day that's the same for everyone. Earn experience, climb the career ladder and unlock hats. In English and German. Plays on computers and phones. Rooms are private: create one and share the 5-character code.",
+  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt ihren Comic-Desktop in sieben Minispielen, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer, die anderen müssen ihn überzeugen. Jeden Tag gibt es eine Schicht des Tages, die für alle gleich ist. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Läuft am Computer und am Handy. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.9",
-  "update_title": "Schicht des Tages, Chef-Modus und Feedback",
+  "version": "2.0",
+  "update_title": "Neue Minispiele, Musik und euer Büro",
   "notes": [
-    "Neu: Die Schicht des Tages! Jeden Tag haben alle dieselben Anrufer in derselben Reihenfolge, auch alleine spielbar. Danach kopierst du dein Ergebnis für deine Freunde",
-    "Neu: Ein Bro ist der Chef! Ab 3 Spielern verteilt einer von euch Kaffee und Sonderaufträge, brüllt durchs Büro und schreibt am Feierabend die Bewertung",
-    "Neu: Der Feedback-Knopf 💬. Sag uns, was genervt hat, was lustig war oder was noch fehlt, ohne Namen",
-    "Zwei neue Hüte: der Chef-Schnauz und die Krone für drei Tage in Folge"
+    "Neu: Vier Hack-Minispiele! Füttere Festplatten-Tiere, scheuche Katzen vom Bildschirm, errate das Passwort und beweise, dass du kein Roboter bist",
+    "Neu: Auch alleine kannst du jetzt mitten im Anruf selber hacken. Praktikant Paul schaut dir zu",
+    "Neu: Musik! Fahrstuhl-Gedudel, Warteschleife und Spannung im Finale, dazu ein Soundboard für alle im Raum. Alles einzeln abschaltbar",
+    "Neu: Euer Büro wächst! Was ihr kauft, steht sichtbar im Büro. Tippt es an, dann redet es"
   ],
   "cover_image": "cover.png",
   "screenshots": [

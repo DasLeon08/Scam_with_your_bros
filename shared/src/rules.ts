@@ -29,6 +29,7 @@ export const RULES = {
   hackGrid: 18,
   hackSequence: 5,
   hackMissPenalty: 2,
+  hackMissPassword: 4,
   /** Memory hack: seconds the order is shown at the start, and again after a mistake. */
   memoryShow: 5,
   memoryPeek: 1.5,

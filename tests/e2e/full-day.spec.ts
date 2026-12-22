@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { hackStep } from "./hacker";
 import { CLIENT, SERVER } from "../../playwright.config";
 
 const url = (q = "") => `${CLIENT}/?server=${encodeURIComponent(SERVER)}${q}`;
@@ -50,16 +51,12 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
         if ((await page.locator("#say").inputValue().catch(() => "")).trim()) await page.locator("#say").press("Enter").catch(() => {});
         await page.waitForTimeout(1700); // the server's cooldown between messages
       }
-    } else if (await page.locator(".hexgrid").count()) {
+    } else if (await page.locator(".desk").count()) {
       if (await page.locator(".found").count()) {
         log.push(`${role}: ${(await page.locator(".found h3").textContent())?.trim()}`);
         await tryClick(page, ".found [data-act=closehack]");
       } else {
-        const next = page.locator(".seq span.next");
-        if (await next.count()) {
-          const code = (await next.textContent())!.trim();
-          await page.locator(".hexgrid button", { hasText: new RegExp(`^${code}$`) }).click({ timeout: 1500 }).catch(() => {});
-        }
+        await hackStep(page);
       }
     } else if (await page.locator("[data-act=dismiss]").count()) {
       log.push(`${role}: ${(await page.locator(".result h1").textContent())?.trim()}`);

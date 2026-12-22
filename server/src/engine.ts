@@ -4,12 +4,15 @@ import {
   COLORS,
   DAILY,
   FINALE,
-  HACK_ICONS,
+  FUN,
+  HACK_KINDS,
+  HORNS,
   HANDOVER,
   HAIRS,
   HATS,
   LEVELS,
   MOLE,
+  OFFICE_BASICS,
   RULES,
   SCHEMES,
   STORIES,
@@ -73,6 +76,7 @@ import {
   type Whisper,
 } from "@bros/shared";
 import { createMind, summarize, viewOf, voiceOf, type CallerBrain, type CallerMind } from "./brain";
+import { missSeconds, newGame, tapGame } from "./hacks";
 import { SwapGame } from "./swap";
 
 export interface EngineIO {
@@ -103,6 +107,9 @@ interface Player {
   joinedAt: number;
   lastSay: number;
   lastWhisper: number;
+  lastFun: number;
+  /** Minigames still to come before one repeats. */
+  games: HackKind[];
   /** Left on purpose: whoever comes back with this name gets the seat again. */
   left: boolean;
   /** When the connection was lost (only means something while not connected). */
@@ -259,6 +266,7 @@ export class GameEngine {
   private chiefId = "";
   private chief: { energy: number; nextAt: number; overtimes: number; coffee: { playerId: string; endsAt: number } | null; cheerUntil: number; order: { playerId: string; endsAt: number; reward: number } | null; done: number } | null = null;
   private shoutUntil = 0;
+  private lastFun = 0;
   private verdict: { endsAt: number; mole?: MoleResult } | null = null;
   /** The shift of the day; a saved game waits meanwhile. */
   private daily: DailyPlan | null = null;
@@ -356,6 +364,8 @@ export class GameEngine {
       joinedAt: this.io.now(),
       lastSay: 0,
       lastWhisper: 0,
+      lastFun: 0,
+      games: [],
       left: false,
       goneAt: 0,
       callId: null,
@@ -483,6 +493,12 @@ export class GameEngine {
         break;
       case "take":
         this.onTake(p, msg.callId);
+        break;
+      case "horn":
+        this.onFun(p, { kind: "horn", id: msg.id });
+        break;
+      case "poke":
+        this.onFun(p, { kind: "poke", id: msg.id });
         break;
       case "chair":
         if (this.phase !== "lobby" && this.phase !== "review" && this.phase !== "shop") break;
@@ -1547,9 +1563,8 @@ export class GameEngine {
       emoji = "🧱";
       for (const h of this.hacks.values()) {
         if (h.result !== null || h.playerId === m.id) continue;
-        h.progress = 0;
+        Object.assign(h, newGame(h.kind, () => this.io.random(), this.lang, now));
         h.endsAt = Math.max(now + 3000, h.endsAt - MOLE.firewallSeconds * 1000);
-        if (h.hideAt) h.hideAt = now + RULES.memoryPeek * 1000;
       }
       text = this.L("Die Firewall wurde neu gestartet, alle Hacks beginnen von vorne", "The firewall was restarted, all hacks start over");
     } else {
@@ -1934,27 +1949,27 @@ export class GameEngine {
   /* ---------------- hacking minigame ---------------- */
 
   private onHack(p: Player, callId: string) {
-    if (this.phase !== "day" || p.callId || this.isChief(p)) return;
+    // whoever is alone may help the intern during the call; in a team, those who aren't on the phone hack
+    const solo = this.alone && !this.finale && p.callId === callId;
+    if (this.phase !== "day" || (p.callId && !solo) || this.isChief(p)) return;
     const call = this.calls.find((c) => c.id === callId && !c.ended);
-    if (!call || this.hiddenIntel(call).length === 0) return;
+    if (!call || (solo && !call.schemeId) || this.hiddenIntel(call).length === 0) return;
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
-    // the first one is always the simple one
-    const kind: HackKind = p.stats.hacks === 0 ? "codes" : this.pick<HackKind>(["codes", "icons", "memory"]);
-    const codes = new Set<string>();
-    while (codes.size < RULES.hackGrid) {
-      if (kind === "icons") codes.add(this.pick(HACK_ICONS));
-      else codes.add(Math.floor(this.io.random() * 256).toString(16).toUpperCase().padStart(2, "0"));
-    }
-    const grid = [...codes];
-    const pool = [...grid];
-    const sequence: string[] = [];
-    const steps = kind === "memory" ? RULES.memorySequence : RULES.hackSequence;
-    for (let i = 0; i < steps; i++) sequence.push(pool.splice(Math.floor(this.io.random() * pool.length), 1)[0]);
+    const now = this.io.now();
     const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0);
-    const hideAt = kind === "memory" ? this.io.now() + RULES.memoryShow * 1000 : undefined;
-    this.hacks.set(p.id, { callId, playerId: p.id, kind, hideAt, grid, sequence, progress: 0, endsAt: this.io.now() + secs * 1000, result: null, closeAt: 0 });
+    this.hacks.set(p.id, { ...newGame(this.nextGame(p), () => this.io.random(), this.lang, now), callId, playerId: p.id, endsAt: now + secs * 1000, result: null, closeAt: 0 });
     this.touch();
+  }
+
+  /** The very first one is always the simple one; then every minigame comes once before one repeats. */
+  private nextGame(p: Player): HackKind {
+    if (p.total.hacks + p.stats.hacks === 0) return "codes";
+    if (!p.games.length) {
+      const last = this.hacks.get(p.id)?.kind;
+      p.games = HACK_KINDS.map((k) => ({ k, at: k === last ? 0 : 1 + this.io.random() })).sort((a, b) => a.at - b.at).map((x) => x.k);
+    }
+    return p.games.pop()!;
   }
 
   private onTap(p: Player, index: unknown) {
@@ -1962,27 +1977,39 @@ export class GameEngine {
     if (!h || h.result !== null || typeof index !== "number") return;
     const now = this.io.now();
     if (now >= h.endsAt) return;
-    if (h.grid[index] === h.sequence[h.progress]) {
-      h.progress++;
-      if (h.progress >= h.sequence.length) {
-        const call = this.calls.find((c) => c.id === h.callId && !c.ended);
-        const intel = call && this.hiddenIntel(call)[0];
-        h.result = intel ? "win" : "fail";
-        h.closeAt = now + 4000;
-        if (call && intel) {
-          call.intel.push({ id: intel.id, label: intel.label, by: p.name, used: false });
-          h.found = intel.label;
-          p.stats.hacks++;
-          this.advance("hacks");
-          call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
-          this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
-        }
+    const hit = tapGame(h, index, () => this.io.random(), this.lang, now);
+    if (hit === "none") return;
+    if (hit === "miss") h.endsAt -= missSeconds(h.kind) * 1000;
+    else if (h.progress >= h.steps) {
+      const call = this.calls.find((c) => c.id === h.callId && !c.ended);
+      const intel = call && this.hiddenIntel(call)[0];
+      h.result = intel ? "win" : "fail";
+      h.closeAt = now + (p.callId ? 2000 : 4000); // the caller is waiting
+      if (call && intel) {
+        call.intel.push({ id: intel.id, label: intel.label, by: p.name, used: false });
+        h.found = intel.label;
+        p.stats.hacks++;
+        this.advance("hacks");
+        call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
+        this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
       }
-    } else {
-      h.endsAt -= RULES.hackMissPenalty * 1000;
-      if (h.kind === "memory") h.hideAt = Math.max(h.hideAt ?? 0, now + RULES.memoryPeek * 1000);
     }
     this.touch();
+  }
+
+  /** Sounds and pokes: only fun, but not too much of it. */
+  private onFun(p: Player, event: { kind: "horn"; id: unknown } | { kind: "poke"; id: unknown }) {
+    const now = this.io.now();
+    if (now - p.lastFun < FUN.player * 1000 || now - this.lastFun < FUN.room * 1000) return;
+    if (event.kind === "horn") {
+      const horn = HORNS.find((x) => x.id === event.id);
+      if (!horn) return;
+      this.event({ kind: "horn", playerId: p.id, id: horn.id });
+    } else {
+      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id))) return;
+      this.event({ kind: "poke", playerId: p.id, id: event.id, line: Math.floor(this.io.random() * 1000) });
+    }
+    p.lastFun = this.lastFun = now;
   }
 
   /** Plays the hacker for someone who is alone; sometimes it goes wrong. */
@@ -2005,6 +2032,7 @@ export class GameEngine {
       return;
     }
     if (this.blackout) this.intern.doneAt += 1000; // no power, no hacking
+    else if ([...this.hacks.values()].some((h) => h.result === null)) this.intern.doneAt += 1000; // Paul watches you doing it
     if (now < this.intern.doneAt) return;
     const call = job!;
     if (!this.owned.includes("radio") && this.io.random() < RULES.internFails) {
@@ -2105,7 +2133,7 @@ export class GameEngine {
       const h = this.hacks.get(p.id);
       if (h && h.result === null) {
         const c = this.calls.find((x) => x.id === h.callId);
-        return `💻 ${this.hackText(c?.persona)} · ${Math.round((h.progress / h.sequence.length) * 100)} %`;
+        return `💻 ${this.hackText(c?.persona)} · ${Math.round((h.progress / h.steps) * 100)} %`;
       }
       if (this.finale) return this.L("👂 Hört mit", "👂 Listening in");
       return this.L("☕ Wartet aufs nächste Telefon", "☕ Waiting for the next call");

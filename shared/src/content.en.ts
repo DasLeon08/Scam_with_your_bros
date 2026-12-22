@@ -424,7 +424,7 @@ export const EN: English = {
   shop: {
     headset: { title: "Headset Deluxe", text: "Sounds so trustworthy that every caller starts with +5 trust." },
     scheme_cloud: { title: "Scheme: “Your cloud is full”", text: "New scheme! Convince callers that their fantasy cloud has to be emptied." },
-    coffee: { title: "Coffee Machine 3000", text: "Caffeine turbo: +5 seconds in every minigame.", soloText: "Caffeine turbo for Paul the Intern: he hacks 5 seconds faster." },
+    coffee: { title: "Coffee Machine 3000", text: "Caffeine turbo: +5 seconds in every minigame.", soloText: "Caffeine turbo: +5 seconds when you hack, and Paul the Intern is 5 seconds faster." },
     scheme_goldfish: { title: "Scheme: “Your goldfish has won”", text: "The caller's goldfish has allegedly won a competition. Fees apply." },
     cactus: { title: "Curt the Office Cactus", text: "Calms suspicious callers: trust drops 25% slower." },
     radio: { title: "Whisper Radio", text: "Whispered tips work better: +8 instead of +3 trust.", soloText: "Keeps you in touch with Paul the Intern: his hacks never fail again." },

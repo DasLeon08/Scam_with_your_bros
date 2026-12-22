@@ -1,4 +1,4 @@
-# Toki-Eintrag: Scam with your Bros · Version 1.9
+# Toki-Eintrag: Scam with your Bros · Version 2.0
 
 Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werden beim Upload übernommen.
 
@@ -12,7 +12,7 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 | Engine | HTML/TypeScript (Vite) |
 | Sprachen | Deutsch und Englisch (Menüs und Anrufer) |
 | Geräte | Computer, Tablet und Handy (hochkant mit eigener Ansicht) |
-| Version | 1.9 «Schicht des Tages, Chef-Modus und Feedback» |
+| Version | 2.0 «Neue Minispiele, Musik und euer Büro» |
 | Cover (16:9) | `client/public/cover.png` (1280×720) |
 | Titelbild (quadratisch) | `toki/square.png` (1024×1024) |
 | Banner Startseite | `toki/banner.png` (1600×800, 2:1) |
@@ -22,8 +22,7 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 
 Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen)
 Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an.
-Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren
-Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote
+Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt ihren Comic-Desktop in sieben Minispielen, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote
 und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden.
 Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer,
 die anderen müssen ihn überzeugen. Jeden Tag gibt es eine Schicht des Tages, die für alle gleich ist. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch.
@@ -33,8 +32,7 @@ Läuft am Computer und am Handy. Räume sind privat: Erstelle einen und teile de
 
 A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional)
 call center in the world. Smart fictional callers phone in with their own personalities and a trust bar.
-Talk them into the silliest stories ("Your toaster has a virus!"), hack their cartoon desktop as a team to dig up
-useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review.
+Talk them into the silliest stories ("Your toaster has a virus!"), hack their cartoon desktop in seven minigames, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review.
 After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller,
 and the others have to win them over. Every day there's a shift of the day that's the same for everyone. Earn experience, climb the career ladder and unlock hats.
 In English and German. Plays on computers and phones. Rooms are private: create one and share the 5-character code.
@@ -43,6 +41,13 @@ In English and German. Plays on computers and phones. Rooms are private: create 
 
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
+
+## Update-Notizen 2.0
+
+- Neu: Vier Hack-Minispiele! Füttere Festplatten-Tiere, scheuche Katzen vom Bildschirm, errate das Passwort und beweise, dass du kein Roboter bist
+- Neu: Auch alleine kannst du jetzt mitten im Anruf selber hacken. Praktikant Paul schaut dir zu
+- Neu: Musik! Fahrstuhl-Gedudel, Warteschleife und Spannung im Finale, dazu ein Soundboard für alle im Raum. Alles einzeln abschaltbar
+- Neu: Euer Büro wächst! Was ihr kauft, steht sichtbar im Büro. Tippt es an, dann redet es
 
 ## Update-Notizen 1.9
 

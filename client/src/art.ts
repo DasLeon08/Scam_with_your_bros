@@ -311,6 +311,10 @@ export const item: Record<string, string> = {
   vending: S(60, `<rect x="18" y="8" width="64" height="86" rx="6" fill="#ff5d8f"/><rect x="26" y="16" width="34" height="56" fill="#7cc8ff"/><circle cx="34" cy="28" r="4" fill="#ffc63b"/><circle cx="50" cy="28" r="4" fill="#5be3b0"/><circle cx="34" cy="44" r="4" fill="#fff"/><circle cx="50" cy="44" r="4" fill="#ffc63b"/><rect x="66" y="20" width="10" height="20" fill="#fff"/><rect x="26" y="78" width="48" height="8" fill="${INK}"/>`),
 };
 
+/** In the office from the first day: Gudrun at the window, and the printer. */
+export const pigeon = S(86, `<rect x="8" y="8" width="84" height="76" rx="4" fill="#bfe6ff"/><path d="M50 8 V84 M8 44 H92" stroke-width="4" stroke="#fff4dc"/><path d="M4 86 H96" stroke-width="8" stroke="#a5673f"/><path d="M30 80 Q24 54 44 50 Q48 32 60 34 Q72 36 70 52 Q74 76 54 82Z" fill="#9aa3b8"/><path d="M34 74 Q46 58 58 70 Q50 80 34 74Z" fill="#7a839b"/><circle cx="61" cy="43" r="3" fill="${INK}"/><path d="M70 45 L80 49 L70 51Z" fill="#ffc63b"/><path d="M48 82 V88 M57 82 V88" stroke="#ff5d8f"/>`);
+export const printer = S(86, `<path d="M30 40 V10 H70 V40" fill="#fff"/><path d="M39 24 l3 -6 4 4 h8 l4 -4 3 6 q0 12 -11 12 q-11 0 -11 -12Z" fill="#ffc63b" stroke-width="2"/><path d="M46 28 v1 M54 28 v1" stroke-width="3"/><rect x="12" y="38" width="76" height="38" rx="7" fill="#c3a6ff"/><rect x="24" y="62" width="52" height="24" rx="3" fill="#fff"/><path d="M32 70 H68 M32 77 H58" stroke-width="2.5"/><circle cx="76" cy="50" r="4" fill="#ff4d4d"/><circle cx="64" cy="50" r="4" fill="#5be3b0"/>`);
+
 export const phone = (w = 60) =>
   S(w, `<path d="M20 70 Q16 40 50 38 Q84 40 80 70 Z" fill="#ff5d8f"/><rect x="14" y="70" width="72" height="16" rx="6" fill="#ff5d8f"/><path d="M26 30 Q50 14 74 30" fill="none" stroke-width="6"/><rect x="18" y="22" width="16" height="14" rx="5" fill="#fff4dc"/><rect x="66" y="22" width="16" height="14" rx="5" fill="#fff4dc"/><circle cx="50" cy="58" r="8" fill="#fff"/>`);
 

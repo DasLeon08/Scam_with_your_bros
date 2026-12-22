@@ -24,9 +24,12 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    🩺 Dr. Dr. (für Fakten-Fans), 🛋️ das Trost-Telefon, 👔 die Chefetage oder 🎤 die Gewinnshow. Wer frei ist, hat
    12 Sekunden zum Übernehmen, solange läuft die Warteschleife. Passt die Rolle zum Anrufer, gibt es +10 Vertrauen
    und einen Bonus auf jeden guten Satz, passt sie gar nicht, sind es −8. Alleine verstellt man die eigene Stimme.
-4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt drei Varianten: Codes der
-   Reihe nach antippen (oder auf der Tastatur tippen), ähnliche Symbole finden und einen Zettel auswendig lernen,
-   der nach 5 Sekunden verschwindet. Eine falsche Taste kostet 2 Sekunden. Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
+4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt sieben Varianten,
+   und jede kommt einmal, bevor sich eine wiederholt: Codes der Reihe nach antippen, ähnliche Symbole finden, einen
+   Zettel auswendig lernen, 🐭 Tiere mit ihrem Futter verbinden, 🐈 Katzen vom Bildschirm scheuchen (ohne die Hunde zu
+   wecken), 🕵️ ein Passwort aus drei Hinweisen finden und 🤖 beweisen, dass man kein Roboter ist. Ein Fehler kostet
+   2 Sekunden, beim Passwort 4. **Wer alleine spielt, hackt mitten im eigenen Anruf**, Praktikant Paul schaut solange zu.
+   Die Regeln stehen in `server/src/hacks.ts`, die Inhalte in `shared/src/hackgames.ts`. Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
    im Gespräch einen Vertrauensbonus.
 5. **Scambaiter:** «Herr Blümchen» ist in Wahrheit Agent Brösel. Wer ihm vertraut, verliert Bro-Bucks und
    bekommt Katzen-Pop-ups. Wer seinen Dienstausweis hackt und ihn enttarnt, bekommt einen Bonus.
@@ -148,12 +151,23 @@ demselben Code von selbst wieder und bringen den letzten Feierabend zurück. Ver
 Anruf wartet 20 Sekunden.
 
 **Ton:** Kleine Soundeffekte (Klingeln, Kasse, Auflegen, Intel, Flüstern, Alarm) entstehen per WebAudio, ganz ohne
-Audiodateien. Der 🔊-Knopf oben schaltet sie aus.
+Audiodateien. Der 🔊-Knopf öffnet ein Menü, in dem sich Ton, Musik und Stimmen einzeln abschalten lassen.
+
+**🎵 Musik:** Vier kleine Stücke, Note für Note im Browser gespielt (`client/src/music.ts`): Fahrstuhl-Jazz in der
+Schicht, etwas Ruhiges davor und danach, Spannung im Finale, bei der Abstimmung und in den letzten 30 Sekunden, und eine
+leiernde Warteschleife, wenn ein Anruf weiterverbunden wird. Spricht ein Anrufer, wird sie leiser; bei Stromausfall ist
+Stille. Browser erlauben Ton erst nach dem ersten Antippen.
+
+**📯 Soundboard:** Im Team-Chat gibt es Tröte, Applaus, Trommelwirbel, Ente, Drama und eine traurige Geige. Alle im
+Raum hören und sehen es, höchstens alle 2 Sekunden pro Person.
+
+**🪴 Euer Büro:** Alles aus dem Shop steht sichtbar im Büro (`client/src/office.ts`), dazu die Bros und was sie gerade
+tun. Wer etwas antippt, bringt es zum Reden, und alle sehen denselben Spruch.
 
 **Stimmen:** Die Anrufer lesen ihre Antworten laut vor, mit der eingebauten Sprachausgabe des Browsers
 (`speechSynthesis`, keine KI, kein Dienst). Jede Figur hat ihre eigene Tonhöhe und ihr eigenes Tempo: Gustav tief
-und langsam, Kiki hoch und schnell. Man hört den eigenen Anruf und den, bei dem man mithört. Der 🗣-Knopf oben
-schaltet die Stimmen aus.
+und langsam, Kiki hoch und schnell. Man hört den eigenen Anruf und den, bei dem man mithört. Im Ton-Menü (🔊)
+lassen sie sich abschalten.
 
 ## Feedback und Abstürze
 
@@ -261,6 +275,8 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Minispiele:** Ein Bot spielt alle sieben im Browser und nutzt nur, was auf dem Bildschirm steht.
+- **Soundboard, Büro und Ton-Menü:** Beide Spieler hören und sehen dasselbe, Einstellungen bleiben gespeichert.
 - **Schicht des Tages:** Zwei Fremde bekommen denselben ersten Anrufer, und das Ergebnis landet in der Zwischenablage.
 - **Feedback:** Eine Meldung kommt beim Server an, ein Absturz meldet sich genau einmal, beides ohne Namen.
 - **Server-Neustart:** Der Test schiesst den Server mitten im Spiel ab, startet ihn neu und spielt weiter.
@@ -362,4 +378,4 @@ node scripts/screenshots.mjs
 ## Später
 
 - Sprache (Text-to-Speech geht im Toki-iframe; für Spracheingabe müsste Toki dem iframe `microphone` erlauben)
-- Mehr Anrufer, Maschen und Minigames
+- Mehr Anrufer und Maschen

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg } from "../../shared/src";
 import { SmartBrain, createMind, voiceOf } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
+import { rightTap, wrongTap } from "../hacker";
 
 function setup(daySeconds = 120, happenings = false, firstCallers: string[] = [], season: "xmas" | null = null) {
   let t = 1_000_000;
@@ -37,6 +38,15 @@ function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []
     },
     skip: (ms: number) => (t += ms),
   };
+}
+
+/** Finishes the hack of a player, whatever minigame it is. */
+async function hackIt(h: { eng: GameEngine; state: () => RoomState }, id: string) {
+  for (let i = 0; i < 12; i++) {
+    const hk = h.state().hacks.find((k) => k.playerId === id);
+    if (!hk || hk.result) return;
+    await h.eng.handle(id, { t: "tap", index: rightTap(hk) });
+  }
 }
 
 /** Goes on without the finale (for tests that need many days). */
@@ -178,8 +188,7 @@ describe("GameEngine", () => {
       await h.eng.handle(x, { t: "scheme", callId: q!.id, schemeId: "toaster" });
       if (expose) {
         await h.eng.handle(y, { t: "hack", callId: q!.id });
-        const hk = h.state().hacks.find((k) => k.playerId === y)!;
-        for (const code of hk.sequence) await h.eng.handle(y, { t: "tap", index: hk.grid.indexOf(code) });
+        await hackIt(h, y);
         h.skip(2000);
         await h.eng.handle(x, { t: "say", callId: q!.id, text: "Wir wissen es: Sie sind Agent Brösel!" });
       } else {
@@ -380,7 +389,7 @@ describe("GameEngine", () => {
       await h.eng.handle(x, { t: "answer", callId: q.id });
       await h.eng.handle(y, { t: "hack", callId: q.id });
       const hk = h.state().hacks.find((k) => k.playerId === y);
-      for (const code of hk?.sequence ?? []) await h.eng.handle(y, { t: "tap", index: hk!.grid.indexOf(code) });
+      await hackIt(h, y);
       if (hk) hacked++;
       await h.eng.handle(x, { t: "hangup", callId: q.id });
     }
@@ -391,35 +400,74 @@ describe("GameEngine", () => {
     expect(h.state().review!.notes[0]).toContain("Tagesaufgabe geschafft");
   });
 
-  it("the first hack is simple; later ones vary, and the memory one shows its order again after a mistake", async () => {
-    const h = setup(600);
+  it("the first hack is simple; then every minigame comes once before one repeats, and all can be won", async () => {
+    const h = setup(3000);
     const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
     const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
     await h.eng.handle(x, { t: "start" });
     const kinds: string[] = [];
-    for (let i = 0; i < 80 && new Set(kinds).size < 3; i++) {
+    for (let i = 0; i < 200 && kinds.length < 15; i++) {
       h.advance(5000);
       const q = h.state().queue[0];
       if (!q) continue;
       await h.eng.handle(x, { t: "answer", callId: q.id });
       await h.eng.handle(y, { t: "hack", callId: q.id });
-      const hk = h.state().hacks.find((k) => k.playerId === y);
+      const hk = h.state().hacks.find((k) => k.playerId === y && !k.result);
       if (hk) {
         kinds.push(hk.kind);
-        expect(new Set(hk.grid).size).toBe(18);
-        expect(hk.sequence.every((c) => hk.grid.includes(c))).toBe(true);
-        if (hk.kind === "memory") {
-          expect(hk.sequence).toHaveLength(4);
-          h.skip(6000);
-          await h.eng.handle(y, { t: "tap", index: hk.grid.findIndex((c) => c !== hk.sequence[0]) });
-          expect(h.state().hacks.find((k) => k.playerId === y)!.hideAt).toBeGreaterThan(hk.hideAt!);
-        }
-        for (const code of hk.sequence) await h.eng.handle(y, { t: "tap", index: hk.grid.indexOf(code) });
+        await h.eng.handle(y, { t: "tap", index: wrongTap(hk) });
+        const after = h.state().hacks.find((k) => k.playerId === y)!;
+        expect(after.endsAt, hk.kind).toBe(hk.endsAt - (hk.kind === "password" ? 4000 : 2000));
+        expect(after.progress).toBe(0);
+        await hackIt(h, y);
+        expect(h.state().hacks.find((k) => k.playerId === y)!.result, hk.kind).toBe("win");
       }
       await h.eng.handle(x, { t: "hangup", callId: q.id });
     }
     expect(kinds[0]).toBe("codes");
-    expect(new Set(kinds)).toEqual(new Set(["codes", "icons", "memory"]));
+    expect(new Set(kinds.slice(1, 8)).size).toBe(7);
+    expect(new Set(kinds.slice(8, 15)).size).toBe(7);
+    expect(kinds.some((k, i) => k === kinds[i + 1])).toBe(false);
+  });
+
+  it("alone: you can hack during your own call, and Paul watches; in a team you can't", async () => {
+    const h = setup(600, false, ["gustav"]);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    await h.eng.handle(x, { t: "start" });
+    const id = h.state().queue[0].id;
+    await h.eng.handle(x, { t: "hack", callId: id }); // still ringing
+    await h.eng.handle(x, { t: "answer", callId: id });
+    await h.eng.handle(x, { t: "hack", callId: id }); // no scheme yet
+    expect(h.state().hacks).toEqual([]);
+    await h.eng.handle(x, { t: "scheme", callId: id, schemeId: "toaster" });
+    await h.eng.handle(x, { t: "hack", callId: id });
+    h.advance(20_000);
+    expect(h.state().calls[0].intel).toEqual([]); // Paul didn't take it away
+    await hackIt(h, x);
+    expect(h.state().calls[0].intel).toHaveLength(1);
+    expect(h.state().players[0].stats.hacks).toBe(1);
+    h.advance(3000);
+    expect(h.state().hacks).toEqual([]); // the window closes quickly
+    h.eng.join({ name: "Mia", color: "", hair: "" });
+    await h.eng.handle(x, { t: "hack", callId: id });
+    expect(h.state().hacks).toEqual([]);
+  });
+
+  it("sounds and pokes reach everybody, but not too often, and only for things that are there", async () => {
+    const seen = () => g.events.flatMap((e) => (e.t === "event" && (e.event.kind === "horn" || e.event.kind === "poke") ? [`${e.event.kind} ${e.event.id}`] : []));
+    g.skip(5000);
+    await g.eng.handle(a, { t: "horn", id: "duck" }); // in the lobby, too
+    await g.eng.handle(a, { t: "horn", id: "drums" }); // too soon
+    await g.eng.handle(b, { t: "horn", id: "drums" }); // somebody else, but at the same moment
+    g.skip(3000);
+    await g.eng.handle(b, { t: "horn", id: "bomb" as never });
+    await g.eng.handle(b, { t: "poke", id: "cactus" }); // not bought
+    await g.eng.handle(b, { t: "poke", id: { x: 1 } as never });
+    await g.eng.handle(b, { t: "poke", id: "printer" });
+    (g.eng as unknown as { owned: string[] }).owned.push("cactus");
+    g.skip(3000);
+    await g.eng.handle(b, { t: "poke", id: "cactus" });
+    expect(seen()).toEqual(["horn duck", "poke printer", "poke cactus"]);
   });
 
   it("quota and prices fit the team and the length of the shift", async () => {
