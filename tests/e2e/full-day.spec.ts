@@ -40,7 +40,7 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
       await tryClick(page, "[data-act=scheme][data-v=toaster]");
     } else if (await page.locator("#say").count()) {
       const caller = (await page.locator(".caller h2").first().textContent()) ?? "";
-      if (caller.includes("Blümchen")) {
+      if (/Blümchen|Teekanne/.test(caller)) {
         // suspicious gardener: expose him if the team found his badge, else just hang up
         if (await page.locator(".sugg .chip.hot").count()) await tryClick(page, ".sugg .chip.hot");
         else await tryClick(page, ".sugg [data-act=hangup]");
@@ -141,7 +141,11 @@ test("two browser windows play a complete day in one room", async ({ browser }) 
   await A.click("[data-act=toshop]");
   await expect(B.locator(".wallet")).toBeVisible();
   await B.click("[data-act=vote][data-v=earmuffs]");
-  await expect(A.locator(".item").last().locator(".votes span")).toHaveCount(1);
+  await expect(A.locator("[data-item=earmuffs] .votes span")).toHaveCount(1);
+  // the schemes are on their own tab
+  await A.click("[data-act=shoptab][data-v=schemes]");
+  await expect(A.locator(".item")).toHaveCount(5);
+  await expect(A.locator(".item").first()).toContainText("Wolke");
   await A.click("[data-act=nextday]");
   await expect(B.locator(".clock")).toContainText("Tag 2");
   await expect(B.locator(".quota")).toContainText("/ 1500 Bro-Bucks");

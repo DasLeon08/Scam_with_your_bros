@@ -66,7 +66,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["möwe", "leuchtturm", "meer", "früher", "toast", "seemann", "schiff", "anker", "helga"],
     dislikes: ["sofort", "schnell", "dringend", "versicherung", "app", "online", "cloud"],
-    schemeAffinity: { toaster: 10, fridge: 0, cloud: -10, goldfish: 5 },
+    schemeAffinity: { toaster: 10, fridge: 0, cloud: -10, goldfish: 5, gnome: 5, socks: 5, vacuum: -10, shadow: -5 },
     intel: [
       { id: "hamster", label: "Sein Hamster heisst «Sir Knabberton».", keywords: ["knabberton"], bonus: 15 },
       { id: "helga", label: "Seine Lieblingsmöwe heisst «Helga».", keywords: ["helga"], bonus: 12 },
@@ -110,7 +110,7 @@ export const PERSONAS: Persona[] = [
     wallet: 0.9,
     likes: ["viral", "follower", "trend", "exklusiv", "story", "likes", "glitzer", "influencer", "berühmt", "mega"],
     dislikes: ["langweilig", "formular", "warten", "später", "geduld", "kompliziert"],
-    schemeAffinity: { toaster: -5, fridge: 5, cloud: 15, goldfish: 10 },
+    schemeAffinity: { toaster: -5, fridge: 5, cloud: 15, goldfish: 10, gnome: 10, socks: -5, vacuum: 15, shadow: 5 },
     intel: [
       { id: "cactus", label: "Ihr Kaktus «Prickelpit» hat einen eigenen Account.", keywords: ["prickelpit"], bonus: 14 },
       { id: "yacht", label: "Sie träumt von einer Glitzer-Yacht.", keywords: ["yacht"], bonus: 10 },
@@ -140,7 +140,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.2,
     likes: ["wissenschaft", "studie", "prozent", "genau", "professor", "präzise", "statistik", "knopf", "forschung", "exakt"],
     dislikes: ["ungefähr", "irgendwie", "vielleicht", "lol", "krass", "egal", "halt"],
-    schemeAffinity: { toaster: 0, fridge: 10, cloud: 5, goldfish: -5 },
+    schemeAffinity: { toaster: 0, fridge: 10, cloud: 5, goldfish: -5, gnome: -10, socks: 10, vacuum: -5, shadow: 10 },
     intel: [
       { id: "buttons", label: "Er besitzt exakt 4711 Knöpfe.", keywords: ["4711", "knopfsammlung"], bonus: 14 },
       { id: "cat", label: "Seine Katze heisst «Doktor Schnurr».", keywords: ["schnurr"], bonus: 12 },
@@ -170,7 +170,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["schnecke", "rennen", "gewinnen", "sieg", "tempo", "witz", "haha", "lustig", "pokal", "champion"],
     dislikes: ["langsam", "kompliziert", "steuer", "formular", "traurig", "verlieren"],
-    schemeAffinity: { toaster: 5, fridge: 10, cloud: 0, goldfish: 15 },
+    schemeAffinity: { toaster: 5, fridge: 10, cloud: 0, goldfish: 15, gnome: 10, socks: 5, vacuum: 0, shadow: -10 },
     intel: [
       { id: "blitz", label: "Ihre Champion-Schnecke heisst «Blitz».", keywords: ["blitz"], bonus: 14 },
       { id: "birthday", label: "Sie hat morgen Geburtstag.", keywords: ["geburtstag"], bonus: 10 },
@@ -200,7 +200,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["kuchen", "backen", "enkel", "rezept", "früher", "geschichte", "tee", "garten", "zwetschgen", "strudel"],
     dislikes: ["app", "online", "update", "digital", "passwort", "internet", "schnell", "sofort"],
-    schemeAffinity: { toaster: 10, fridge: 15, cloud: -15, goldfish: 5 },
+    schemeAffinity: { toaster: 10, fridge: 15, cloud: -15, goldfish: 5, gnome: 10, socks: 15, vacuum: 10, shadow: -10 },
     intel: [
       { id: "kater", label: "Ihr Kater heisst «Herr Strudel».", keywords: ["strudel"], bonus: 15 },
       { id: "kuchen", label: "Sie backt jeden Sonntag Zwetschgenkuchen für die ganze Strasse.", keywords: ["zwetschgen"], bonus: 12 },
@@ -228,7 +228,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["challenge", "gewinnen", "rekord", "training", "protein", "champion", "stark", "muskeln", "bro", "wettkampf", "gains"],
     dislikes: ["faul", "pause", "ausrede", "schwach", "langweilig", "sofa", "kompliziert"],
-    schemeAffinity: { toaster: 0, fridge: 5, cloud: 0, goldfish: 15 },
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 0, goldfish: 15, gnome: -5, socks: 10, vacuum: -10, shadow: 5 },
     intel: [
       { id: "hantel", label: "Sein Hantel-Set heisst «Hanteline».", keywords: ["hanteline"], bonus: 14 },
       { id: "tauben", label: "Er hat heimlich Angst vor Tauben.", keywords: ["taube", "tauben"], bonus: 10 },
@@ -245,6 +245,90 @@ export const PERSONAS: Persona[] = [
     },
   },
   {
+    id: "paragraf",
+    name: "Petra Paragraf",
+    tagline: "Leiterin des Stempelamts, 52 · heftet alles ab",
+    traits: ["📎 Sehr korrekt", "🖋 Liebt Formulare", "🐢 Keine Eile"],
+    avatar: "paragraf",
+    bg: "#d9d2ff",
+    startTrust: 32,
+    patience: 12,
+    wallet: 1.1,
+    likes: ["formular", "stempel", "ordnung", "akte", "unterlagen", "antrag", "ordner", "vorschrift", "locher", "büroklammer"],
+    dislikes: ["spontan", "chaos", "egal", "ungefähr", "locker", "ausnahme", "irgendwie"],
+    schemeAffinity: { toaster: 0, fridge: -5, cloud: 5, goldfish: -10, socks: 10, gnome: 5, vacuum: -10, shadow: 15 },
+    intel: [
+      { id: "stempel", label: "Ihr Lieblingsstempel heisst «Stempelina».", keywords: ["stempelina"], bonus: 15 },
+      { id: "enten", label: "Sie sammelt heimlich Badeenten, sortiert nach Alphabet.", keywords: ["badeente", "badeenten", "enten"], bonus: 12 },
+    ],
+    prompt: "Überkorrekte Beamtin in einem erfundenen Stempelamt. Liebt Formulare in dreifacher Ausführung, hasst Hektik und Ausnahmen.",
+    lines: {
+      greet: ["Stempelamt, Paragraf am Apparat. Haben Sie eine Vorgangsnummer?", "Paragraf. Bitte sprechen Sie deutlich, ich führe Protokoll."],
+      up: ["Das ist ordnungsgemäss.", "Korrekt. Weiter im Vorgang."],
+      down: ["Das steht so in keinem Formular.", "Das ist nicht vorschriftsmässig."],
+      neutral: ["Moment, ich hefte das ab…", "In welchem Ordner darf ich das ablegen?"],
+      pay: ["Der Vorgang ist genehmigt. *stempel, stempel, stempel* Die Bro-Bucks sind unterwegs, in dreifacher Ausführung."],
+      hangup: ["Ihr Anliegen wird abgelehnt. *STEMPEL* Auf Wiederhören."],
+      timeout: ["Es ist 16 Uhr. Das Stempelamt schliesst. Auf Wiederhören."],
+    },
+  },
+  {
+    id: "zwirbel",
+    name: "Graf Zwirbel von Quietschenstein",
+    tagline: "Schlossherr, 66 · hat ein Schloss mit 87 Türen",
+    traits: ["🎩 Sehr vornehm", "👑 Mag Komplimente", "💎 Hasst Billiges"],
+    avatar: "zwirbel",
+    bg: "#f2c6d8",
+    startTrust: 28,
+    patience: 11,
+    wallet: 1.1,
+    likes: ["schloss", "krone", "kutsche", "diener", "törtchen", "ritter", "edel", "vornehm", "schnurrbart", "durchlaucht", "exklusiv", "premium"],
+    dislikes: ["billig", "rabatt", "sonderangebot", "gratis", "sparen", "umsonst"],
+    schemeAffinity: { toaster: -5, fridge: 0, cloud: 10, goldfish: 15, socks: -10, gnome: 10, vacuum: 5, shadow: 5 },
+    intel: [
+      { id: "pudel", label: "Sein Pudel heisst «Baronesse Wuschel».", keywords: ["wuschel", "pudel"], bonus: 15 },
+      { id: "teddy", label: "Er schläft nur mit Teddy «Sir Kuschel».", keywords: ["kuschel", "teddy"], bonus: 14 },
+    ],
+    prompt: "Erfundener, sehr vornehmer Graf auf Schloss Quietschenstein. Liebt Komplimente und alles Teure. Rabatte beleidigen ihn.",
+    lines: {
+      greet: ["Schloss Quietschenstein, Graf Zwirbel persönlich. Mein Diener hat heute frei. Sie wünschen?", "Hier spricht der Graf. Fassen Sie sich elegant."],
+      up: ["Wie vorzüglich!", "Sie haben Stil, das muss ich sagen."],
+      down: ["Wie gewöhnlich.", "Das ist unter meiner Würde."],
+      neutral: ["Einen Augenblick, ich zwirble meinen Schnurrbart.", "Fahren Sie fort. Aber vornehm."],
+      pay: ["Vorzüglich! Mein Diener bringt die Bro-Bucks auf einem Silbertablett. Ach nein, der hat ja frei."],
+      hangup: ["Wie unfein! Ich lasse die Zugbrücke hochziehen. Adieu!"],
+      timeout: ["Es ist Törtchenzeit. Ein Graf lässt Törtchen niemals warten. Adieu!"],
+    },
+  },
+  {
+    id: "dezibel",
+    name: "DJ Dezibel",
+    tagline: "Party-DJ, 34 · seit 2009 nicht mehr leise gewesen",
+    traits: ["📢 SEHR LAUT", "🪩 Liebt Party", "⚡ Voller Energie"],
+    avatar: "dezibel",
+    bg: "#ffb3f0",
+    startTrust: 45,
+    patience: 9,
+    wallet: 0.9,
+    likes: ["party", "musik", "bass", "beat", "tanzen", "konzert", "bühne", "remix", "disco", "konfetti", "laut"],
+    dislikes: ["leise", "ruhe", "schlafen", "pst", "langsam", "gemütlich", "formular"],
+    schemeAffinity: { toaster: 5, fridge: -5, cloud: 0, goldfish: 5, socks: -5, gnome: 0, vacuum: 15, shadow: 10 },
+    intel: [
+      { id: "stoepsel", label: "Er trägt heimlich Ohrstöpsel mit Einhörnern drauf.", keywords: ["ohrstöpsel", "stöpsel", "einhorn", "einhörner"], bonus: 14 },
+      { id: "wumms", label: "Seine Lieblingsbox heisst «Frau Wumms».", keywords: ["wumms"], bonus: 14 },
+    ],
+    prompt: "Extrem lauter Party-DJ, der alles als Party sieht. Duzt alle, schreit gern, hasst Ruhe.",
+    lines: {
+      greet: ["YO YO YO! DJ DEZIBEL AM MIKRO! WER STÖRT DEN SOUNDCHECK?", "HALLO?! LAUTER BITTE! DER BASS LÄUFT!"],
+      up: ["DAS BALLERT!", "JA MANN! WEITER!"],
+      down: ["Buh. Das killt die Stimmung.", "Das ist ja leiser als mein Kühlschrank."],
+      neutral: ["Sekunde, ich dreh kurz den Bass auf…", "WAS? NOCHMAL! LAUTER!"],
+      pay: ["DEAL! *KONFETTIKANONE* Die Bro-Bucks kommen im Takt: wumms, wumms, wumms!"],
+      hangup: ["Nee, du killst den Vibe. Ich dreh dich jetzt runter. *klick*"],
+      timeout: ["SORRY, MEIN SET FÄNGT AN! HÄNDE HOCH! TSCHÜÜÜSS!"],
+    },
+  },
+  {
     id: "bluemchen",
     name: "Herr Blümchen",
     tagline: "Behauptet, Hobby-Gärtner zu sein, 45",
@@ -256,7 +340,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["garten", "blume", "rose", "dünger", "tomate", "beet", "pflanze", "giessen"],
     dislikes: ["polizei", "agent"],
-    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10 },
+    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, gnome: 10, socks: 10, vacuum: 10, shadow: 10 },
     intel: [
       {
         id: "badge",
@@ -288,6 +372,48 @@ export const PERSONAS: Persona[] = [
       exposed: ["Mist! Enttarnt! Wie habt ihr das… Agent Brösel zieht sich zurück. *legt auf*"],
     },
   },
+  {
+    id: "teekanne",
+    name: "Tante Trudi Teekanne",
+    tagline: "Behauptet, Teetassen zu sammeln, 61",
+    traits: ["🫖 Hat alle Zeit der Welt", "🧶 Strickt nebenbei", "😊 Findet alles spannend"],
+    avatar: "trudi",
+    bg: "#ffe3c2",
+    startTrust: 52,
+    patience: 8,
+    wallet: 1,
+    likes: ["tee", "tasse", "stricken", "wolle", "kekse", "sammeln", "kamille"],
+    dislikes: ["polizei", "inspektorin", "kaffee"],
+    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, socks: 15, gnome: 10, vacuum: 10, shadow: 10 },
+    intel: [
+      {
+        id: "badge",
+        label: "Im Ordner «Strickmuster» liegt «Einsatzplan_Inspektorin_Keks.pdf». Sie ist eine Scambaiterin!",
+        keywords: ["inspektorin", "scambaiter", "einsatzplan", "detektivin"],
+        bonus: 0,
+        exposes: true,
+      },
+    ],
+    prompt: "Verdächtig geduldige Teetassen-Sammlerin. In Wahrheit Inspektorin Keks, eine Scambaiterin, die Callcenter hinhält.",
+    lines: {
+      greet: ["Huhu? Ach, wie nett, dass mal jemand anruft! Warten Sie, ich setze erst Tee auf.", "Trudi Teekanne, hallo! Ich habe heute wirklich gar nichts vor."],
+      up: ["Nein, wie spannend! Und dann?"],
+      down: ["Ach, das habe ich akustisch nicht verstanden. Nochmal von vorne, bitte."],
+      neutral: ["Moment, mir ist eine Masche runtergefallen. Also beim Stricken."],
+      pay: ["Natürlich zahle ich! Gleich nach dem Tee…"],
+      hangup: ["Oh, das Teewasser kocht über! Bis bald!"],
+      timeout: ["Hihi. So ein schöner langer Anruf. Das war Absicht."],
+    },
+    baiter: {
+      realName: "Inspektorin Keks",
+      realTagline: "Scambaiterin · hält Callcenter hin, bis der Tee kalt ist",
+      revealAtTurn: 5,
+      revealAtTrust: 88,
+      penalty: 150,
+      reveal: ["HA! Von wegen Tee! Ich bin Inspektorin Keks und habe euch die ganze Zeit hingehalten. Jetzt gibt es Katzen!"],
+      exposed: ["Verflixt und zugestrickt! Woher wisst ihr das? Inspektorin Keks zieht sich zurück. *legt auf*"],
+    },
+  },
 ];
 
 
@@ -304,6 +430,8 @@ export interface Scheme {
   dept: string;
   /** Example sentences that explain the problem (suggestions). */
   pitch: string[];
+  /** Plural of the thing it is about: "87 Prozent aller {things} sind betroffen". */
+  things: string;
   /** Needs to be bought in the shop first. */
   shop?: boolean;
 }
@@ -317,6 +445,7 @@ export const SCHEMES: Scheme[] = [
     amount: 220,
     keywords: ["toaster", "virus", "impfung", "krümel", "toast", "hustet", "fieber"],
     echo: "mein Toaster hat einen Virus",
+    things: "Toaster",
     dept: "Toasterheilkunde",
     pitch: ["Ihr Toaster hat leider einen Virus, er hustet schon Krümel.", "Unsere Messungen zeigen: Ihr Toaster hat Fieber. Ein klarer Toaster-Virus!"],
   },
@@ -328,8 +457,21 @@ export const SCHEMES: Scheme[] = [
     amount: 180,
     keywords: ["kühlschrank", "heimweh", "nordpol", "kur", "trösten", "traurig", "eis"],
     echo: "mein Kühlschrank hat Heimweh",
+    things: "Kühlschränke",
     dept: "Kühlgeräte-Seelsorge",
     pitch: ["Ihr Kühlschrank hat Heimweh nach dem Nordpol, er brummt ganz traurig.", "Hören Sie, wie traurig Ihr Kühlschrank brummt? Das ist Heimweh."],
+  },
+  {
+    id: "socks",
+    title: "Ihre Socken sind abgelaufen",
+    emoji: "🧦⏰",
+    goal: "«Socken-Verlängerung»",
+    amount: 160,
+    keywords: ["socke", "socken", "abgelaufen", "haltbarkeit", "mindesthaltbarkeitsdatum", "kniestrumpf"],
+    echo: "meine Socken sind abgelaufen",
+    things: "Socken",
+    dept: "Strumpf-Aufsicht",
+    pitch: ["Ihre Socken sind leider seit Dienstag abgelaufen.", "Haben Sie mal auf die Haltbarkeit geschaut? Ihre Socken sind abgelaufen!"],
   },
   {
     id: "cloud",
@@ -339,6 +481,7 @@ export const SCHEMES: Scheme[] = [
     amount: 300,
     keywords: ["wolke", "voll", "regen", "entleeren", "himmel", "speicher"],
     echo: "meine Wolke ist voll",
+    things: "Wolken",
     dept: "Himmelsspeicher",
     pitch: ["Ihre persönliche Wolke am Himmel ist voll, bald regnet es Speicher!", "Ihre Wolke ist zu 100 Prozent voll und muss geleert werden."],
     shop: true,
@@ -351,8 +494,48 @@ export const SCHEMES: Scheme[] = [
     amount: 380,
     keywords: ["goldfisch", "gewonnen", "pokal", "aquarium", "gewinn", "wettbewerb"],
     echo: "mein Goldfisch hat gewonnen",
+    things: "Goldfische",
     dept: "Haustier-Gewinnspiele",
     pitch: ["Gratuliere! Ihr Goldfisch hat den goldenen Aquarium-Pokal gewonnen!", "Ihr Goldfisch hat beim grossen Unterwasser-Wettbewerb gewonnen!"],
+    shop: true,
+  },
+  {
+    id: "gnome",
+    title: "Ihr Gartenzwerg will auswandern",
+    emoji: "🧳🍄",
+    goal: "«Zwergen-Kofferpauschale»",
+    amount: 260,
+    keywords: ["gartenzwerg", "zwerg", "auswandern", "koffer", "fernweh", "zipfelmütze"],
+    echo: "mein Gartenzwerg will auswandern",
+    things: "Gartenzwerge",
+    dept: "Zwergen-Reisebüro",
+    pitch: ["Ihr Gartenzwerg will auswandern, er hat schon den Koffer gepackt.", "Ihr Gartenzwerg hat Fernweh. Er steht seit heute früh mit Koffer am Zaun!"],
+    shop: true,
+  },
+  {
+    id: "vacuum",
+    title: "Ihr Staubsauger ist verliebt",
+    emoji: "🧹💘",
+    goal: "«Staubsauger-Paartherapie»",
+    amount: 340,
+    keywords: ["staubsauger", "verliebt", "besen", "herzklopfen", "paartherapie", "liebeskummer"],
+    echo: "mein Staubsauger ist verliebt",
+    things: "Staubsauger",
+    dept: "Haushaltsromantik",
+    pitch: ["Ihr Staubsauger ist verliebt, er seufzt jede Nacht den Besen an.", "Hören Sie das Herzklopfen? Ihr Staubsauger ist schwer verliebt!"],
+    shop: true,
+  },
+  {
+    id: "shadow",
+    title: "Ihr Schatten parkt falsch",
+    emoji: "👤🅿️",
+    goal: "«Schatten-Parkerlaubnis»",
+    amount: 420,
+    keywords: ["schatten", "parkt", "parkerlaubnis", "parkplatz", "falschparker", "knöllchen"],
+    echo: "mein Schatten parkt falsch",
+    things: "Schatten",
+    dept: "Schattenverwaltung",
+    pitch: ["Ihr Schatten parkt seit Tagen falsch, direkt vor unserem Büro.", "Ihr Schatten hat schon drei Knöllchen, er parkt immer quer!"],
     shop: true,
   },
 ];
@@ -368,14 +551,48 @@ export interface ShopItem {
   scheme?: string;
 }
 
+/** What the new office upgrades do. */
+export const UPGRADES = { radioTipBonus: 8, generatorSeconds: 3, orchestraWait: 20, goldPhone: 1.1 } as const;
+
 export const SHOP: ShopItem[] = [
   { id: "headset", title: "Headset Deluxe", text: "Klingt so seriös, dass jeder Anrufer mit +5 Vertrauen startet.", price: 300, art: "headset", bg: "#7cc8ff" },
   { id: "scheme_cloud", title: "Masche: «Ihre Wolke ist voll»", text: "Neue Masche! Überzeug Anrufer, dass ihre Fantasie-Wolke geleert werden muss.", price: 450, art: "cloud", bg: "#5be3b0", scheme: "cloud" },
   { id: "coffee", title: "Kaffeemaschine 3000", text: "Koffein-Turbo: +5 Sekunden in jedem Minigame.", price: 250, art: "coffee", bg: "#ffc63b" },
   { id: "scheme_goldfish", title: "Masche: «Ihr Goldfisch hat gewonnen»", text: "Der Goldfisch des Anrufers hat angeblich einen Wettbewerb gewonnen. Gebühren fallen an.", price: 600, art: "fish", bg: "#ff5d8f", scheme: "goldfish" },
   { id: "cactus", title: "Bürokaktus Kurt", text: "Beruhigt misstrauische Anrufer: Vertrauen sinkt 25 % langsamer.", price: 350, art: "cactus", bg: "#d8f0c0" },
+  { id: "radio", title: "Flüster-Funkgerät", text: "Geflüsterte Tipps wirken stärker: +8 statt +3 Vertrauen.", price: 300, art: "radio", bg: "#e6dcff" },
+  { id: "generator", title: "Notstrom-Hamster", text: "Hamster Volt rennt im Rad: Ein Stromausfall dauert nur noch 3 Sekunden.", price: 200, art: "hamster", bg: "#ffe0b8" },
+  { id: "orchestra", title: "Warteschleifen-Orchester", text: "So schöne Musik, dass Anrufer 20 Sekunden länger in der Leitung warten.", price: 250, art: "orchestra", bg: "#7cc8ff" },
+  { id: "goldphone", title: "Goldenes Telefon", text: "Glänzt durch die Leitung: Jeder Deal bringt 10 % mehr Bro-Bucks.", price: 750, art: "goldphone", bg: "#ffc63b" },
+  { id: "scheme_gnome", title: "Masche: «Ihr Gartenzwerg will auswandern»", text: "Der Zwerg hat Fernweh und braucht dringend einen Koffer.", price: 400, art: "gnome", bg: "#b9e3a0", scheme: "gnome" },
+  { id: "scheme_vacuum", title: "Masche: «Ihr Staubsauger ist verliebt»", text: "Er seufzt jede Nacht den Besen an. Da hilft nur eine Paartherapie.", price: 550, art: "vacuum", bg: "#ff8ac6", scheme: "vacuum" },
+  { id: "scheme_shadow", title: "Masche: «Ihr Schatten parkt falsch»", text: "Die teuerste Masche: Auch Schatten brauchen eine Parkerlaubnis.", price: 700, art: "shadow", bg: "#c9c3e0", scheme: "shadow" },
   { id: "earmuffs", title: "Chef-Ohrenschützer", text: "Chef Bruno brüllt nur noch halb so laut. Rein kosmetisch, aber herrlich.", price: 150, art: "earmuffs", bg: "#e6dcff" },
 ];
+
+/** One bonus task per day for the whole team. {n} is the target. */
+export interface MissionDef {
+  id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal";
+  emoji: string;
+  title: string;
+  /** Target for a small team; `more` is added for 5 or more players. */
+  goal: number;
+  more: number;
+  reward: number;
+  /** First day it can come up. */
+  fromDay: number;
+}
+
+export const MISSIONS: MissionDef[] = [
+  { id: "deals", emoji: "🤝", title: "Schliesst {n} Deals ab", goal: 3, more: 2, reward: 150, fromDay: 1 },
+  { id: "hacks", emoji: "💻", title: "Hackt {n} Dateien", goal: 3, more: 2, reward: 120, fromDay: 1 },
+  { id: "intel", emoji: "🔓", title: "Erwähnt {n}× Intel im Gespräch", goal: 2, more: 2, reward: 150, fromDay: 1 },
+  { id: "tips", emoji: "🤫", title: "{n} Flüster-Tipps, die gesagt werden", goal: 2, more: 1, reward: 150, fromDay: 1 },
+  { id: "variety", emoji: "🎭", title: "Verkauft {n} verschiedene Maschen", goal: 2, more: 1, reward: 150, fromDay: 1 },
+  { id: "vip", emoji: "👑", title: "Überzeugt den VIP-Anrufer", goal: 1, more: 0, reward: 200, fromDay: 2 },
+  { id: "bigdeal", emoji: "💰", title: "Ein einzelner Deal über 400 Bro-Bucks", goal: 1, more: 0, reward: 200, fromDay: 2 },
+];
+export const BIG_DEAL = 400;
 
 export const personaById = (id: string) => PERSONAS.find((p) => p.id === id);
 export const schemeById = (id: string) => SCHEMES.find((s) => s.id === id);

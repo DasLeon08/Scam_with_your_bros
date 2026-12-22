@@ -1,11 +1,14 @@
 import {
+  BIG_DEAL,
   BOSS,
   COLORS,
   HAIRS,
   HAPPENINGS,
+  MISSIONS,
   PERSONAS,
   RULES,
   SCHEMES,
+  UPGRADES,
   nextQuota,
   personaById,
   sanitizeName,
@@ -23,17 +26,19 @@ import {
   type HackView,
   type Happening,
   type HappeningId,
+  type MissionDef,
   type Persona,
   type Phase,
   type PlayerStats,
   type PlayerView,
   type QueueItem,
+  type Regular,
   type Review,
   type RoomState,
   type ServerMsg,
   type Whisper,
 } from "@bros/shared";
-import { createMind, summarize, viewOf, type CallerBrain, type CallerMind } from "./brain";
+import { createMind, summarize, viewOf, voiceOf, type CallerBrain, type CallerMind } from "./brain";
 
 export interface EngineIO {
   now(): number;
@@ -45,6 +50,8 @@ export interface EngineIO {
   daySecondsOverride?: number;
   /** false: no random office events (tests that need a calm day). */
   happenings?: boolean;
+  /** These callers ring first, in this order (tests). */
+  firstCallers?: string[];
 }
 
 interface Player {
@@ -79,6 +86,8 @@ interface Call {
   turns: number;
   thinking: boolean;
   whispers: Whisper[];
+  vip: boolean;
+  regular: Regular | null;
 }
 
 interface Hack extends HackView {
@@ -87,6 +96,20 @@ interface Hack extends HackView {
 
 const emptyStats = (): PlayerStats => ({ calls: 0, wins: 0, bucks: 0, hacks: 0, hangups: 0, baited: 0, tips: 0 });
 const BOSS_PENALTY = 30;
+
+/** How regulars pick up the phone ({goal} = what they bought last time). */
+const REGULAR_LINES = {
+  sie: {
+    happy: ["Bros Inc.! Schön, dass Sie wieder anrufen. Die {goal} war ein Traum! Was gibt es heute?", "Ach, Sie schon wieder! Seit der {goal} läuft hier alles besser. Worum geht es diesmal?"],
+    angry: ["Sie schon WIEDER? Das letzte Gespräch war eine Frechheit! Wer sind Sie überhaupt?", "Bros Inc.? Ich habe nicht vergessen, wie das letztes Mal war. Mit wem spreche ich?"],
+    sold: ["Moment mal, das hatten wir doch schon! Die {goal} habe ich längst.", "Schon wieder? Die {goal} habe ich doch erst gekauft!"],
+  },
+  du: {
+    happy: ["Bros Inc.! Meine Lieblingsnummer! Die {goal} war mega. Was gibt's heute?", "Yo, ihr wieder! Seit der {goal} läuft's. Was habt ihr diesmal?"],
+    angry: ["Ihr schon WIEDER? Letztes Mal war richtig schwach. Wer bist du überhaupt?", "Bros Inc.? Uff. Letztes Mal war's ein Reinfall. Wer ist da?"],
+    sold: ["Hä, das hatten wir doch schon! Die {goal} hab ich längst.", "Schon wieder? Die {goal} hab ich doch schon!"],
+  },
+};
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export class GameEngine {
@@ -121,6 +144,12 @@ export class GameEngine {
   private happening: Happening | null = null;
   /** The office events still to come today. */
   private plan: { at: number; id: HappeningId }[] = [];
+  /** Callers remember Bros Inc. for the whole game. */
+  private known = new Map<string, { mood: Regular; sold: string[] }>();
+  private vipSpawned = false;
+  private lastBaiter = "";
+  private mission: { def: MissionDef; goal: number; reward: number; progress: number; done: boolean } | null = null;
+  private soldToday = new Set<string>();
 
   constructor(code: string, io: EngineIO) {
     this.code = code;
@@ -324,6 +353,9 @@ export class GameEngine {
     this.hacks.clear();
     this.spawned = 0;
     this.baiterSpawned = false;
+    this.vipSpawned = false;
+    this.soldToday.clear();
+    this.pickMission();
     const seconds = this.io.daySecondsOverride ?? this.daySeconds;
     this.dayEndsAt = now + seconds * 1000;
     this.happening = null;
@@ -361,7 +393,7 @@ export class GameEngine {
     give(top("bucks"), "🍞 Goldener Toaster");
     give(top("hacks"), "💻 Hacker-Hamster");
     give(top("tips"), "🤫 Souffleur des Tages");
-    for (const p of rows) if (p.stats.baited > 0) give(p, "🐱 Opfer von Agent Brösel");
+    for (const p of rows) if (p.stats.baited > 0) give(p, "🐱 Katzen-Abonnent");
     give(top("hangups"), "😤 Meist aufgelegt");
 
     const notes: string[] = [];
@@ -371,10 +403,11 @@ export class GameEngine {
     if (hacker) notes.push(`+ ${hacker.name}: Die Hack-Infos waren Gold wert.`);
     const whisperer = top("tips");
     if (whisperer && notes.length < 3) notes.push(`+ ${whisperer.name}: Super Flüster-Tipps!`);
+    if (this.mission) notes.unshift(this.mission.done ? `+ Tagesaufgabe geschafft: +${this.mission.reward} Bro-Bucks` : `− Tagesaufgabe verpasst: ${this.missionTitle()}`);
     const victim = rows.find((p) => p.stats.baited > 0);
     if (victim) notes.push(`− ${victim.name}: Bitte keine Katzen mehr abonnieren.`);
     const hung = top("hangups");
-    if (hung && notes.length < 3) notes.push(`− ${hung.name}: Weniger auflegen lassen!`);
+    if (hung && notes.length < 4) notes.push(`− ${hung.name}: Weniger auflegen lassen!`);
     if (!notes.length) notes.push("− Alle: Mehr telefonieren, weniger Kaffee trinken!");
 
     let line = BOSS.review[stars];
@@ -392,7 +425,7 @@ export class GameEngine {
       hangups: total("hangups"),
       baited: total("baited"),
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, stats: { ...p.stats }, award: awards.get(p.id) ?? "☕ Solide Schicht" })),
-      notes: notes.slice(0, 3),
+      notes: notes.slice(0, 4),
       nextQuota: nextQuota(this.quota),
     };
     this.wallet += this.bucks;
@@ -463,20 +496,34 @@ export class GameEngine {
     const now = this.io.now();
     const busy = new Set([...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
     const regular = PERSONAS.filter((p) => !p.baiter && !busy.has(p.id));
-    const baiter = PERSONAS.find((p) => p.baiter && !busy.has(p.id));
+    // never the same disguise twice in a row
+    const baiters = PERSONAS.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
+    const baiter = baiters.length ? this.pick(baiters) : undefined;
     let persona: Persona | undefined;
     if (baiter && !this.baiterSpawned && this.spawned >= 2 && (this.spawned >= 5 || this.io.random() < 0.35)) persona = baiter;
     else persona = regular.length ? this.pick(regular) : undefined;
+    const wanted = this.io.firstCallers?.[0];
+    if (wanted && !busy.has(wanted)) {
+      persona = personaById(wanted);
+      this.io.firstCallers!.shift();
+    }
     if (!persona) return;
-    if (persona.baiter) this.baiterSpawned = true;
+    if (persona.baiter) {
+      this.baiterSpawned = true;
+      this.lastBaiter = persona.id;
+    }
     this.spawned++;
+    const vip = !persona.baiter && !this.vipSpawned && this.day >= 2 && this.spawned >= 3;
+    if (vip) this.vipSpawned = true;
     this.queue.push({
       id: `c${++this.seq}`,
       personaId: persona.id,
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + RULES.queueWait * 1000,
+      expiresAt: now + (RULES.queueWait + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * 1000,
+      vip,
+      regular: this.known.get(persona.id)?.mood ?? null,
     });
     this.touch();
   }
@@ -493,14 +540,21 @@ export class GameEngine {
     const now = this.io.now();
     const bonus = this.owned.includes("headset") ? RULES.headsetBonus : 0;
     // later days: callers start a little more suspicious
-    const harder = Math.min(12, (this.day - 1) * 4);
+    const harder = Math.min(12, (this.day - 1) * 4) + (q.vip ? RULES.vipPenalty : 0);
+    const regular = this.known.get(persona.id)?.mood ?? null;
+    const memory = regular === "happy" ? RULES.regularBonus : regular === "angry" ? -RULES.regularBonus : 0;
+    const mind = createMind();
+    if (regular === "happy") {
+      mind.done.who = true; // they know Bros Inc. already
+      mind.mood = "freut sich 😊";
+    } else if (regular === "angry") mind.mood = "noch sauer 😠";
     this.calls.push({
       id: q.id,
-      mind: createMind(),
+      mind,
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus - harder, 5, 95),
+      trust: clamp(persona.startTrust + bonus - harder + memory, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + RULES.callSeconds * 1000,
@@ -509,6 +563,8 @@ export class GameEngine {
       turns: 0,
       thinking: false,
       whispers: [],
+      vip: q.vip,
+      regular,
     });
     p.callId = q.id;
     this.touch();
@@ -519,9 +575,14 @@ export class GameEngine {
     const scheme = schemeById(schemeId);
     if (!call || call.schemeId || !scheme || !this.schemes.includes(scheme.id)) return;
     call.schemeId = scheme.id;
-    call.trust = clamp(call.trust + (call.persona.schemeAffinity[scheme.id] ?? 0), 5, 95);
+    const memory = this.known.get(call.persona.id);
+    const again = !!memory?.sold.includes(scheme.id);
+    call.trust = clamp(call.trust + (call.persona.schemeAffinity[scheme.id] ?? 0) - (again ? RULES.soldPenalty : 0), 5, 95);
     call.messages.push(this.sys(`Masche gewählt: «${scheme.title}»`));
-    call.messages.push({ from: "caller", text: this.pick(call.persona.lines.greet), at: this.io.now() });
+    const lines = REGULAR_LINES[voiceOf(call.persona.id).du ? "du" : "sie"];
+    const last = schemeById(again ? scheme.id : (memory?.sold.at(-1) ?? ""));
+    const greet = !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
+    call.messages.push({ from: "caller", text: this.pick(greet).replace("{goal}", last?.goal ?? "Beratung"), at: this.io.now() });
     this.touch();
   }
 
@@ -553,6 +614,7 @@ export class GameEngine {
     if (tip) {
       tip.used = true;
       if (tipper) tipper.stats.tips++;
+      this.advance("tips");
     }
 
     const lower = text.toLowerCase();
@@ -580,6 +642,7 @@ export class GameEngine {
         f.used = true;
         intelHit = intel;
         bonus = intel.bonus;
+        this.advance("intel");
         break;
       }
     }
@@ -603,7 +666,7 @@ export class GameEngine {
     const extra: string[] = [];
     if (intelHit) extra.push("+ Intel genutzt");
     if (tip) {
-      delta += RULES.tipBonus;
+      delta += this.owned.includes("radio") ? UPGRADES.radioTipBonus : RULES.tipBonus;
       extra.push(`+ Tipp von ${tip.name}`);
     }
     if (this.happening?.id === "coffee") {
@@ -627,16 +690,22 @@ export class GameEngine {
     } else if (reply.pays) {
       // the agreed price, adjusted by how much money the caller has
       const doubled = this.happening?.id === "boss";
-      const amount = Math.max(10, Math.round((reply.amount * persona.wallet) / 10) * 10) * (doubled ? 2 : 1);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1);
+      const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
-      call.messages.push(this.sys(`💸 ${persona.name} zahlt ${amount} Bro-Bucks!${doubled ? " (Chef hört mit: doppelt!)" : ""}`));
+      call.messages.push(this.sys(`💸 ${persona.name} zahlt ${amount} Bro-Bucks!${doubled ? " (Chef hört mit: doppelt!)" : ""}${call.vip ? " (VIP-Bonus!)" : ""}`));
       this.bucks += amount;
       p.stats.bucks += amount;
       this.event({ kind: "paid", callId: call.id, playerId: p.id, amount, name: persona.name });
       this.setBoss(this.pick(BOSS.paid));
       this.endCall(call, "paid");
+      this.soldToday.add(scheme.id);
+      this.advance("deals");
+      if (this.mission?.def.id === "variety") this.advance("variety", this.soldToday.size - this.mission.progress);
+      if (call.vip) this.advance("vip");
+      if (amount >= BIG_DEAL) this.advance("bigdeal");
     } else if (call.trust <= 0 || reply.hangUp) {
       call.messages.push({ from: "caller", text: this.pick(persona.lines.hangup), at });
       this.setBoss(this.pick(BOSS.lost));
@@ -655,6 +724,7 @@ export class GameEngine {
     call.thinking = false;
     call.endedAt = this.io.now();
     call.outcome = outcome;
+    this.remember(call, outcome);
     const p = this.players.get(call.playerId);
     if (p) {
       if (p.callId === call.id) p.callId = null;
@@ -698,6 +768,43 @@ export class GameEngine {
     this.touch();
   }
 
+  /* ---------------- regulars and the daily task ---------------- */
+
+  /** The caller won't forget this call. */
+  private remember(call: Call, outcome: CallOutcome) {
+    if (call.persona.baiter || (outcome !== "paid" && outcome !== "hangup" && outcome !== "timeout")) return;
+    const k = this.known.get(call.persona.id) ?? { mood: "happy" as Regular, sold: [] };
+    k.mood = outcome === "paid" ? "happy" : "angry";
+    if (outcome === "paid" && call.schemeId) k.sold = [...k.sold.filter((x) => x !== call.schemeId), call.schemeId];
+    this.known.set(call.persona.id, k);
+  }
+
+  private pickMission() {
+    const last = this.mission?.def.id;
+    const def = this.pick(MISSIONS.filter((m) => m.fromDay <= this.day && m.id !== last));
+    const goal = def.goal + (this.connectedCount >= 5 ? def.more : 0);
+    this.mission = { def, goal, reward: def.reward + (this.day - 1) * 50, progress: 0, done: false };
+  }
+
+  private missionTitle() {
+    return this.mission ? this.mission.def.title.replace("{n}", String(this.mission.goal)) : "";
+  }
+
+  /** Counts towards the daily task, if it is about this. */
+  private advance(id: MissionDef["id"], by = 1) {
+    const m = this.mission;
+    if (!m || m.done || m.def.id !== id || by <= 0 || this.phase !== "day") return;
+    m.progress = Math.min(m.goal, m.progress + by);
+    if (m.progress >= m.goal) {
+      m.done = true;
+      this.bucks += m.reward;
+      this.event({ kind: "mission", title: this.missionTitle(), reward: m.reward });
+      this.systemChat(`🎯 Tagesaufgabe geschafft! +${m.reward} Bro-Bucks.`);
+      this.setBoss("Tagesaufgabe erledigt! Ich weine fast. FAST!");
+    }
+    this.touch();
+  }
+
   /* ---------------- office events ---------------- */
 
   private get blackout() {
@@ -725,13 +832,14 @@ export class GameEngine {
     if (this.phase !== "day") return;
     const now = this.io.now();
     const h = HAPPENINGS[id];
-    this.happening = { id, emoji: h.emoji, title: h.title, text: h.text, startedAt: now, endsAt: now + h.seconds * 1000 };
+    const seconds = id === "blackout" && this.owned.includes("generator") ? UPGRADES.generatorSeconds : h.seconds;
+    this.happening = { id, emoji: h.emoji, title: h.title, text: h.text, startedAt: now, endsAt: now + seconds * 1000 };
     this.systemChat(`${h.emoji} ${h.title} ${h.text}`);
     if (id === "boss") this.setBoss("Ich höre jetzt mit. Enttäuscht mich nicht!");
     if (id === "coffee") this.setBoss("Frischer Kaffee für alle! Jetzt aber Tempo!");
     if (id === "blackout") {
       // everything waits while the lights are out
-      const pause = h.seconds * 1000;
+      const pause = seconds * 1000;
       for (const c of this.calls) if (!c.ended) c.endsAt += pause;
       for (const q of this.queue) q.expiresAt += pause;
       for (const hk of this.hacks.values()) if (hk.result === null) hk.endsAt += pause;
@@ -782,6 +890,7 @@ export class GameEngine {
           call.intel.push({ id: intel.id, label: intel.label, by: p.name, used: false });
           h.found = intel.label;
           p.stats.hacks++;
+          this.advance("hacks");
           call.messages.push(this.sys(`🔓 ${p.name} hat etwas gefunden: ${intel.label}`));
           this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
         }
@@ -904,6 +1013,9 @@ export class GameEngine {
       })(),
       summary: c.ended ? summarize(c.mind) : undefined,
       whispers: c.whispers,
+      vip: c.vip,
+      regular: c.regular,
+      sold: this.known.get(c.persona.id)?.sold ?? [],
     }));
     return {
       code: this.code,
@@ -926,6 +1038,7 @@ export class GameEngine {
       owned: this.owned,
       votes: this.votes,
       schemes: this.schemes,
+      mission: this.mission && { emoji: this.mission.def.emoji, title: this.missionTitle(), progress: this.mission.progress, goal: this.mission.goal, reward: this.mission.reward, done: this.mission.done },
       happening: this.happening,
     };
   }

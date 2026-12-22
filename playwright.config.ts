@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 240_000,
   expect: { timeout: 15_000 },
-  workers: 1,
+  workers: 2, // the long day and the short tests use separate rooms
   reporter: [["list"]],
   use: { viewport: { width: 1280, height: 720 }, trace: "off" },
   webServer: [
@@ -17,7 +17,7 @@ export default defineConfig({
       command: "npx tsx src/main.ts",
       cwd: "server",
       url: `${SERVER}/api/health`,
-      env: { PORT: "8788", HOST: "127.0.0.1", TEST_DAY_SECONDS: "75", NO_DOTENV: "1", THINK_MS: "150" },
+      env: { PORT: "8788", HOST: "127.0.0.1", TEST_DAY_SECONDS: "60", NO_DOTENV: "1", THINK_MS: "150" },
       reuseExistingServer: false,
       timeout: 60_000,
     },

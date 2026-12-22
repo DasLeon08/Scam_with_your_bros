@@ -2,6 +2,7 @@ import "./style.css";
 import {
   COLORS,
   HAIRS,
+  PERSONAS,
   RULES,
   SCHEMES,
   SHOP,
@@ -78,7 +79,7 @@ const meP = () => player(me);
 const isHost = () => S?.hostId === me;
 const myCall = () => S?.calls.find((c) => c.playerId === me && !c.ended);
 const myHack = () => S?.hacks.find((h) => h.playerId === me);
-const first = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau )/, "").split(" ")[0];
+const first = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro )/, "").split(" ")[0];
 const avatar = (p: Pick<PlayerView, "color" | "hair">, w: number) => `<span>${art.bro(p.color, p.hair, w)}</span>`;
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -240,6 +241,10 @@ function onEvent(e: GameEvent) {
       break;
     case "missed":
       toast(`☎️ ${first(e.name)} hat zu lange gewartet und aufgelegt.`, "bad");
+      break;
+    case "mission":
+      sfx.cash();
+      toast(`🎯 Tagesaufgabe geschafft! +${e.reward} Bro-Bucks`, "good");
       break;
     case "exposed":
       toast(`🕵️ Scambaiter enttarnt! +${e.bonus} Bro-Bucks`, "good");
@@ -413,7 +418,7 @@ function mountLobby(): Mounted {
 
 /* ---------------- day ---------------- */
 
-const OS: Record<string, string> = { gustav: "GrummelOS 3.1", kiki: "GlitzerOS ✨", balduin: "KnopfDOS 6.0", wilma: "TurboSchneck XP", lotte: "OmaOS 98", ronny: "GainzOS 💪", bluemchen: "BlümchenOS" };
+const OS: Record<string, string> = { gustav: "GrummelOS 3.1", kiki: "GlitzerOS ✨", balduin: "KnopfDOS 6.0", wilma: "TurboSchneck XP", lotte: "OmaOS 98", ronny: "GainzOS 💪", bluemchen: "BlümchenOS", paragraf: "Stempel-DOS 4.2", zwirbel: "SchlossOS Edel", dezibel: "BassOS 180", teekanne: "TeeOS 1.0" };
 
 function mountDay(): Mounted {
   stage.innerHTML = `
@@ -499,18 +504,20 @@ function mountDay(): Mounted {
       // right side
       const free = !call;
       $("#side")!.innerHTML = `
-        ${key === "office" ? "" : `<div class="panel"><h3>📞 Warteschlange (${s.queue.length})</h3>${
+        ${key === "office" ? "" : `<div class="panel ${s.queue.length > 3 ? "queue-mini" : ""}"><h3>📞 Warteschlange (${s.queue.length})</h3>${
           s.queue.length
             ? s.queue
-                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="Abnehmen">📞</button>` : ""}</div>`)
+                .slice(0, 4)
+                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="Abnehmen">📞</button>` : ""}</div>`)
                 .join("")
             : `<p class="hint">Gerade ruhig…</p>`
-        }${free ? "" : `<p class="disc">Erst auflegen, dann abnehmen.</p>`}</div>`}
+        }${s.queue.length > 4 ? `<p class="disc">… und ${s.queue.length - 4} weitere</p>` : free ? "" : `<p class="disc">Erst auflegen, dann abnehmen.</p>`}</div>`}
         ${happeningPanel()}
-        <div class="panel"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
-          .map((p) => `<div class="mate-row" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b><span class="st">${esc(p.status)}</span></div></div>`)
+        ${missionPanel()}
+        <div class="panel ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
+          .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
           .join("")}</div>
-        ${bossTick()}`;
+        ${key !== "office" && (s.queue.length > 4 || (s.happening && (s.players.length > 4 || s.queue.length > 3))) ? "" : bossTick()}`;
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
@@ -531,13 +538,26 @@ function trustBar(trust: number, h = 26) {
   return `<div class="bar" style="height:${h}px"><i style="width:${trust}%; background:linear-gradient(90deg,var(--red),var(--mustard) 45%,var(--mint))"></i></div>`;
 }
 
+/** VIP and how the caller remembers us. */
+function callerBadges(c: { vip: boolean; regular: "happy" | "angry" | null }) {
+  return `${c.vip ? `<span class="chip vip" title="Zahlt doppelt, ist aber schwerer zu überzeugen">👑 VIP</span>` : ""}${
+    c.regular === "happy" ? `<span class="chip happy" title="Hat schon bei euch gekauft">💚 Stammkunde</span>` : c.regular === "angry" ? `<span class="chip angry" title="Hat letztes Mal aufgelegt">💢 Noch sauer</span>` : ""
+  }`;
+}
+
+function missionPanel() {
+  const m = S!.mission;
+  if (!m) return "";
+  return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} Tagesaufgabe <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? "Geschafft!" : `${m.progress} / ${m.goal}`}</span></div></div>`;
+}
+
 function callerCard(c: CallView) {
   const persona = personaById(c.personaId);
   const revealed = c.outcome === "baited" && persona?.baiter;
   return `<div class="panel caller">
     <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 136, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
-    <div class="traits">${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+    <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
     <div class="trust-l"><span>Vertrauen</span><span>${Math.round(c.trust)} %</span></div>
     ${trustBar(c.trust)}
     <div class="sub">Stimmung: <b>${esc(c.mood)}</b>${c.playerId !== me ? ` · am Telefon: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
@@ -567,7 +587,7 @@ function officeView() {
     <div class="row"><span>${art.phone(44)}</span><h2>Es klingelt!</h2><span class="chip" style="margin-left:auto">${s.queue.length} in der Leitung</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
-          .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${esc(q.tagline)}</div>
+          .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
             <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}">📞 Abnehmen</button></div></div>`)
           .join("")}</div>`
       : `<div class="empty-note">Gerade klingelt nichts. Gleich geht's weiter!</div>`}
@@ -593,14 +613,24 @@ function schemePicker(c: CallView) {
   return `<div class="schemes">
     <div class="row"><h2>Wähle deine Masche für ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
     <p class="hint">${esc(c.name)} ist dran und wartet. Welche absurde Geschichte erzählst du?</p>
-    <div class="sgrid">${SCHEMES.map((sc) => {
-      const open = s.schemes.includes(sc.id);
-      const aff = personaById(c.personaId)?.schemeAffinity[sc.id] ?? 0;
-      const fit = aff >= 10 ? `<span class="fit great">😍 ${esc(first(c.name))} liebt das (+${aff} %)</span>` : aff > 0 ? `<span class="fit">🙂 passt (+${aff} %)</span>` : aff <= -10 ? `<span class="fit bad">😒 eher nicht (${aff} %)</span>` : aff < 0 ? `<span class="fit bad">😕 naja (${aff} %)</span>` : "";
-      return open
-        ? `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>«${esc(sc.title)}»</b><span class="sub">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)}</span></button>`
-        : `<div class="scard" style="opacity:.5; cursor:default"><span class="em">🔒</span><b>«${esc(sc.title)}»</b><span class="sub">Im Bro-Shop freischalten</span></div>`;
-    }).join("")}</div>
+    <div class="sgrid ${s.schemes.length > 4 ? "many" : ""}">${SCHEMES.filter((sc) => s.schemes.includes(sc.id))
+      .map((sc) => {
+        const again = c.sold.includes(sc.id);
+        const aff = (personaById(c.personaId)?.schemeAffinity[sc.id] ?? 0) - (again ? RULES.soldPenalty : 0);
+        const pct = `${aff > 0 ? "+" : ""}${aff} %`;
+        const fit = again
+          ? `<span class="fit bad">🔁 hat das schon (${pct})</span>`
+          : aff >= 10
+            ? `<span class="fit great">😍 liebt das (${pct})</span>`
+            : aff > 0
+              ? `<span class="fit">🙂 passt (${pct})</span>`
+              : aff === 0
+                ? ""
+                : `<span class="fit bad">${aff <= -10 ? "😒 eher nicht" : "😕 naja"} (${pct})</span>`;
+        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>«${esc(sc.title)}»</b><span class="sub">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)}</span></button>`;
+      })
+      .join("")}</div>
+    ${s.schemes.length < SCHEMES.length ? `<div class="locked"><span>🔒 Im Bro-Shop:</span>${SCHEMES.filter((sc) => !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}
     <div><button class="btn ghost sm" data-act="hangup" data-v="${c.id}">📴 Auflegen</button></div>
   </div>`;
 }
@@ -812,9 +842,13 @@ function mountReview(): Mounted {
 
 /* ---------------- shop ---------------- */
 
+let shopTab: "upgrades" | "schemes" = "upgrades";
+
 function mountShop(): Mounted {
+  shopTab = "upgrades";
   stage.innerHTML = `<section class="screen shop">
     <div class="panel shop-h" id="shop-h"></div>
+    <div class="tabs" id="shop-tabs"></div>
     <div class="items" id="items"></div>
   </section>`;
   return {
@@ -825,18 +859,28 @@ function mountShop(): Mounted {
         <div><h1>Bro-Shop</h1><div style="font-size:14px">Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.</div></div>
         <div class="wallet">💰 ${s.wallet} BB</div>
         ${isHost() ? `<button class="btn pink" data-act="nextday">▶ Tag ${s.day + 1}</button>` : `<span class="hint">Warte auf den Host…</span>`}`;
-      $("#items")!.innerHTML = SHOP.map((it) => {
+      const inTab = (tab: typeof shopTab) => SHOP.filter((it) => !!it.scheme === (tab === "schemes"));
+      const tabs = [["upgrades", "🛠 Upgrades"], ["schemes", "🎭 Neue Maschen"]] as const;
+      $("#shop-tabs")!.innerHTML = tabs
+        .map(([id, label]) => {
+          const list = inTab(id);
+          const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
+          return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
+        })
+        .join("");
+      $("#items")!.innerHTML = inTab(shopTab).map((it) => {
         const owned = s.owned.includes(it.id);
         const voters = (s.votes[it.id] ?? []).map((id) => player(id)).filter(Boolean) as PlayerView[];
         const iVoted = voters.some((v) => v.id === me);
-        return `<div class="panel item ${owned ? "owned" : ""}">
+        const missing = it.price - s.wallet;
+        return `<div class="panel item ${owned ? "owned" : ""}" data-item="${it.id}">
           ${owned ? `<span class="tag" style="background:var(--teal)">Gekauft</span>` : voters.length >= 2 ? `<span class="tag">Beliebt</span>` : ""}
           <div class="art" style="background:${it.bg}">${art.item[it.art] ?? ""}</div>
-          <h3>${esc(it.title)}</h3><p>${esc(it.text)}</p>
-          <div class="buy"><span class="price">${owned ? "✔" : `${it.price} BB`}</span>
-            <div class="votes">${voters.map((v) => avatar(v, 26)).join("")}</div>
-            ${owned ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}">${iVoted ? "👍 Gestimmt" : "Abstimmen"}</button>
-              ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${s.wallet >= it.price ? "" : "disabled"}>Kaufen</button>` : ""}`}
+          <h3>${esc(it.title.replace(/^Masche: /, ""))}</h3><p>${esc(it.text)}${it.scheme ? ` <b>${schemeById(it.scheme)?.amount} BB pro Deal.</b>` : ""}</p>
+          <div class="votes" title="${esc(voters.map((v) => v.name).join(", "))}">${voters.slice(0, 3).map((v) => avatar(v, 26)).join("")}${voters.length > 3 ? `<b>+${voters.length - 3}</b>` : ""}</div>
+          <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="Es fehlen noch ${missing} Bro-Bucks"` : ""}>${owned ? "✔" : `${it.price} BB`}</span>
+            ${owned ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? "Stimme zurücknehmen" : "Dafür stimmen"}">👍</button>
+              ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>Kaufen</button>` : ""}`}
           </div></div>`;
       }).join("");
     },
@@ -875,6 +919,7 @@ function closeTutorial() {
 function showBaiter(name: string, penalty: number, victim: string) {
   const box = $("#overlay");
   if (!box) return;
+  const disguise = PERSONAS.find((p) => p.baiter?.realName === name);
   const pops = [
     ["🐱 Katzen.exe", "Glückwunsch! Sie haben 400 Katzen abonniert!", 70, 120, -6],
     ["🐱 Katzen.exe", "Miau. Miau. Miau. (387 weitere)", 1010, 150, 5],
@@ -888,9 +933,9 @@ function showBaiter(name: string, penalty: number, victim: string) {
     <div class="panel twist">
       <div class="band">PLOT-TWIST! SCAMBAITER!</div>
       <div class="body">
-        <div class="portrait">${art.caller("agent", 190, true)}</div>
+        <div class="portrait">${art.caller(disguise?.avatar ?? "agent", 190, true)}</div>
         <div>
-          <h2 style="font-size:28px; line-height:1">«Herr Blümchen» ist in Wahrheit<br><span style="color:var(--pink)">${esc(name)}</span>!</h2>
+          <h2 style="font-size:28px; line-height:1">«${esc(disguise?.name ?? "Herr Blümchen")}» ist in Wahrheit<br><span style="color:var(--pink)">${esc(name)}</span>!</h2>
           <p style="font-size:16px; margin-top:8px">«Haha! Ich habe ${esc(victim)} die ganze Zeit hingehalten. Jetzt schlage ICH zurück!»</p>
           <div class="effects"><div>💸 Team verliert bis zu <b>${penalty} Bro-Bucks</b></div><div>🐱 Katzen-Pop-ups auf allen Bildschirmen</div><div>🎺 Headsets spielen Panflöte</div></div>
           <button class="btn mint" data-act="unbait">🧹 Pop-ups wegklicken</button>
@@ -1017,6 +1062,10 @@ stage.addEventListener("click", async (e) => {
       break;
     case "toshop":
       send({ t: "toShop" });
+      break;
+    case "shoptab":
+      shopTab = v === "schemes" ? "schemes" : "upgrades";
+      render();
       break;
     case "vote":
       send({ t: "vote", itemId: v });

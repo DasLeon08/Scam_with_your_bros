@@ -3,7 +3,7 @@ import { PERSONAS, type RoomState, type ServerMsg } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
-function setup(daySeconds = 120, happenings = false) {
+function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []) {
   let t = 1_000_000;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -16,6 +16,7 @@ function setup(daySeconds = 120, happenings = false) {
     brain: new SmartBrain({ random: () => 0.6 }),
     daySecondsOverride: daySeconds,
     happenings,
+    firstCallers: [...firstCallers],
     send: (to, msg) => sent.push({ to, msg }),
     broadcast: (msg) => {
       if (msg.t === "state") last = msg.state;
@@ -41,7 +42,7 @@ describe("GameEngine", () => {
   let g: ReturnType<typeof setup>;
   let a: string, b: string;
   beforeEach(() => {
-    g = setup();
+    g = setup(120, false, ["gustav"]);
     a = g.eng.join({ name: "Leon", color: "#ffc63b", hair: "cap" })!.id;
     b = g.eng.join({ name: "Mia", color: "#ff5d8f", hair: "bun" })!.id;
   });
@@ -158,7 +159,7 @@ describe("GameEngine", () => {
   it("the scambaiter strikes back, or gets exposed with the hacked badge", async () => {
     const baiter = PERSONAS.find((p) => p.baiter)!;
     const run = async (expose: boolean) => {
-      const h = setup();
+      const h = setup(120, false, [baiter.id]);
       const x = h.eng.join({ name: "A", color: "", hair: "" })!.id;
       const y = h.eng.join({ name: "B", color: "", hair: "" })!.id;
       await h.eng.handle(x, { t: "start" });
@@ -268,6 +269,126 @@ describe("GameEngine", () => {
       if (id) seen.add(id);
     }
     expect(seen.size).toBe(3);
+  });
+
+  /** Sells the toaster story to the caller in the queue; returns the finished call. */
+  async function sell(h: ReturnType<typeof setup>, who: string, personaId: string, scheme = "toaster") {
+    const q = h.state().queue.find((x) => x.personaId === personaId)!;
+    expect(q, `${personaId} should ring`).toBeTruthy();
+    await h.eng.handle(who, { t: "answer", callId: q.id });
+    await h.eng.handle(who, { t: "scheme", callId: q.id, schemeId: scheme });
+    const what = { toaster: "Ihr Toaster hat einen Virus, er hustet Krümel.", socks: "Ihre Socken sind leider abgelaufen." }[scheme]!;
+    for (const text of [
+      `Guten Tag, hier ist Leon von Bros Inc. ${what}`,
+      "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.",
+      "Wie früher auf dem Leuchtturm: Da gab es noch Möwen und gute Geräte.",
+      "Das macht nur 200 Bro-Bucks.",
+      "Abgemacht? Dann überweisen Sie bitte.",
+      "Einverstanden? Dann machen wir das so, bitte.",
+    ]) {
+      if (h.state().calls.find((c) => c.id === q.id)!.ended) break;
+      h.skip(2000);
+      await h.eng.handle(who, { t: "say", callId: q.id, text });
+    }
+    return h.state().calls.find((c) => c.id === q.id)!;
+  }
+
+  it("callers remember: a happy regular knows you, but won't buy the same thing twice", async () => {
+    const h = setup(600, false, ["gustav", "gustav", "gustav"]);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    h.eng.join({ name: "Mia", color: "", hair: "" });
+    await h.eng.handle(x, { t: "start" });
+    const first = await sell(h, x, "gustav");
+    expect(first.outcome).toBe("paid");
+    expect(first.regular).toBeNull();
+
+    h.advance(9000); // he rings again
+    const q = h.state().queue.find((c) => c.personaId === "gustav")!;
+    expect(q.regular).toBe("happy");
+    await h.eng.handle(x, { t: "answer", callId: q.id });
+    let again = h.state().calls.find((c) => c.id === q.id)!;
+    expect(again.trust).toBe(first.trust > 0 ? 38 : 0); // 30 + 8
+    expect(again.sold).toEqual(["toaster"]);
+    await h.eng.handle(x, { t: "scheme", callId: q.id, schemeId: "toaster" });
+    again = h.state().calls.find((c) => c.id === q.id)!;
+    expect(again.trust).toBe(38 + 10 - 15); // likes the toaster, but has it already
+    expect(again.stages[0].done).toBe(true); // knows who is calling
+    expect(again.messages.at(-1)!.text).toMatch(/Toaster-Impfung/);
+    await h.eng.handle(x, { t: "hangup", callId: q.id });
+
+    // insult him: next time he is still angry
+    h.advance(9000);
+    const q2 = h.state().queue.find((c) => c.personaId === "gustav")!;
+    await h.eng.handle(x, { t: "answer", callId: q2.id });
+    await h.eng.handle(x, { t: "scheme", callId: q2.id, schemeId: "socks" });
+    for (let i = 0; i < 3; i++) {
+      h.skip(2000);
+      await h.eng.handle(x, { t: "say", callId: q2.id, text: ["Du Idiot!", "Halt die Klappe, du Trottel!", "Depp!"][i] });
+    }
+    expect(h.state().calls.find((c) => c.id === q2.id)!.outcome).toBe("hangup");
+    for (let i = 0; i < 200 && !h.state().queue.some((c) => c.personaId === "gustav"); i++) {
+      h.advance(1000);
+      const o = h.state().queue.find((c) => c.personaId !== "gustav");
+      if (o) {
+        await h.eng.handle(x, { t: "answer", callId: o.id });
+        await h.eng.handle(x, { t: "hangup", callId: o.id });
+      }
+    }
+    expect(h.state().queue.find((c) => c.personaId === "gustav")!.regular).toBe("angry");
+  });
+
+  it("has one VIP from day 2 on, who pays double", async () => {
+    const h = setup(300, false, ["kiki", "wilma", "gustav", "kiki", "wilma", "gustav"]);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    h.eng.join({ name: "Mia", color: "", hair: "" });
+    await h.eng.handle(x, { t: "start" });
+    h.advance(25_000);
+    expect(h.state().queue.some((q) => q.vip)).toBe(false); // not on day 1
+    await h.eng.handle(x, { t: "endDay" });
+    await h.eng.handle(x, { t: "nextDay" });
+    h.advance(25_000);
+    expect(h.state().queue.filter((q) => q.vip).map((q) => q.personaId)).toEqual(["gustav"]);
+    const call = await sell(h, x, "gustav");
+    expect(call.vip).toBe(true);
+    expect(call.outcome).toBe("paid");
+    expect(call.amount).toBe(400);
+  });
+
+  it("gives the team a daily task and pays the bonus once", async () => {
+    const h = setup(600);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
+    await h.eng.handle(x, { t: "start" });
+    // skip days until the task is about hacking; no task comes twice in a row
+    let last = "";
+    for (let d = 0; d < 40 && !h.state().mission!.title.startsWith("Hackt"); d++) {
+      const m = h.state().mission!;
+      expect(m.title).not.toContain("{");
+      expect(m.title).not.toBe(last);
+      last = m.title;
+      await h.eng.handle(x, { t: "endDay" });
+      expect(h.state().review!.notes[0]).toBe(`− Tagesaufgabe verpasst: ${m.title}`);
+      await h.eng.handle(x, { t: "nextDay" });
+    }
+    const m = h.state().mission!;
+    expect(m).toMatchObject({ title: "Hackt 3 Dateien", goal: 3, progress: 0, done: false });
+    let hacked = 0;
+    for (let i = 0; i < 60 && hacked < 4; i++) {
+      h.advance(5000); // also closes the last hack window
+      const q = h.state().queue[0];
+      if (!q) continue;
+      await h.eng.handle(x, { t: "answer", callId: q.id });
+      await h.eng.handle(y, { t: "hack", callId: q.id });
+      const hk = h.state().hacks.find((k) => k.playerId === y);
+      for (const code of hk?.sequence ?? []) await h.eng.handle(y, { t: "tap", index: hk!.grid.indexOf(code) });
+      if (hk) hacked++;
+      await h.eng.handle(x, { t: "hangup", callId: q.id });
+    }
+    expect(h.state().mission).toMatchObject({ progress: 3, done: true });
+    expect(h.state().bucks).toBe(m.reward);
+    expect(h.events.filter((e) => e.t === "event" && e.event.kind === "mission")).toHaveLength(1);
+    await h.eng.handle(x, { t: "endDay" });
+    expect(h.state().review!.notes[0]).toContain("Tagesaufgabe geschafft");
   });
 
   it("host leaves: the next player becomes host", async () => {

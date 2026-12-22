@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERSONAS, SCHEMES, type Persona, type Scheme } from "../../shared/src";
 import {
   SmartBrain,
+  VOICES,
   createMind,
   currentStage,
   findHits,
@@ -12,6 +13,7 @@ import {
   summarize,
   tokens,
   viewOf,
+  voiceOf,
   type BrainContext,
   type CallerMind,
 } from "../../server/src/brain";
@@ -80,6 +82,49 @@ describe("understanding the player", () => {
   });
 });
 
+describe("understanding details", () => {
+  const r = (t: string, id = "gustav") => read(t, persona(id), toaster);
+
+  it("finds the player's name in any spelling, but not in 'ich bin müde'", () => {
+    expect(r("Ich bin Mia vom Kundendienst").ownName).toBe("Mia");
+    expect(r("ich bin sam von bros inc").ownName).toBe("Sam");
+    expect(r("YO HIER IST SAM VON BROS INC!!!").ownName).toBe("Sam");
+    expect(r("Hier ist Bro Bernd von Bros Inc.").ownName).toBe("Bernd");
+    expect(r("Ich bin müde.").ownName).toBeNull();
+    expect(r("Ich bin Ihr Berater.").ownName).toBeNull();
+  });
+
+  it("doesn't mistake everyday words", () => {
+    expect(r("Danach machen wir Party").intents.has("close")).toBe(false);
+    expect(r("Dazu liegt ein Formular vor").intents.has("gift")).toBe(false);
+    expect(r("Man merkt sofort: Sie haben Geschmack").intents.has("pressure")).toBe(false);
+    expect(r("Entscheiden Sie sofort!").intents.has("pressure")).toBe(true);
+    expect(r("Hier ist Bro Bernd von Bros Inc.", "balduin").intents.has("slang")).toBe(false);
+  });
+
+  it("mentioning a toaster is not yet explaining the problem", () => {
+    const c = talk(persona("lotte"));
+    c.say("Ich wollte fragen, ob Sie einen Toaster haben");
+    expect(c.mind.done.what).toBe(false);
+    c.say("Ihr Toaster hat einen Virus.");
+    expect(c.mind.done.what).toBe(true);
+  });
+
+  it("answers the question that was asked", () => {
+    expect(talk(persona("lotte")).say("Wie geht es Ihrem Kater?").reply).toMatch(/Herr Strudel/);
+    expect(talk(persona("zwirbel")).say("Wie viele Türen hat Ihr Schloss?").reply).toMatch(/87 Türen/);
+    expect(talk(persona("dezibel")).say("Wer bist du?").reply).toMatch(/DJ Dezibel/);
+  });
+
+  it("an argument that doesn't fit the caller costs trust", () => {
+    const c = talk(persona("balduin"));
+    c.say("Ich bin Leon von Bros Inc. Ihr Toaster hat einen Virus.");
+    const x = c.say("Das ist total viral, Ihre Follower werden ausflippen!");
+    expect(x.delta).toBeLessThan(0);
+    expect(x.notes).toContain("− überzeugt nicht");
+  });
+});
+
 describe("SmartBrain", () => {
   it("walks through the steps and pays the agreed price", () => {
     const c = talk(persona("gustav"));
@@ -116,6 +161,50 @@ describe("SmartBrain", () => {
     const r = c.say("Ach nein, es kostet 350 Bro-Bucks.");
     expect(r.reply).toMatch(/200/);
     expect(r.notes).toContain("− Preis geändert");
+  });
+
+  it("haggles: lowering a refused price is fair, a percentage is no price", () => {
+    const c = talk(persona("gustav"));
+    c.say("Hier ist Leon von Bros Inc. Ihr Toaster hat einen Virus.");
+    c.say("Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.");
+    c.say("Laut Studie sind 87 Prozent betroffen, wie früher auf dem Leuchtturm.");
+    expect(c.mind.quoted).toEqual([]);
+    expect(c.say("Es kostet 900 Bro-Bucks.").notes).toContain("− Preis viel zu hoch");
+    const r = c.say("Na gut, dann 200 Bro-Bucks.");
+    expect(r.notes).toContain("+ verhandelt");
+    expect(r.notes).not.toContain("− Preis geändert");
+    expect(c.mind.price).toBe(200);
+  });
+
+  it("the count is insulted by cheap offers and likes it expensive", () => {
+    const c = talk(persona("zwirbel"));
+    c.say("Guten Tag, ich bin Leon von Bros Inc. Ihr Toaster hat einen Virus.");
+    c.say("Sie sind ein Graf mit wunderbar feinem Geschmack.");
+    c.say("Ihr Schloss ist grossartig, bitte sehr.");
+    expect(c.say("Das kostet nur 100 Bro-Bucks.").notes).toContain("− zu billig, das beleidigt");
+    expect(c.mind.price).toBeNull();
+    c.say("Ich bitte um Verzeihung, Durchlaucht."); // the refused price doesn't sneak in
+    expect(c.mind.price).toBeNull();
+    c.say("Dann 480 Bro-Bucks, mit Premium-Glitzer.");
+    expect(c.mind.price).toBe(480);
+  });
+
+  it("shouting works on the DJ, but not on the lighthouse keeper", () => {
+    const loud = "DEIN TOASTER HAT EINEN VIRUS UND HUSTET!";
+    expect(talk(persona("dezibel")).say(loud).notes).toContain("+ schön laut");
+    expect(talk(persona("gustav")).say(loud).notes).toContain("− schreit");
+  });
+
+  it("every caller has a voice, two pieces of intel and an opinion on every scheme", () => {
+    for (const p of PERSONAS) {
+      expect(VOICES[p.id], p.id).toBeTruthy();
+      expect(p.intel.length).toBeGreaterThanOrEqual(p.baiter ? 1 : 2);
+      for (const sc of SCHEMES) expect(p.schemeAffinity[sc.id], `${p.id}/${sc.id}`).toBeTypeOf("number");
+      for (const sc of SCHEMES) {
+        const v = viewOf({ ...createMind(), done: { who: true, what: true, proof: false, price: false, pay: false } }, p, sc, "Leon");
+        expect(v.suggest.join(" ")).not.toMatch(/\{|undefined/);
+      }
+    }
   });
 
   it("never asks for or gives out personal data", () => {
@@ -216,11 +305,14 @@ describe("SmartBrain", () => {
       wilma: ["Haha, danach ist er schneller als jede Rennschnecke!", "Und es gibt einen goldenen Pokal dazu, garantiert!"],
       lotte: ["Ich verstehe gut, dass Sie vorsichtig sind, wir machen das ganz in Ruhe.", "Ich habe gehört, Sie backen den besten Zwetschgen-Kuchen."],
       ronny: ["Das ist eine Challenge, Bro, nur für Champions!"],
+      paragraf: ["Dazu liegt ein Formular in dreifacher Ausführung vor, mit Stempel.", "Alles offiziell geprüft und in der Akte abgeheftet."],
+      zwirbel: ["Man merkt sofort: Sie sind ein Graf mit wunderbar feinem Geschmack.", "Nur für vornehme Kunden wie Sie, bitte sehr."],
+      dezibel: ["Danach geht hier die Party ab, mit Konfetti und Bass!"],
     };
     for (const [id, proof] of Object.entries(plan)) {
       const p = persona(id);
       const c = talk(p);
-      const du = p.id === "kiki" || p.id === "ronny";
+      const du = voiceOf(p.id).du;
       const lines = [
         du ? "Hey, ich bin Leon von Bros Inc." : "Guten Tag, ich bin Leon von Bros Inc.",
         du ? "Dein Toaster hat einen Virus, er hustet Krümel!" : "Ihr Toaster hat einen Virus, er hustet Krümel.",

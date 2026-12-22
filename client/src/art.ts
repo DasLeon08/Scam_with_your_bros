@@ -101,6 +101,51 @@ const ronny = (w: number) =>
   <path d="M38 59 Q50 70 62 59 Z" fill="#fff"/>
   <g transform="translate(2,74)"><rect x="0" y="6" width="5" height="14" rx="2" fill="#555"/><rect x="18" y="6" width="5" height="14" rx="2" fill="#555"/><path d="M5 13 L18 13" stroke-width="3"/></g>`);
 
+const paragraf = (w: number) =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#5b5480"/>
+  <path d="M42 74 L50 84 L58 74 L58 100 L42 100Z" fill="#fff"/><path d="M47 82 L53 82 L52 98 L48 98Z" fill="#ff5d8f"/>
+  <circle cx="50" cy="47" r="25" fill="#f3cfae"/>
+  <path d="M25 44 Q24 20 50 20 Q76 20 75 44 Q64 34 38 33 Q30 36 25 44Z" fill="#5a3a2a"/>
+  <circle cx="66" cy="19" r="10" fill="#5a3a2a"/><path d="M58 10 L78 26" stroke="#ffc63b" stroke-width="4"/>
+  <rect x="31" y="43" width="16" height="11" rx="3" fill="#fff" fill-opacity=".6"/><rect x="53" y="43" width="16" height="11" rx="3" fill="#fff" fill-opacity=".6"/><path d="M47 48 L53 48"/>
+  <circle cx="39" cy="49" r="2.4" fill="${INK}" stroke="none"/><circle cx="61" cy="49" r="2.4" fill="${INK}" stroke="none"/>
+  <path d="M42 63 L58 63"/>
+  <g transform="translate(70,74)"><rect x="6" y="0" width="8" height="12" rx="3" fill="#c0703a"/><path d="M0 12 L20 12 L20 20 L0 20Z" fill="#ff4d4d"/></g>`);
+
+const zwirbel = (w: number) =>
+  S(w, `<path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#7a2f5c"/>
+  <path d="M34 74 Q50 96 66 74 L62 100 L38 100Z" fill="#fff"/><circle cx="50" cy="88" r="4" fill="#ffc63b"/>
+  <circle cx="50" cy="50" r="23" fill="#f6d2b4"/>
+  <rect x="32" y="4" width="36" height="24" rx="2" fill="#2a2440"/><rect x="32" y="20" width="36" height="6" fill="#ff5d8f"/><path d="M22 29 L78 29" stroke-width="6"/>
+  <circle cx="60" cy="47" r="8" fill="#fff" fill-opacity=".6"/><path d="M68 49 Q74 62 70 76" fill="none" stroke-width="1.5"/>
+  <circle cx="40" cy="47" r="2.5" fill="${INK}" stroke="none"/><circle cx="60" cy="47" r="2.5" fill="${INK}" stroke="none"/>
+  <path d="M33 39 L44 41 M54 37 L66 37"/>
+  <path d="M50 58 Q40 66 28 60 Q22 56 26 51 M50 58 Q60 66 72 60 Q78 56 74 51" fill="none" stroke-width="5"/>
+  <path d="M45 68 Q50 66 55 68" fill="none"/>`);
+
+const dezibel = (w: number) =>
+  S(w, `<path d="M10 100 Q14 74 50 72 Q86 74 90 100Z" fill="#1b1530"/>
+  <path d="M28 86 L34 80 L40 90 L48 78 L56 92 L62 82 L72 88" fill="none" stroke="#5be3b0" stroke-width="3"/>
+  <circle cx="50" cy="48" r="24" fill="#e8b48c"/>
+  <path d="M26 40 L22 18 L34 26 L40 10 L50 22 L60 10 L66 26 L78 18 L74 40 Q62 30 50 30 Q38 30 26 40Z" fill="#5be3b0"/>
+  <path d="M24 48 Q22 22 50 20 Q78 22 76 48" fill="none" stroke="#ff5d8f" stroke-width="5"/>
+  <rect x="16" y="42" width="13" height="20" rx="5" fill="#ff5d8f"/><rect x="71" y="42" width="13" height="20" rx="5" fill="#ff5d8f"/>
+  <path d="M32 43 L48 43 L46 53 L35 53Z M52 43 L68 43 L65 53 L54 53Z" fill="#9b7bff"/><path d="M48 46 L52 46"/>
+  <path d="M38 60 Q50 76 62 60Z" fill="#fff"/>`);
+
+const trudi = (w: number, reveal = false) =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="${reveal ? "#4a4a5e" : "#e08a4a"}"/>
+  ${reveal ? `<path d="M40 74 L50 90 L60 74" fill="#fff"/><path d="M22 78 L42 74 L36 100 M78 78 L58 74 L64 100" fill="#3a3a4c"/>` : `<path d="M26 84 Q50 96 74 84" fill="none" stroke="#fff" stroke-width="6"/>`}
+  <circle cx="50" cy="48" r="24" fill="#f7d4ba"/>
+  ${reveal
+    ? `<path d="M22 36 Q24 14 50 14 Q76 14 78 36 L88 40 L12 40Z" fill="#3a3a4c"/><path d="M24 34 L76 34" stroke="#ff5d8f" stroke-width="5"/>
+       <rect x="29" y="45" width="42" height="11" rx="4" fill="#111"/><path d="M40 64 Q50 70 62 60" fill="none"/>`
+    : `<path d="M25 46 Q18 20 50 19 Q82 20 75 46 Q68 34 50 34 Q32 34 25 46Z" fill="#b08aa8"/>
+       <circle cx="28" cy="30" r="7" fill="#b08aa8"/><circle cx="72" cy="30" r="7" fill="#b08aa8"/><circle cx="40" cy="22" r="7" fill="#b08aa8"/><circle cx="60" cy="22" r="7" fill="#b08aa8"/>
+       <circle cx="40" cy="49" r="2.8" fill="${INK}" stroke="none"/><circle cx="60" cy="49" r="2.8" fill="${INK}" stroke="none"/><path d="M40 60 Q50 69 60 60" fill="none"/>
+       <circle cx="33" cy="57" r="3.5" fill="#ff9aa8" stroke="none"/><circle cx="67" cy="57" r="3.5" fill="#ff9aa8" stroke="none"/>`}
+  <g transform="translate(68,74)"><path d="M0 4 L18 4 Q18 18 9 18 Q0 18 0 4Z" fill="#fff"/><path d="M18 7 Q25 8 17 14" fill="none"/><path d="M5 -1 q3 -3 0 -6 M12 -1 q3 -3 0 -6" fill="none" stroke-width="2"/></g>`);
+
 const unknown = (w: number) =>
   S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#4a4560"/>
   <circle cx="50" cy="46" r="25" fill="#3a3550"/>
@@ -114,6 +159,10 @@ export function caller(avatar: string, w: number, reveal = false): string {
     case "wilma": return wilma(w);
     case "lotte": return lotte(w);
     case "ronny": return ronny(w);
+    case "paragraf": return paragraf(w);
+    case "zwirbel": return zwirbel(w);
+    case "dezibel": return dezibel(w);
+    case "trudi": return trudi(w, reveal);
     case "agent": return agent(w, reveal);
     default: return unknown(w);
   }
@@ -163,6 +212,13 @@ export const item: Record<string, string> = {
   fish: S(86, `<circle cx="50" cy="56" r="34" fill="#cdeeff" opacity=".9"/><path d="M30 56 Q46 38 62 56 Q46 74 30 56Z" fill="#ff9a3c"/><path d="M62 56 L76 46 L76 66Z" fill="#ff9a3c"/><circle cx="40" cy="53" r="2.5" fill="${INK}"/><path d="M46 18 L54 18 L56 30 L44 30Z" fill="#ffc63b"/><path d="M42 30 L58 30" />`),
   cactus: S(86, `<path d="M42 80 L42 30 Q42 18 50 18 Q58 18 58 30 L58 80" fill="#5bbf6a"/><path d="M42 56 L32 56 Q26 56 26 48 L26 40" fill="none" stroke-width="7" stroke="#5bbf6a"/><path d="M42 56 L32 56 Q26 56 26 48 L26 40" fill="none"/><circle cx="46" cy="36" r="2" fill="${INK}"/><circle cx="54" cy="36" r="2" fill="${INK}"/><path d="M46 44 Q50 48 54 44" fill="none"/><path d="M30 80 L70 80 L64 96 L36 96Z" fill="#d0743c"/>`),
   earmuffs: S(86, `<path d="M24 60 Q24 22 50 22 Q76 22 76 60" fill="none" stroke-width="6"/><circle cx="24" cy="62" r="14" fill="#ff8ac6"/><circle cx="76" cy="62" r="14" fill="#ff8ac6"/><path d="M40 86 l20 0" /><text x="50" y="98" font-size="10" text-anchor="middle" font-family="Lilita" fill="${INK}" stroke="none">psst</text>`),
+  radio: S(86, `<path d="M34 34 L34 8" stroke-width="5"/><circle cx="34" cy="8" r="4" fill="#ff5d8f"/><rect x="24" y="32" width="48" height="60" rx="8" fill="#9b7bff"/><rect x="32" y="40" width="32" height="14" rx="3" fill="#cdeeff"/><path d="M34 64 L62 64 M34 71 L62 71 M34 78 L62 78"/><circle cx="62" cy="86" r="2" fill="#ff4d4d"/><path d="M78 24 q8 10 0 20 M86 18 q12 16 0 32" fill="none"/>`),
+  hamster: S(86, `<circle cx="50" cy="48" r="38" fill="#cdeeff"/><path d="M50 10 L50 86 M12 48 L88 48 M23 21 L77 75 M77 21 L23 75" stroke-width="1.5"/><path d="M28 88 L36 80 M72 88 L64 80 M20 94 L80 94" stroke-width="5"/><ellipse cx="50" cy="62" rx="20" ry="14" fill="#e8b04a"/><circle cx="66" cy="54" r="10" fill="#e8b04a"/><circle cx="62" cy="45" r="4" fill="#ff9aa8"/><circle cx="69" cy="53" r="2" fill="${INK}"/><path d="M38 76 l-4 4 M54 76 l4 4"/><path d="M44 26 L38 38 L46 38 L40 50" fill="none" stroke="#ff9a3c" stroke-width="4"/>`),
+  orchestra: S(86, `<path d="M34 76 L34 26 L74 18 L74 68" fill="none" stroke-width="5"/><path d="M34 38 L74 30" stroke-width="5"/><ellipse cx="26" cy="78" rx="10" ry="8" fill="#ff5d8f"/><ellipse cx="66" cy="70" rx="10" ry="8" fill="#ffc63b"/><path d="M12 20 q6 -8 12 0 q6 8 12 0" fill="none" stroke-width="2.5"/><path d="M80 86 l3 6 6 1 -5 4" fill="none" stroke-width="2.5"/>`),
+  goldphone: S(86, `<path d="M16 40 Q16 20 50 20 Q84 20 84 40 L70 44 L66 34 Q50 30 34 34 L30 44Z" fill="#ffc63b"/><path d="M28 84 L34 48 L66 48 L72 84Z" fill="#ffc63b"/><circle cx="50" cy="66" r="12" fill="#fff"/><circle cx="50" cy="66" r="4" fill="#ffc63b"/><path d="M12 14 l4 4 M88 14 l-4 4 M50 6 v6 M90 60 l-6 -2 M10 60 l6 -2" stroke-width="3"/>`),
+  gnome: S(86, `<path d="M34 44 Q40 8 58 6 Q58 26 68 44Z" fill="#ff4d4d"/><circle cx="51" cy="50" r="15" fill="#ffd9b0"/><path d="M36 54 Q40 84 51 84 Q62 84 66 54 Q58 62 51 60 Q44 62 36 54Z" fill="#fff"/><circle cx="46" cy="49" r="2" fill="${INK}"/><circle cx="56" cy="49" r="2" fill="${INK}"/><circle cx="51" cy="55" r="3.5" fill="#ff9aa8"/><path d="M34 72 L30 94 L70 94 L68 72" fill="#2a7bd0"/><rect x="70" y="72" width="22" height="20" rx="3" fill="#c0703a"/><path d="M77 72 v-6 h8 v6" fill="none"/>`),
+  vacuum: S(86, `<path d="M18 82 L52 82 Q56 54 36 54 Q18 56 18 82Z" fill="#5be3b0"/><circle cx="26" cy="86" r="6" fill="${INK}"/><circle cx="46" cy="86" r="6" fill="${INK}"/><circle cx="31" cy="68" r="2.2" fill="${INK}"/><circle cx="41" cy="68" r="2.2" fill="${INK}"/><path d="M32 74 Q36 78 40 74" fill="none"/><path d="M50 62 Q78 58 74 30 L82 26" fill="none" stroke-width="6"/><path d="M40 34 Q30 18 22 28 Q16 38 40 50 Q64 38 58 28 Q50 18 40 34Z" fill="#ff5d8f"/>`),
+  shadow: S(86, `<path d="M36 92 Q30 60 36 48 A15 15 0 1 1 62 48 Q68 60 62 92Z" fill="#3a3550"/><circle cx="43" cy="37" r="2.6" fill="#fff" stroke="none"/><circle cx="55" cy="37" r="2.6" fill="#fff" stroke="none"/><path d="M80 92 L80 54" stroke-width="5"/><rect x="66" y="26" width="28" height="28" rx="5" fill="#2a7bd0"/><text x="80" y="47" font-size="20" font-family="Lilita" text-anchor="middle" stroke="none" fill="#fff">P</text><rect x="8" y="60" width="20" height="14" rx="2" fill="#ffc63b" transform="rotate(-10 18 67)"/>`),
   vending: S(60, `<rect x="18" y="8" width="64" height="86" rx="6" fill="#ff5d8f"/><rect x="26" y="16" width="34" height="56" fill="#7cc8ff"/><circle cx="34" cy="28" r="4" fill="#ffc63b"/><circle cx="50" cy="28" r="4" fill="#5be3b0"/><circle cx="34" cy="44" r="4" fill="#fff"/><circle cx="50" cy="44" r="4" fill="#ffc63b"/><rect x="66" y="20" width="10" height="20" fill="#fff"/><rect x="26" y="78" width="48" height="8" fill="${INK}"/>`),
 };
 

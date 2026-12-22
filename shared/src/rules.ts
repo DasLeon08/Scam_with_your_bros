@@ -32,6 +32,12 @@ export const RULES = {
   whisperKeep: 4,
   /** Trust bonus when the person on the phone uses a colleague's tip. */
   tipBonus: 3,
+  /** Callers who bought something last time start friendlier, annoyed ones colder. */
+  regularBonus: 8,
+  /** Selling the same scheme to the same caller again. */
+  soldPenalty: 15,
+  /** VIP callers start more suspicious (and pay double). */
+  vipPenalty: 8,
 };
 
 /** Short office events during the shift. Durations in seconds. */

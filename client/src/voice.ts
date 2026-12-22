@@ -14,6 +14,10 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   wilma: { pitch: 1.35, rate: 1.3 },
   lotte: { pitch: 1.25, rate: 0.82 },
   ronny: { pitch: 0.75, rate: 1.2 },
+  paragraf: { pitch: 1.05, rate: 0.92 },
+  zwirbel: { pitch: 0.95, rate: 0.78 },
+  dezibel: { pitch: 0.7, rate: 1.35 },
+  teekanne: { pitch: 1.4, rate: 0.8 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
 };
 

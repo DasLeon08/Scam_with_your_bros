@@ -31,6 +31,8 @@ export interface QueueItem {
   tagline: string;
   avatar: string;
   expiresAt: number;
+  vip: boolean;
+  regular: Regular | null;
 }
 
 export interface CallMsg {
@@ -89,6 +91,12 @@ export interface CallView {
   du: boolean;
   /** After the call: what worked and what didn't. */
   summary?: { good: string[]; bad: string[] };
+  /** Pays double, but is hard to please. */
+  vip: boolean;
+  /** Talked to Bros Inc. before, and how that went. */
+  regular: Regular | null;
+  /** Schemes this caller has already bought (selling them again is harder). */
+  sold: string[];
   /** Tips from colleagues who listen in (newest last). */
   whispers: Whisper[];
 }
@@ -101,6 +109,19 @@ export interface Whisper {
   /** The person on the phone said it. */
   used: boolean;
 }
+
+/** Today's bonus task for the team. */
+export interface Mission {
+  emoji: string;
+  title: string;
+  progress: number;
+  goal: number;
+  reward: number;
+  done: boolean;
+}
+
+/** How a caller remembers the last call with Bros Inc. */
+export type Regular = "happy" | "angry";
 
 export type HappeningId = "boss" | "blackout" | "coffee" | "rush";
 
@@ -177,6 +198,7 @@ export interface RoomState {
   owned: string[];
   votes: Record<string, string[]>;
   schemes: string[];
+  mission: Mission | null;
   /** What is going on in the office right now (boss listens in, blackout, …). */
   happening: Happening | null;
 }
@@ -208,6 +230,7 @@ export type GameEvent =
   | { kind: "exposed"; callId: string; playerId: string; bonus: number }
   | { kind: "intel"; callId: string; playerId: string; label: string }
   | { kind: "missed"; name: string }
+  | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
   | { kind: "filtered" }
 

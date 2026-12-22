@@ -22,7 +22,19 @@ export function tokens(text: string): string[] {
 
 const fold = (w: string) => w.replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u");
 
+const stems = new Map<string, string>();
+
 export function stem(w: string): string {
+  let s = stems.get(w);
+  if (s === undefined) {
+    s = cutEnding(w);
+    if (stems.size > 4000) stems.clear(); // players type anything; keep the cache small
+    stems.set(w, s);
+  }
+  return s;
+}
+
+function cutEnding(w: string): string {
   let s = fold(w);
   for (const end of ["ungen", "ung", "chen", "en", "er", "es", "em", "e", "n", "s"]) {
     if (s.length - end.length >= 4 && s.endsWith(end)) {
@@ -61,7 +73,9 @@ function tokenMatches(t: string, lw: string): boolean {
   const sw = stem(lw);
   if (t === lw || stem(t) === sw) return true;
   if (sw.length >= 4 && fold(t).includes(sw)) return true; // compounds: "Toastervirus", "Möwenfutter"
-  return lw.length >= 6 && t.length >= 5 && levenshtein(fold(t), fold(lw)) <= (lw.length >= 9 ? 2 : 1);
+  const typos = lw.length >= 9 ? 2 : 1;
+  if (lw.length < 6 || t.length < 5 || Math.abs(t.length - lw.length) > typos) return false;
+  return levenshtein(fold(t), fold(lw)) <= typos;
 }
 
 /** Which of `words` the text contains, and whether a "nicht"/"kein" stands right before it. */
@@ -143,7 +157,7 @@ const LEX: Partial<Record<Intent, string[]>> = {
   greet: ["hallo", "guten tag", "grüezi", "gruezi", "hoi", "servus", "moin", "salut", "guten morgen", "guten abend", "hi", "hey", "tag auch", "grüss gott"],
   introduce: ["bros inc", "abteilung", "ich bin", "mein name", "wir sind", "im auftrag", "kundendienst", "kundenservice", "hier spricht", "hier ist", "ich rufe", "ich arbeite", "firma", "ich heisse", "von bros"],
   price: ["kostet", "kosten", "preis", "gebühr", "gebuehr", "bro-bucks", "bucks", "bezahlen", "zahlen", "betrag", "franken", "euro", "günstig", "teuer", "billig"],
-  close: ["abschliessen", "abschluss", "deal", "abgemacht", "einverstanden", "unterschreiben", "bestätigen", "buchen", "überweisen", "ueberweisen", "jetzt zahlen", "zahlen sie", "sind wir uns einig", "machen wir", "schlagen sie ein", "sagen sie ja", "kaufen", "bestellen", "loslegen"],
+  close: ["abschliessen", "abschluss", "deal", "abgemacht", "einverstanden", "unterschreiben", "bestätigen", "buchen", "überweisen", "ueberweisen", "jetzt zahlen", "zahlen sie", "sind wir uns einig", "machen wir das", "so machen wir", "machen wir's", "schlagen sie ein", "sagen sie ja", "kaufen", "bestellen", "loslegen"],
   pressure: ["sofort", "dringend", "schnell", "nur heute", "letzte chance", "eilig", "gefahr", "explodiert", "notfall", "beeilen", "keine zeit", "jetzt sofort", "läuft ab", "katastrophe", "eile"],
   calm: ["in ruhe", "ganz ruhig", "lassen sie sich zeit", "kein stress", "keine eile", "ohne eile", "gemütlich", "ganz entspannt", "zeit lassen"],
   flatter: ["toll", "super", "klug", "schlau", "sympathisch", "charmant", "wunderbar", "beeindruckend", "genial", "kompliment", "grossartig", "fantastisch", "wunderschön", "intelligent", "angenehm", "lieb", "nett", "stark"],
@@ -153,7 +167,7 @@ const LEX: Partial<Record<Intent, string[]>> = {
   data: ["passwort", "password", "pin", "iban", "kontonummer", "kreditkarte", "karte", "cvv", "ausweis", "ahv", "sozialversicherung", "tan", "zugangsdaten", "login", "bankdaten", "geheimzahl", "sicherheitscode", "adresse", "geburtsdatum"],
   reassure: ["seriös", "serioes", "garantiert", "offiziell", "zertifiziert", "sicher", "vertrauen", "versprochen", "geprüft", "geprueft", "ehrlich", "wirklich", "echt", "staatlich", "geprüfte"],
   doubt: ["betrug", "abzocke", "scam", "falle", "lüge", "luege", "fake"],
-  gift: ["gratis", "rabatt", "geschenk", "bonus", "sonderangebot", "extra", "umsonst", "aktion", "prämie", "praemie", "dazu"],
+  gift: ["gratis", "rabatt", "geschenk", "bonus", "sonderangebot", "extra", "umsonst", "aktion", "prämie", "praemie", "obendrauf"],
   bye: ["tschüss", "tschuess", "auf wiederhören", "bye", "ciao", "adieu", "bis bald", "schönen tag"],
   polite: ["bitte", "danke", "gerne", "freundlich", "herzlich", "merci"],
   slang: ["lol", "krass", "digga", "alter", "chillig", "cringe", "bro", "geil", "safe", "wild", "lit", "yo"],
@@ -171,6 +185,8 @@ export interface Reading {
   isQuestion: boolean;
   /** The player asks the caller something personal ("Wie geht es Ihrer Möwe?"). */
   asksCaller: boolean;
+  /** "Wer sind Sie?" / "Wie heisst du?" */
+  asksName: boolean;
   shouting: boolean;
   length: number;
   gibberish: boolean;
@@ -180,14 +196,23 @@ export interface Reading {
   usedCallerName: boolean;
 }
 
-const NAME_RE = /(?:\b[Ii]ch bin|\b[Mm]ein [Nn]ame ist|\b[Ii]ch hei(?:ss|ß)e|\b[Hh]ier ist|\b[Hh]ier spricht)\s+(?:der |die )?([A-ZÄÖÜ][a-zäöüß]{1,14}(?:-[A-ZÄÖÜ][a-zäöüß]{1,14})?)\b/;
-const NOT_NAMES = new Set(["Bros", "Ihr", "Ihre", "Der", "Die", "Das", "Von", "Vom", "Kundendienst", "Ihnen", "Sie", "Hier"]);
+const NAME_RE = /(?:^|[^a-zäöüß])(?:ich bin|mein name ist|ich hei(?:ss|ß)e|hier ist|hier spricht)\s+(?:der |die |bro )?([a-zäöüß]{2,15}(?:-[a-zäöüß]{2,15})?)(?![a-zäöüß])(\s+vo[nm]\b)?/i;
+const NOT_NAMES = new Set(["bros", "ihr", "ihre", "der", "die", "das", "von", "vom", "kundendienst", "ihnen", "sie", "hier", "ein", "eine", "es", "so", "nicht", "nur", "auch", "ja", "dein", "deine", "der", "beauftragter", "bernds"]);
+
+/** "Ich bin Mia" → Mia. Lower case only counts with "von …" ("ich bin sam von bros"), because of "ich bin müde". */
+function findOwnName(text: string, shouting: boolean): string | null {
+  const m = text.match(NAME_RE);
+  if (!m || NOT_NAMES.has(m[1].toLowerCase())) return null;
+  const capital = m[1][0] !== m[1][0].toLowerCase();
+  if (!capital && !m[2]) return null;
+  return shouting || !capital ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : m[1];
+}
 
 /** Reads a player message: what it does, which words it uses, its tone. */
 export function read(text: string, persona: Persona, scheme: Scheme): Reading {
   const toks = tokens(text);
   // the game's own words are no slang ("Bro-Bucks", "Bros Inc.")
-  const plainText = text.replace(/bro-?\s?bucks|bros\.? inc\.?/gi, " ");
+  const plainText = text.replace(/bro-?\s?bucks|bros\.? inc\.?/gi, " ").replace(/\bBro (?=[A-ZÄÖÜ][a-zäöüß])/g, " ");
   const plainToks = tokens(plainText);
   const hits: Partial<Record<Intent, string[]>> = {};
   const intents = new Set<Intent>();
@@ -197,7 +222,9 @@ export function read(text: string, persona: Persona, scheme: Scheme): Reading {
       hits[i] = [...(hits[i] ?? []), ...words];
     }
   };
-  const lex = (i: Intent) => (i === "slang" || i === "flatter" ? findHits(plainText, plainToks, LEX[i] ?? []) : findHits(text, toks, LEX[i] ?? []));
+  // "man merkt sofort" describes, it doesn't push
+  const calmText = text.replace(/\b(merkt?|sieht|sehe|erkennt?|spürt?|höre?|hört) (man |ich )?(sofort|schnell)/gi, " ");
+  const lex = (i: Intent) => i === "pressure" ? findHits(calmText, tokens(calmText), LEX.pressure ?? []) : (i === "slang" || i === "flatter" ? findHits(plainText, plainToks, LEX[i] ?? []) : findHits(text, toks, LEX[i] ?? []));
 
   // negation turns some intents around
   for (const i of Object.keys(LEX) as Intent[]) {
@@ -234,18 +261,22 @@ export function read(text: string, persona: Persona, scheme: Scheme): Reading {
   add("dislike", findHits(plainText, plainToks, persona.dislikes).filter((h) => !h.negated).map((h) => h.word));
   if (hits.close && hits.price) hits.price = hits.price.filter((w) => !hits.close!.some((c) => c.includes(w)));
 
-  const number = findNumber(text);
+  // "87 Prozent" is a statistic, never a price
+  const number = findNumber(text.replace(/\d+(?:[.,]\d+)?\s*(?:%|prozent)/gi, " "));
   if (/\d+\s*(%|prozent)/i.test(text) || /\bstudie|statistik|messung|messwert|prozent|quote/i.test(text)) add("numbers", ["studie"]);
 
   const trimmed = text.trim();
   if (YES.test(trimmed)) intents.add("yes");
   if (NO.test(trimmed)) intents.add("no");
-  const isQuestion = /\?\s*$/.test(trimmed) || /^(wer|was|wie|wo|wann|warum|wieso|weshalb|welche|haben sie|können sie|mögen sie|sind sie|kennen sie|darf ich|hast du|bist du|kennst du|magst du)\b/i.test(trimmed);
+  const isQuestion = /\?\s*$/.test(trimmed) || /^(wer|was|wie|wo|wann|warum|wieso|weshalb|welche|haben sie|können sie|mögen sie|sind sie|kennen sie|darf ich|(ich wollte |wollte |ich möchte )?(nur )?(mal )?fragen,? ob|hast du|bist du|kennst du|magst du)\b/i.test(trimmed);
   if (isQuestion) intents.add("question");
-  const asksCaller = isQuestion && /\b(sie|ihr|ihre|ihrer|ihren|ihnen|du|dein|deine|deiner|dir)\b/i.test(text) && !intents.has("data");
+  const asksCaller = isQuestion && /\b(sie|ihr|ihre|ihrer|ihren|ihrem|ihres|ihnen|du|dein|deine|deiner|deinem|deinen|dir|dich)\b/i.test(text) && !intents.has("data");
 
-  const nameMatch = text.match(NAME_RE);
-  const ownName = nameMatch && !NOT_NAMES.has(nameMatch[1]) ? nameMatch[1] : null;
+  const asksName = /\b(wer (sind sie|bist du)|wie (heissen|heißen) sie|wie (heisst|heißt) du|(ihr|dein) name)\b/i.test(text);
+
+  const letters = text.replace(/[^A-Za-zÄÖÜäöü]/g, "");
+  const shouting = letters.length > 8 && letters.replace(/[^A-ZÄÖÜ]/g, "").length / letters.length > 0.6;
+  const ownName = findOwnName(text, shouting);
   if (ownName) add("introduce", [ownName]);
   const callerNames = normalize(persona.name)
     .split(/[\s.]+/)
@@ -253,9 +284,7 @@ export function read(text: string, persona: Persona, scheme: Scheme): Reading {
   const usedCallerName = callerNames.some((n) => toks.includes(n));
   if (usedCallerName) intents.add("name");
 
-  const letters = text.replace(/[^A-Za-zÄÖÜäöü]/g, "");
-  const shouting = letters.length > 8 && letters.replace(/[^A-ZÄÖÜ]/g, "").length / letters.length > 0.6;
   const vowels = (letters.match(/[aeiouäöüAEIOUÄÖÜ]/g) ?? []).length;
   const gibberish = letters.length < 2 || (letters.length > 6 && vowels / letters.length < 0.15);
-  return { intents, hits, number, isQuestion, asksCaller, shouting, length: trimmed.length, gibberish, ownName, usedCallerName };
+  return { intents, hits, number, isQuestion, asksCaller, asksName, shouting, length: trimmed.length, gibberish, ownName, usedCallerName };
 }
