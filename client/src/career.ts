@@ -2,7 +2,7 @@
  * What stays after a game: experience, level, unlocked hats and the album of callers.
  * Lives in localStorage (Toki syncs it). Only for looks, so nobody gains anything by cheating.
  */
-import { HATS, LEVELS, isPerfect, levelFor, type Hat, type PlayerStats } from "@bros/shared";
+import { HATS, LEVELS, dayBefore, isDate, isPerfect, levelFor, type Hat, type PlayerStats } from "@bros/shared";
 
 const KEY = "bros.career";
 
@@ -21,12 +21,14 @@ interface Career {
   inventions: Record<string, number>;
   /** Endings of the callers' stories ("love:2"). */
   endings: string[];
+  /** The shift of the day: last date, its best result, and how many days in a row. */
+  daily: { date: string; best: number; stars: number; streak: number };
   /** Other deeds that unlock a hat ("xmas", "mole"). */
   deeds: string[];
   hat: string;
 }
 
-const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], deeds: [], hat: "none" });
+const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, deeds: [], hat: "none" });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -42,6 +44,7 @@ function load(): Career {
       finales: Number.isFinite(c.finales) && c.finales > 0 ? Math.floor(c.finales) : 0,
       inventions: count(c.inventions),
       endings: texts(c.endings),
+      daily: isDate(c.daily?.date) ? { date: c.daily.date, best: Number(c.daily.best) || 0, stars: Number(c.daily.stars) || 0, streak: Number(c.daily.streak) || 1 } : empty().daily,
       deeds: texts(c.deeds),
       hat: typeof c.hat === "string" ? c.hat : "none",
     };
@@ -107,6 +110,19 @@ export function invented(id: string, amount: number): boolean {
   return first;
 }
 
+/** The shift of the day is over. record: better than an earlier try today; hat: three days in a row for the first time. */
+export function dailyDone(date: string, bucks: number, stars: number): { record: boolean; hat: boolean } {
+  const d = career.daily;
+  const again = d.date === date;
+  const record = again && bucks > d.best;
+  career.daily = { date, best: again ? Math.max(d.best, bucks) : bucks, stars: again ? Math.max(d.stars, stars) : stars, streak: again ? d.streak : d.date === dayBefore(date) ? d.streak + 1 : 1 };
+  const hat = career.daily.streak >= 3 && deed("streak");
+  save();
+  return { record, hat };
+}
+/** Days in a row, as long as the row can still go on today. */
+export const streak = (today: string) => (career.daily.date === today || career.daily.date === dayBefore(today) ? career.daily.streak : 0);
+
 /** The credits told how the stories ended. */
 export function storiesEnded(list: { id: string; level: number }[]) {
   const before = career.endings.length;
@@ -132,6 +148,9 @@ export function earn(key: string, xp: number, finaleWon = false, deeds: string[]
 
 export const xpForDay = (s: PlayerStats, stars: number, mission: boolean) => s.wins * 40 + s.hacks * 15 + s.tips * 20 + s.handovers * 20 + stars * 15 + (mission ? 30 : 0);
 export const XP_FINALE = { won: 300, lost: 80 };
+/** The boss: for the shift, and per order carried out. The employee of the day gets something, too. */
+export const XP_CHIEF = { shift: 40, order: 20, best: 25 };
+export const XP_DAILY = 50;
 /** The mole got away, or you voted for the right one. */
 /** Role swap: for playing, per point, and for winning. */
 export const xpForSwap = (points: number, won: boolean) => 40 + points * 6 + (won ? 40 : 0);

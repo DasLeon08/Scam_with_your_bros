@@ -3,11 +3,12 @@
 import type { Lang } from "./lang";
 import type { Fit, Role } from "./roles";
 import type { SaveGame } from "./save";
+import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap";
-/** What the room plays: the normal shift, or role swap (one Bro is the caller). */
-export type Mode = "shift" | "swap";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict";
+/** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
+export type Mode = "shift" | "swap" | "daily";
 
 export interface PlayerStats {
   calls: number;
@@ -185,6 +186,27 @@ export interface SwapCard {
   quirkId: string;
 }
 
+/** The Bro who is the boss in this shift. */
+export interface ChiefView {
+  playerId: string;
+  energy: number;
+  /** When the next energy comes (0 = full). */
+  nextAt: number;
+  overtimes: number;
+  coffee: { playerId: string; endsAt: number } | null;
+  /** The next deal pays more until then (0 = no). */
+  cheerUntil: number;
+  order: { playerId: string; endsAt: number; reward: number } | null;
+}
+
+/** The boss writes the review: stars may be one more or less than the numbers say. */
+export interface VerdictView {
+  endsAt: number;
+  stars: number;
+  min: number;
+  max: number;
+}
+
 /** Someone wants to put a call through and looks for a colleague. */
 export interface OfferView {
   role: Omit<RoleView, "fit" | "playerId">;
@@ -349,6 +371,10 @@ export interface Review {
   notes: string[];
   nextQuota: number;
   mole?: MoleResult;
+  /** Written by a player: who, how many orders were carried out, and the employee of the day. */
+  chief?: { playerId: string; name: string; orders: number; bestId: string };
+  /** The shift of the day: its date, the size of the team, and how the calls ended. */
+  daily?: { date: string; team: number; calls: CallOutcome[] };
 }
 
 export interface RoomState {
@@ -387,6 +413,12 @@ export interface RoomState {
   game: number;
   season: Season | null;
   mode: Mode;
+  /** Whose chair the boss' chair is ("" = Bruno's), and what the boss can do in this shift. */
+  chiefId: string;
+  chief: ChiefView | null;
+  verdict: VerdictView | null;
+  /** The date of the shift of the day. */
+  today: string;
   /** In the lobby: a saved game was brought back and goes on after this day. */
   resume: { day: number; wallet: number; names: string[] } | null;
   swap: SwapView | null;
@@ -421,6 +453,12 @@ export type ClientMsg =
   | { t: "take"; callId: string }
   /** Advice for a caller's story. */
   | { t: "story"; callId: string; choice: number }
+  /** Sit down in the boss' chair, or give it back (before and after a shift). */
+  | { t: "chair"; take: boolean }
+  | { t: "chief"; act: ChiefAct; playerId?: string; text?: string }
+  | { t: "verdict"; stars: number; line: string; bestId: string }
+  /** After the shift of the day. */
+  | { t: "daily"; do: "again" | "lobby" }
   | { t: "swap"; do: "card"; index: number }
   | { t: "swap"; do: "line" | "answer"; text: string }
   | { t: "swap"; do: "judge"; gold: string; silver: string; bad: string; done: boolean }
@@ -451,6 +489,8 @@ export type GameEvent =
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
   | { kind: "sabotage"; emoji: string; text: string }
+  /** to: who gets to see it – "all", "crew" (all but the boss) or one player. */
+  | { kind: "chief"; emoji: string; text: string; good: boolean; to: string }
   | { kind: "filtered" }
 
 export type ServerMsg =

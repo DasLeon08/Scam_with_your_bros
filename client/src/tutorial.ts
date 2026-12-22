@@ -50,7 +50,7 @@ export const tour = (): TutorialStep[] => [
   },
   {
     title: L("6 · Quote, Chef und Shop", "6 · Quota, boss and shop"),
-    text: L("Knackt die Tagesquote und die Tagesaufgabe! Nach Tag 5 kommt das Finale: Der Grosskunde ruft an, und das ganze Team muss ihn überzeugen. Ihr sammelt Erfahrung, steigt auf und schaltet Hüte frei. Für zwischendurch gibt es 🎭 den Rollentausch: Einer von euch spielt den Anrufer! 💾 Nach jedem Tag wird gespeichert. Viel Spass!", "Reach the daily quota and the daily task! After day 5 comes the finale: the big client calls, and the whole team has to convince him. You earn experience, climb the career ladder and unlock hats. For a change there is 🎭 role swap: one of you plays the caller! 💾 The game is saved after every day. Have fun!"),
+    text: L("Knackt die Tagesquote und die Tagesaufgabe! Nach Tag 5 kommt das Finale: Der Grosskunde ruft an, und das ganze Team muss ihn überzeugen. Ihr sammelt Erfahrung, steigt auf und schaltet Hüte frei. Für zwischendurch gibt es 🎭 den Rollentausch: Einer von euch spielt den Anrufer! 📅 Die Tagesschicht ist jeden Tag neu und für alle gleich, und 👔 ab 3 Spielern kann einer von euch der Chef sein. 💾 Nach jedem Tag wird gespeichert. Viel Spass!", "Reach the daily quota and the daily task! After day 5 comes the finale: the big client calls, and the whole team has to convince him. You earn experience, climb the career ladder and unlock hats. For a change there is 🎭 role swap: one of you plays the caller! 📅 The daily shift is new every day and the same for everyone, and 👔 from 3 players one of you can be the boss. 💾 The game is saved after every day. Have fun!"),
     art: big(art.boss(150)),
     bg: "#ffc63b",
   },

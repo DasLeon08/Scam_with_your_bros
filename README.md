@@ -106,13 +106,26 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 17 Hüte für den eigenen Bro. Acht davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 19 Hüte für den eigenen Bro. Zehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
 
 **Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
 der Browser). Welche Sprache die Anrufer sprechen und verstehen, gilt für den ganzen Raum; der Host wählt es in der Lobby.
+
+**📅 Schicht des Tages:** Eine einzelne Schicht von 4 Minuten, die an diesem Tag für alle gleich ist: dieselben Anrufer in
+derselben Reihenfolge, dieselben Maschen, dieselbe Tagesaufgabe und dieselben Ereignisse. Alles ergibt sich nur aus dem
+Datum (`shared/src/daily.ts`), der Tag wechselt um Mitternacht Schweizer Zeit. Sie startet mit dem blauen Knopf auf dem
+Titelbild oder in der Lobby mit «Heute», alleine oder im Team. Das Ergebnis lässt sich als Text ohne Link, Code und
+Namen kopieren. Drei Tage in Folge bringen die Krone. Ein laufendes Spiel bleibt davon unberührt.
+
+**👔 Ein Bro ist der Chef (ab 3 Spielern):** Wer in der Lobby oder im Shop «Ich will Chef sein» drückt, sitzt in der
+nächsten Schicht im Chefbüro und telefoniert nicht; die Quote zählt nur die anderen. Befehle kosten Energie, die alle
+9 Sekunden nachkommt: Kaffee (+3 Vertrauen pro Satz), Brüllen (der nächste Deal bringt 25 % mehr), Sonderauftrag (Bonus
+für einen Deal in 60 Sekunden), Ansturm und Überstunden. Am Feierabend schreibt er die Bewertung, gibt höchstens einen
+Stern mehr oder weniger als die Zahlen und wählt den Mitarbeiter des Tages. Die Werte stehen in `CHIEF` in
+`shared/src/rules.ts`. Der Chef ist nie der Maulwurf.
 
 **🎆 Silvester (30. Dezember bis 1. Januar):** Statt Schnee gibt es Feuerwerk, Zita Zisch ruft an (eine Rakete, die Angst
 vor dem Knall hat), und «Ihre guten Vorsätze sind entlaufen». Die letzten zehn Sekunden der Schicht sind ein Countdown.
@@ -141,6 +154,19 @@ Audiodateien. Der 🔊-Knopf oben schaltet sie aus.
 (`speechSynthesis`, keine KI, kein Dienst). Jede Figur hat ihre eigene Tonhöhe und ihr eigenes Tempo: Gustav tief
 und langsam, Kiki hoch und schnell. Man hört den eigenen Anruf und den, bei dem man mithört. Der 🗣-Knopf oben
 schaltet die Stimmen aus.
+
+## Feedback und Abstürze
+
+Der 💬-Knopf (Titelbild, Lobby, Bewertung, Rollentausch) schickt einen Satz an den eigenen Spielserver. Stürzt das Spiel
+in einem Browser ab, meldet es das ebenfalls, jeden Fehler einmal. Der Server schreibt beides als eine Zeile in sein Log,
+sonst wird nichts gespeichert. Auf Render: Dienst öffnen → **Logs** → nach `[feedback]` suchen.
+
+```
+[feedback] {"kind":"bad","text":"Der Knopf klemmt","screen":"day","day":3,"players":2,"lang":"de","phone":true,"v":"1.9"}
+```
+
+Name, Raumcode und IP-Adresse stehen nicht drin, Links und Mailadressen im Text werden herausgeschnitten
+(`server/src/feedback.ts`). Render hebt Logs nur begrenzte Zeit auf, also ab und zu hineinschauen.
 
 ## Tutorial
 
@@ -234,6 +260,9 @@ Playwright-Tests, unter anderem:
   Tag 6. Dabei darf nirgends deutscher Text stehen.
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
+- **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Schicht des Tages:** Zwei Fremde bekommen denselben ersten Anrufer, und das Ergebnis landet in der Zwischenablage.
+- **Feedback:** Eine Meldung kommt beim Server an, ein Absturz meldet sich genau einmal, beides ohne Namen.
 - **Server-Neustart:** Der Test schiesst den Server mitten im Spiel ab, startet ihn neu und spielt weiter.
 - **Auf dem Handy:** Ein iPhone und ein Pixel (simuliert) spielen hochkant; jeder Knopf muss sichtbar und gross genug sein.
 - **Im Toki-Rahmen:** Eine nachgebaute Toki-Seite bettet das Spiel ein wie Toki und prüft Name, «Freunde einladen»,

@@ -4,6 +4,8 @@ const INK = "#1b1530";
 const S = (w: number, inner: string, vb = "0 0 100 100") =>
   `<svg viewBox="${vb}" width="${w}" height="${w}" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${inner}</svg>`;
 
+/** These sit in the face and need no room above the head. */
+const FACE = ["shades", "mustache"];
 /** Things for the head, drawn over a Bro. */
 const hats: Record<string, string> = {
   none: "",
@@ -23,9 +25,11 @@ const hats: Record<string, string> = {
   rose: `<path d="M24 28 Q50 8 76 28" fill="none" stroke="#3fae5a" stroke-width="7"/><g fill="#ff4d6d" stroke-width="2.500"><circle cx="28" cy="24" r="7"/><circle cx="42" cy="16" r="7.500"/><circle cx="58" cy="16" r="7.500"/><circle cx="72" cy="24" r="7"/></g><g fill="none" stroke-width="1.800"><path d="M25 24 q3 -4 6 0 q-3 3 -4 0 M39 16 q3 -4 6 0 q-3 3 -4 0 M55 16 q3 -4 6 0 q-3 3 -4 0 M69 24 q3 -4 6 0 q-3 3 -4 0"/></g>`,
   parrot: `<path d="M44 22 Q36 4 48 -8 Q60 -18 68 -6 Q74 6 62 22Z" fill="#3fc46a"/><path d="M46 20 Q42 8 50 2 Q56 10 54 22Z" fill="#7cc8ff"/><path d="M66 -6 Q78 -4 74 6 Q68 4 66 -6Z" fill="#ffc63b"/><circle cx="61" cy="-5" r="3" fill="#fff" stroke-width="2"/><circle cx="62" cy="-5" r="1.200" fill="${INK}" stroke="none"/><path d="M50 -10 q-3 -8 4 -9 M55 -13 q0 -7 7 -6" fill="none" stroke="#ff4d4d" stroke-width="4"/><path d="M42 20 L34 32 M46 22 L41 32" stroke="#ff4d4d" stroke-width="5"/>`,
   sparkler: `<path d="M50 24 L50 -4" stroke="#9aa3b2" stroke-width="5"/><g stroke="#ffc63b" stroke-width="3.500"><path d="M50 -22 L50 -14 M50 -4 L50 2 M38 -10 L44 -10 M56 -10 L62 -10 M41 -19 L46 -14 M59 -19 L54 -14 M41 -1 L46 -6 M59 -1 L54 -6"/></g><circle cx="50" cy="-10" r="4" fill="#fff" stroke="#ff9a3c"/>`,
+  mustache: `<path d="M27 60 Q36 50 50 57 Q64 50 73 60 Q63 67 50 61 Q37 67 27 60Z" fill="#222"/><path d="M27 60 Q21 58 22 52 M73 60 Q79 58 78 52" fill="none" stroke="#222" stroke-width="4"/>`,
+  crown: `<path d="M26 26 L22 -2 L37 10 L50 -10 L63 10 L78 -2 L74 26 Q50 18 26 26Z" fill="#ffc63b"/><circle cx="50" cy="12" r="4" fill="#ff5d8f"/><circle cx="35" cy="16" r="3" fill="#7cc8ff"/><circle cx="65" cy="16" r="3" fill="#5be3b0"/>`,
   storm: `<path d="M26 14 Q14 14 17 3 Q20 -7 32 -4 Q36 -18 51 -15 Q66 -14 68 -3 Q84 -5 83 6 Q82 15 70 14Z" fill="#8f86c9"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="${INK}" stroke-width="7"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="#ffc63b" stroke-width="3.500"/>`,
 };
-export const hatArt = (id: string, w: number) => S(w, `<g transform="translate(0,38)">${id === "shades" ? `<g transform="translate(0,-38)">${hats.shades}</g>` : hats[id] || `<path d="M34 -6 L66 26 M66 -6 L34 26" stroke="#b9a982" stroke-width="6"/>`}</g>`, "12 10 76 58");
+export const hatArt = (id: string, w: number) => S(w, `<g transform="translate(0,38)">${FACE.includes(id) ? `<g transform="translate(0,-38)">${hats[id]}</g>` : hats[id] || `<path d="M34 -6 L66 26 M66 -6 L34 26" stroke="#b9a982" stroke-width="6"/>`}</g>`, "12 10 76 58");
 
 export function bro(color: string, hair: string, w = 100, hat = "none"): string {
   const hairs: Record<string, string> = {
@@ -48,7 +52,7 @@ export function bro(color: string, hair: string, w = 100, hat = "none"): string 
     <rect x="16" y="42" width="10" height="16" rx="4" fill="${color}"/>
     <path d="M21 58 Q24 68 38 66" fill="none"/><circle cx="39" cy="66" r="3" fill="${INK}"/>${hats[hat] ?? ""}`,
     // tall hats need room above the head
-    hats[hat] && hat !== "shades" ? "-13 -26 126 126" : "0 0 100 100",
+    hats[hat] && !FACE.includes(hat) ? "-13 -26 126 126" : "0 0 100 100",
   );
 }
 

@@ -1,6 +1,8 @@
 import {
   BIG_DEAL,
+  CHIEF,
   COLORS,
+  DAILY,
   FINALE,
   HACK_ICONS,
   HANDOVER,
@@ -15,6 +17,8 @@ import {
   UPGRADES,
   affinity,
   cleanSave,
+  dailyPlan,
+  dateOf,
   endingOf,
   isCustom,
   isLang,
@@ -35,7 +39,9 @@ import {
   type CallOutcome,
   type CallView,
   type ChatMsg,
+  type ChiefAct,
   type ClientMsg,
+  type DailyPlan,
   type Disruption,
   type Ending,
   type Fit,
@@ -249,6 +255,15 @@ export class GameEngine {
   private swap: SwapGame | null = null;
   /** How far the callers' stories are: next step, points, and the last day something happened. */
   private stories = new Map<string, { step: number; points: number; day: number }>();
+  /** The boss' chair: who sits in it, and what the boss has left in this shift. */
+  private chiefId = "";
+  private chief: { energy: number; nextAt: number; overtimes: number; coffee: { playerId: string; endsAt: number } | null; cheerUntil: number; order: { playerId: string; endsAt: number; reward: number } | null; done: number } | null = null;
+  private shoutUntil = 0;
+  private verdict: { endsAt: number; mole?: MoleResult } | null = null;
+  /** The shift of the day; a saved game waits meanwhile. */
+  private daily: DailyPlan | null = null;
+  private parked: SaveGame | null = null;
+  private outcomes: CallOutcome[] = [];
   /** Today's news, and what is in the paper (yesterday's). */
   private news: NewsRef[] = [];
   private paper: NewsRef[] = [];
@@ -287,6 +302,21 @@ export class GameEngine {
     let n = 0;
     for (const p of this.players.values()) if (p.connected) n++;
     return n;
+  }
+
+  /** The boss is here, and enough others are to do the work. */
+  private get chiefReady() {
+    return this.mode === "shift" && !!this.players.get(this.chiefId)?.connected && this.connectedCount >= CHIEF.minPlayers;
+  }
+  /** How many do the phoning: quota, prices and callers depend on it. */
+  private get crewSize() {
+    return this.connectedCount - (this.chiefReady ? 1 : 0);
+  }
+  private isChief(p: Player) {
+    return !!this.chief && p.id === this.chiefId;
+  }
+  private get shiftSeconds() {
+    return this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds);
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
@@ -385,7 +415,7 @@ export class GameEngine {
         if (msg.daySeconds !== undefined && (RULES.dayOptions as readonly number[]).includes(msg.daySeconds)) this.daySeconds = msg.daySeconds;
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
-        if (msg.mode === "shift" || msg.mode === "swap") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily") this.mode = msg.mode;
         this.touch();
         break;
       case "look":
@@ -401,10 +431,14 @@ export class GameEngine {
           if (this.connectedCount >= SWAP.minPlayers) this.startSwap();
           break;
         }
+        if (this.mode === "daily") {
+          this.startDaily();
+          break;
+        }
         if (this.resumed) {
           // first the shop, then the next day (or the finale)
           this.resumed = false;
-          this.priceFactor = teamFactor(this.connectedCount);
+          this.priceFactor = teamFactor(this.crewSize);
           this.phase = "shop";
           this.touch();
           break;
@@ -450,6 +484,23 @@ export class GameEngine {
       case "take":
         this.onTake(p, msg.callId);
         break;
+      case "chair":
+        if (this.phase !== "lobby" && this.phase !== "review" && this.phase !== "shop") break;
+        if (msg.take === true && !this.players.get(this.chiefId)?.connected) this.chiefId = p.id;
+        else if (msg.take === false && this.chiefId === p.id) this.chiefId = "";
+        this.touch();
+        break;
+      case "chief":
+        this.onChief(p, msg.act, msg.playerId, msg.text);
+        break;
+      case "verdict":
+        this.onVerdict(p, msg.stars, msg.line, msg.bestId);
+        break;
+      case "daily":
+        if (!host || !this.daily || this.phase !== "review") break;
+        if (msg.do === "again") this.startDaily();
+        else this.toLobby();
+        break;
       case "story":
         if (!this.blackout) this.onStory(p, msg.callId, msg.choice);
         break;
@@ -478,7 +529,7 @@ export class GameEngine {
         if (this.hacks.delete(id)) this.touch();
         break;
       case "toShop":
-        if (host && this.phase === "review") {
+        if (host && this.phase === "review" && !this.daily) {
           this.phase = "shop";
           this.touch();
         }
@@ -490,7 +541,7 @@ export class GameEngine {
         if (host) this.onBuy(msg.itemId);
         break;
       case "nextDay":
-        if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0) {
+        if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0 && !this.daily) {
           if (this.finaleNext) this.startFinale();
           else {
             this.day++;
@@ -527,7 +578,7 @@ export class GameEngine {
   /* ---------------- day flow ---------------- */
 
   private quotaOf(day: number) {
-    return quotaFor(day, this.connectedCount, this.daySeconds);
+    return quotaFor(day, this.crewSize, this.daily ? DAILY.seconds : this.daySeconds);
   }
 
   private startDay() {
@@ -536,7 +587,11 @@ export class GameEngine {
     this.finale = null;
     this.ending = null;
     this.quota = this.quotaOf(this.day);
-    this.priceFactor = teamFactor(this.connectedCount);
+    this.priceFactor = teamFactor(this.crewSize);
+    this.outcomes = [];
+    this.verdict = null;
+    this.shoutUntil = 0;
+    this.chief = this.chiefReady ? { energy: CHIEF.energy, nextAt: now + CHIEF.every * 1000, overtimes: CHIEF.overtimes, coffee: null, cheerUntil: 0, order: null, done: 0 } : null;
     this.bucks = 0;
     this.review = null;
     this.votes = {};
@@ -553,19 +608,27 @@ export class GameEngine {
     this.news = [];
     this.seasonSpawned = false;
     this.pickMission();
-    const seconds = this.io.daySecondsOverride ?? this.daySeconds;
+    const seconds = this.shiftSeconds;
     this.dayEndsAt = now + seconds * 1000;
     this.happening = null;
-    this.plan = this.io.happenings === false ? [] : this.planHappenings(now, seconds);
+    this.plan = this.io.happenings === false ? [] : this.daily ? this.daily.events.map((e) => ({ at: now + e.at * seconds * 1000, id: e.id })) : this.planHappenings(now, seconds);
     for (const p of this.players.values()) {
       p.stats = emptyStats();
       p.callId = null;
     }
     this.spawnCaller();
     this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
+    if (this.daily) {
+      this.setBoss(this.L(`Die Schicht des Tages! Alle auf der Welt haben heute dieselben Anrufer. Quote: ${this.quota}!`, `The shift of the day! Everyone in the world gets the same callers today. Quota: ${this.quota}!`));
+      this.systemChat(this.L("📅 Die Schicht des Tages beginnt.", "📅 The shift of the day begins."));
+      if (this.alone) this.systemChat(this.world.intern.hello);
+      this.pickMole(now);
+      return this.touch();
+    }
     this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
     if (this.alone) this.systemChat(this.world.intern.hello);
+    if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
     this.touch();
   }
@@ -580,16 +643,41 @@ export class GameEngine {
     if (this.mole && this.players.has(this.mole.id) && this.connectedCount >= MOLE.minPlayers) this.startMeeting();
     else {
       this.mole = null;
-      this.finishDay();
+      this.judge();
     }
   }
 
-  private finishDay(mole?: MoleResult) {
+  /** The boss writes the review, if there is one; otherwise the numbers decide. */
+  private judge(mole?: MoleResult) {
+    if (!this.chief || !this.players.get(this.chiefId)?.connected) return this.finishDay(mole);
+    this.phase = "verdict";
+    this.verdict = { endsAt: this.io.now() + CHIEF.verdictSeconds * 1000, mole };
+    this.touch();
+  }
+
+  private starRange() {
+    const stars = starsFor(this.bucks, this.quota);
+    return { stars, min: Math.max(1, stars - 1), max: Math.min(5, stars + 1) };
+  }
+
+  private onVerdict(p: Player, stars: unknown, raw: unknown, bestId: unknown) {
+    if (this.phase !== "verdict" || p.id !== this.chiefId) return;
+    const { min, max, stars: usual } = this.starRange();
+    const { text } = sanitizeText(raw, 160, this.lang);
+    const best = typeof bestId === "string" && bestId !== p.id ? this.players.get(bestId) : undefined;
+    this.finishDay(this.verdict?.mole, { stars: typeof stars === "number" ? clamp(Math.floor(stars) || usual, min, max) : usual, line: text, best });
+  }
+
+  private finishDay(mole?: MoleResult, verdict?: { stars: number; line: string; best?: Player }) {
+    this.verdict = null;
+    const chief = this.chief && this.players.get(this.chiefId);
     const rows = this.order.map((id) => this.players.get(id)!).filter(Boolean);
     const total = (k: keyof PlayerStats) => rows.reduce((n, p) => n + p.stats[k], 0);
-    const stars = starsFor(this.bucks, this.quota);
-    this.history.push({ day: this.day, stars, bucks: this.bucks, quota: this.quota });
-    for (const p of rows) addStats(p);
+    const stars = verdict?.stars ?? starsFor(this.bucks, this.quota);
+    if (!this.daily) {
+      this.history.push({ day: this.day, stars, bucks: this.bucks, quota: this.quota });
+      for (const p of rows) addStats(p);
+    }
 
     const top = (k: keyof PlayerStats) => {
       let best: Player | null = null;
@@ -600,6 +688,8 @@ export class GameEngine {
     const give = (p: Player | null, award: string) => {
       if (p && !awards.has(p.id)) awards.set(p.id, award);
     };
+    if (chief) give(chief, this.L("👔 Der Boss", "👔 The Boss"));
+    give(verdict?.best ?? null, this.L("🏅 Mitarbeiter des Tages", "🏅 Employee of the Day"));
     if (mole) give(this.players.get(mole.playerId) ?? null, mole.caught ? this.L("🔦 Enttarnter Maulwurf", "🔦 Busted Mole") : this.L("🕳️ Meister-Maulwurf", "🕳️ Master Mole"));
     give(top("bucks"), this.L("🍞 Goldener Toaster", "🍞 Golden Toaster"));
     give(top("hacks"), this.L("💻 Hacker-Hamster", "💻 Hacker Hamster"));
@@ -625,6 +715,7 @@ export class GameEngine {
     let line = this.world.boss.review[stars];
     if (this.bucks >= this.quota) line = `${this.bucks} Bro-Bucks! ${line}`;
     else line = `${this.L(`Nur ${this.bucks} von ${this.quota} Bro-Bucks?!`, `Only ${this.bucks} of ${this.quota} Bro-Bucks?!`)} ${line}`;
+    if (verdict?.line) line = verdict.line;
 
     this.review = {
       day: this.day,
@@ -640,8 +731,11 @@ export class GameEngine {
       notes: notes.slice(0, 4),
       nextQuota: this.quotaOf(this.day + 1),
       mole,
+      chief: chief ? { playerId: chief.id, name: chief.name, orders: this.chief!.done, bestId: verdict?.best?.id ?? "" } : undefined,
+      daily: this.daily ? { date: this.daily.date, team: this.crewSize, calls: this.outcomes } : undefined,
     };
-    this.wallet += this.bucks;
+    if (!this.daily) this.wallet += this.bucks;
+    this.chief = null;
     this.phase = "review";
     this.handOutSave();
     this.setBoss(line);
@@ -654,6 +748,12 @@ export class GameEngine {
   tick() {
     const now = this.io.now();
     if (this.phase === "swap") this.swap!.tick();
+    else if (this.phase === "verdict") {
+      const boss = this.players.get(this.chiefId);
+      // a reload doesn't cost the boss the review; leaving does
+      const gone = !boss || (!boss.connected && (boss.left || now - boss.goneAt > CHIEF.graceSeconds * 1000));
+      if (now >= this.verdict!.endsAt || gone) this.finishDay(this.verdict!.mole);
+    }
     else if (this.phase === "meeting") {
       if (now >= this.meeting!.endsAt) this.closeMeeting();
     } else if (this.phase === "day" && this.finale) this.tickFinale(now);
@@ -674,7 +774,7 @@ export class GameEngine {
       }
       if (now >= this.nextSpawnAt && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue)) {
         this.spawnCaller();
-        const players = Math.max(1, this.connectedCount);
+        const players = Math.max(1, this.crewSize);
         this.nextSpawnAt = now + (RULES.spawnEvery * 1000 * 2) / players;
       }
       for (const c of this.calls) {
@@ -696,6 +796,7 @@ export class GameEngine {
       this.tickHacks(now);
       this.internWorks(now);
       this.tickMole(now);
+      this.tickChief(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.happening = null;
         this.touch();
@@ -739,6 +840,11 @@ export class GameEngine {
       const waiting = regular.filter((p) => this.storyOf(p.id));
       persona = waiting.length && this.io.random() < 0.5 ? this.pick(waiting) : regular.length ? this.pick(regular) : undefined;
     }
+    if (this.daily) {
+      // the list of the day; somebody who is still on the phone calls a little later
+      const next = this.daily.callers.findIndex((id) => !busy.has(id));
+      persona = next < 0 ? undefined : this.world.persona(this.daily.callers.splice(next, 1)[0]);
+    }
     const wanted = this.io.firstCallers?.[0];
     if (wanted && !busy.has(wanted)) {
       persona = this.world.persona(wanted);
@@ -751,7 +857,7 @@ export class GameEngine {
     }
     if (persona.season) this.seasonSpawned = true;
     this.spawned++;
-    const vip = !persona.baiter && !this.vipSpawned && this.day >= 2 && this.spawned >= 3;
+    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !this.vipSpawned && this.day >= 2 && this.spawned >= 3;
     if (vip) this.vipSpawned = true;
     this.queue.push({
       id: `c${++this.seq}`,
@@ -770,7 +876,7 @@ export class GameEngine {
   /* ---------------- calls ---------------- */
 
   private onAnswer(p: Player, callId: string) {
-    if (this.phase !== "day" || p.callId) return;
+    if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
     const persona = q && this.world.persona(q.personaId);
     if (!q || !persona) return;
@@ -921,6 +1027,10 @@ export class GameEngine {
         extra.push(`+ ${role.def.emoji} ${this.L("passt zur Rolle", "fits the role")}`);
       }
     }
+    if (this.chief?.coffee?.playerId === p.id) {
+      delta += CHIEF.coffeeTrust;
+      extra.push(this.L("+ Kaffee vom Chef ☕", "+ coffee from the boss ☕"));
+    }
     if (this.happening?.id === "coffee") {
       delta += 3;
       extra.push(this.L("+ Kaffee-Rush ☕", "+ coffee rush ☕"));
@@ -943,7 +1053,7 @@ export class GameEngine {
     } else if (reply.pays) {
       // the agreed price, adjusted by how much money the caller has
       const doubled = this.happening?.id === "boss";
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -956,6 +1066,7 @@ export class GameEngine {
       this.endCall(call, "paid");
       this.soldToday.add(scheme.id);
       this.advance("deals");
+      this.dealForChief(p);
       const helpers = call.handedBy.filter((id) => id !== p.id);
       for (const id of helpers) if (this.players.has(id)) this.players.get(id)!.stats.handovers++;
       if (helpers.length) this.advance("handover");
@@ -985,6 +1096,7 @@ export class GameEngine {
     call.story = null;
     call.endedAt = this.io.now();
     call.outcome = outcome;
+    if (outcome !== "dropped") this.outcomes.push(outcome);
     this.remember(call, outcome);
     const p = this.players.get(call.playerId);
     if (p) {
@@ -1020,7 +1132,7 @@ export class GameEngine {
 
   /** Free to take a call over: here and not on the phone. */
   private isFree(p: Player) {
-    return p.connected && !p.callId;
+    return p.connected && !p.callId && !this.isChief(p);
   }
 
   private onTransfer(p: Player, callId: string, roleId: unknown) {
@@ -1093,6 +1205,7 @@ export class GameEngine {
 
   /** The story this caller could go on with today. */
   private storyOf(personaId: string): Story | undefined {
+    if (this.daily) return undefined;
     return STORIES.find((s) => {
       const at = this.stories.get(s.id);
       return (at?.day ?? 0) < this.day && s.steps[at?.step ?? 0]?.who === personaId;
@@ -1167,6 +1280,7 @@ export class GameEngine {
 
   /** Everybody keeps the game in the browser, so anyone can go on with it. */
   private handOutSave(over = false) {
+    if (this.daily) return;
     const save = over ? null : this.saveGame();
     for (const p of this.players.values()) if (p.connected) this.io.send(p.id, { t: "save", save });
   }
@@ -1253,12 +1367,119 @@ export class GameEngine {
     this.swap?.tellCard(id);
   }
 
+  /** Everyone gets the same shift today; a saved game waits until we're back in the lobby. */
+  private startDaily() {
+    if (this.resumed) this.parked = this.saveGame();
+    this.fresh();
+    this.daily = dailyPlan(dateOf(this.io.now()));
+    this.schemes = this.daily.schemes;
+    this.day = 1;
+    this.game++;
+    this.startDay();
+  }
+
   private toLobby() {
+    if (this.daily) {
+      this.daily = null;
+      this.fresh();
+      if (this.parked) this.restore(this.parked);
+      this.parked = null;
+    }
     this.phase = "lobby";
     this.swap = null;
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
     this.touch();
+  }
+
+  /* ---------------- a player is the boss ---------------- */
+
+  private onChief(p: Player, act: ChiefAct, playerId: unknown, raw: unknown) {
+    const c = this.chief;
+    if (!c || !this.isChief(p) || this.phase !== "day" || !Object.hasOwn(CHIEF.costs, act) || c.energy < CHIEF.costs[act]) return;
+    const now = this.io.now();
+    const target = typeof playerId === "string" ? this.players.get(playerId) : undefined;
+    const worker = target?.connected && target.id !== p.id ? target : undefined;
+    const tell = (emoji: string, text: string, to = "crew") => {
+      this.event({ kind: "chief", emoji, text, good: true, to });
+      this.systemChat(`${emoji} ${text}`);
+    };
+    switch (act) {
+      case "coffee":
+        if (!worker || c.coffee) return;
+        c.coffee = { playerId: worker.id, endsAt: now + CHIEF.coffeeSeconds * 1000 };
+        tell("☕", this.L(`Der Chef bringt ${worker.name} Kaffee: +${CHIEF.coffeeTrust} Vertrauen pro Satz`, `The boss brings ${worker.name} coffee: +${CHIEF.coffeeTrust} trust per sentence`), worker.id);
+        break;
+      case "shout": {
+        const { text, removed } = sanitizeText(raw, 90, this.lang);
+        if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
+        if (!text) return;
+        c.cheerUntil = now + CHIEF.shoutSeconds * 1000;
+        this.shoutUntil = 0;
+        this.setBoss(text);
+        this.shoutUntil = now + 12_000;
+        tell("📣", `${p.name}: ${text}`);
+        break;
+      }
+      case "order":
+        if (!worker || c.order) return;
+        c.order = { playerId: worker.id, endsAt: now + CHIEF.orderSeconds * 1000, reward: Math.round((CHIEF.orderReward * teamFactor(this.crewSize)) / 10) * 10 };
+        tell("🎯", this.L(`Sonderauftrag für ${worker.name}: ein Deal in ${CHIEF.orderSeconds} Sekunden!`, `Special order for ${worker.name}: a deal within ${CHIEF.orderSeconds} seconds!`), worker.id);
+        break;
+      case "rush":
+        if (this.happening) return;
+        this.trigger("rush");
+        break;
+      case "overtime":
+        if (c.overtimes <= 0) return;
+        c.overtimes--;
+        this.dayEndsAt += CHIEF.overtimeSeconds * 1000;
+        tell("⏰", this.L(`Überstunden! ${CHIEF.overtimeSeconds} Sekunden mehr.`, `Overtime! ${CHIEF.overtimeSeconds} more seconds.`));
+        break;
+    }
+    if (c.energy >= CHIEF.maxEnergy) c.nextAt = now + CHIEF.every * 1000;
+    c.energy -= CHIEF.costs[act];
+    this.touch();
+  }
+
+  private tickChief(now: number) {
+    const c = this.chief;
+    if (!c) return;
+    if (this.connectedCount < 2 && this.players.get(this.chiefId)?.connected) {
+      // nobody left to boss around: back to the phones
+      this.chief = null;
+      this.systemChat(this.L("👔 Dein Team ist weg. Chef Bruno übernimmt wieder, und du gehst ans Telefon!", "👔 Your team is gone. Boss Bruno takes over again, and you're back on the phone!"));
+      return this.touch();
+    }
+    if (c.energy < CHIEF.maxEnergy && now >= c.nextAt) {
+      c.energy++;
+      c.nextAt = now + CHIEF.every * 1000;
+      this.touch();
+    }
+    if (c.coffee && now >= c.coffee.endsAt) {
+      c.coffee = null;
+      this.touch();
+    }
+    if (c.order && now >= c.order.endsAt) {
+      const name = this.players.get(c.order.playerId)?.name ?? "?";
+      this.event({ kind: "chief", emoji: "🎯", text: this.L(`${name} hat den Sonderauftrag nicht geschafft`, `${name} missed the special order`), good: false, to: "all" });
+      c.order = null;
+      this.touch();
+    }
+  }
+
+  /** A deal: the shout is used up, and maybe an order is done. */
+  private dealForChief(p: Player) {
+    const c = this.chief;
+    if (!c) return;
+    c.cheerUntil = 0;
+    if (c.order?.playerId !== p.id) return;
+    const { reward } = c.order;
+    c.order = null;
+    c.done++;
+    this.bucks += reward;
+    p.stats.bucks += reward;
+    this.event({ kind: "chief", emoji: "🎯", text: this.L(`${p.name} hat den Sonderauftrag geschafft! +${reward}`, `${p.name} carried out the special order! +${reward}`), good: true, to: "all" });
   }
 
   /* ---------------- the mole ---------------- */
@@ -1267,8 +1488,8 @@ export class GameEngine {
     this.mole = null;
     this.disruptions = [];
     this.meeting = null;
-    const crew = this.order.map((id) => this.players.get(id)!).filter((p) => p.connected);
-    if (this.moleMode && crew.length >= MOLE.minPlayers) {
+    const crew = this.order.map((id) => this.players.get(id)!).filter((p) => p.connected && !this.isChief(p));
+    if (this.moleMode && !this.daily && crew.length >= MOLE.minPlayers) {
       this.mole = { id: this.pick(crew).id, left: MOLE.sabotages + (crew.length >= MOLE.bigTeam ? 1 : 0), readyAt: now + MOLE.first * 1000, pending: null };
       this.systemChat(this.L("🕳️ Vorsicht: Einer von euch ist heute ein Maulwurf!", "🕳️ Watch out: one of you is a mole today!"));
     }
@@ -1337,7 +1558,7 @@ export class GameEngine {
       text = `${this.L("Kabel gezogen! Weg ist", "Someone pulled a cable! Gone is")} ${q.name}`;
     }
     const names = suspects.map((id) => this.players.get(id)?.name).filter((x): x is string => !!x);
-    this.disruptions.push({ clock: officeClock(now, this.dayEndsAt, this.io.daySecondsOverride ?? this.daySeconds), emoji, text, suspects: names });
+    this.disruptions.push({ clock: officeClock(now, this.dayEndsAt, this.shiftSeconds), emoji, text, suspects: names });
     this.event({ kind: "sabotage", emoji, text });
     this.systemChat(`🕳️ ${text}. ${this.L("Nicht am Telefon waren", "Not on the phone")}: ${names.join(", ")}`);
     this.touch();
@@ -1370,7 +1591,7 @@ export class GameEngine {
     const p = this.players.get(this.mole!.id);
     if (!p) {
       this.meeting = this.mole = null;
-      return this.finishDay();
+      return this.judge();
     }
     const caught = accused === p.id;
     const scale = (n: number) => Math.round((n * teamFactor(this.connectedCount)) / 10) * 10;
@@ -1379,7 +1600,7 @@ export class GameEngine {
     this.meeting = null;
     this.mole = null;
     this.systemChat(caught ? `🔦 ${this.L("Maulwurf enttarnt", "Mole busted")}: ${p.name}!` : `🕳️ ${this.L("Der Maulwurf ist entkommen. Es war", "The mole got away. It was")} ${p.name}!`);
-    this.finishDay({
+    this.judge({
       playerId: p.id,
       name: p.name,
       color: p.color,
@@ -1424,8 +1645,8 @@ export class GameEngine {
 
   private pickMission() {
     const last = this.mission?.def.id;
-    const def = this.pick(this.world.missions.filter((m) => m.fromDay <= this.day && m.id !== last && !(m.team && this.alone)));
-    const goal = def.goal + (this.connectedCount >= 5 ? def.more : 0);
+    const def = this.daily ? this.world.missions.find((m) => m.id === this.daily!.mission)! : this.pick(this.world.missions.filter((m) => m.fromDay <= this.day && m.id !== last && !(m.team && this.alone)));
+    const goal = def.goal + (this.crewSize >= 5 ? def.more : 0);
     this.mission = { def, goal, reward: def.reward + (this.day - 1) * 50, progress: 0, done: false };
   }
 
@@ -1525,6 +1746,7 @@ export class GameEngine {
     this.mission = null;
     this.intern = null;
     this.mole = null;
+    this.chief = null;
     this.disruptions = [];
     this.bucks = 0;
     for (const p of this.players.values()) {
@@ -1712,7 +1934,7 @@ export class GameEngine {
   /* ---------------- hacking minigame ---------------- */
 
   private onHack(p: Player, callId: string) {
-    if (this.phase !== "day" || p.callId) return;
+    if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const call = this.calls.find((c) => c.id === callId && !c.ended);
     if (!call || this.hiddenIntel(call).length === 0) return;
     const cur = this.hacks.get(p.id);
@@ -1832,6 +2054,7 @@ export class GameEngine {
   /* ---------------- helpers ---------------- */
 
   private setBoss(line: string) {
+    if (this.io.now() < this.shoutUntil) return; // the boss has just said something
     this.bossLine = this.owned.includes("earmuffs") ? `${this.L("(gedämpft)", "(muffled)")} ${line.toLowerCase()}` : line;
     this.bossAt = this.io.now();
     this.touch();
@@ -1874,6 +2097,7 @@ export class GameEngine {
   snapshot(): RoomState {
     const status = (p: Player): string => {
       if (!p.connected) return this.L("📴 Offline", "📴 Offline");
+      if (this.phase === "day" && this.isChief(p)) return this.L("👔 Ist heute der Chef", "👔 Is the boss today");
       if (this.phase !== "day") return p.id === this.hostId ? "Host" : this.L("Bereit", "Ready");
       const call = p.callId && this.calls.find((c) => c.id === p.callId);
       if (call && call.offer) return this.L("🎵 Sucht einen Kollegen", "🎵 Looking for a colleague");
@@ -1933,7 +2157,7 @@ export class GameEngine {
       lang: this.lang,
       phase: this.phase,
       hostId: this.hostId,
-      daySeconds: this.io.daySecondsOverride ?? this.daySeconds,
+      daySeconds: this.daily ? this.shiftSeconds : (this.io.daySecondsOverride ?? this.daySeconds),
       day: this.day,
       quota: this.phase === "lobby" ? this.quotaOf(this.resumed ? this.day + 1 : 1) : this.quota,
       bucks: this.bucks,
@@ -1952,6 +2176,18 @@ export class GameEngine {
       schemes: this.openSchemes,
       season: this.season,
       mode: this.mode,
+      chiefId: this.players.get(this.chiefId)?.connected ? this.chiefId : "",
+      chief: this.chief && {
+        playerId: this.chiefId,
+        energy: this.chief.energy,
+        nextAt: this.chief.energy < CHIEF.maxEnergy ? this.chief.nextAt : 0,
+        overtimes: this.chief.overtimes,
+        coffee: this.chief.coffee,
+        cheerUntil: this.chief.cheerUntil,
+        order: this.chief.order,
+      },
+      verdict: this.verdict && { endsAt: this.verdict.endsAt, ...this.starRange() },
+      today: dateOf(this.io.now()),
       swap: this.swap?.view() ?? null,
       paper: this.paper.map((x) => newsText(x, this.lang)),
       resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,

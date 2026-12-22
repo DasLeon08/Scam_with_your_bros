@@ -104,6 +104,30 @@ export const MOLE = {
   penalty: 100,
 };
 
+/** One Bro is the boss: no calls, but orders, coffee and the review (from 3 players). */
+export const CHIEF = {
+  minPlayers: 3,
+  /** Energy: at the start, the most, and seconds until the next one. */
+  energy: 2,
+  maxEnergy: 5,
+  every: 9,
+  costs: { coffee: 1, shout: 1, order: 2, rush: 2, overtime: 4 },
+  coffeeSeconds: 20,
+  coffeeTrust: 3,
+  /** After a shout the next deal within this time pays more. */
+  shoutSeconds: 30,
+  shoutBonus: 1.25,
+  /** A special order: a deal within this time brings this much (times the size of the team). */
+  orderSeconds: 60,
+  orderReward: 80,
+  overtimeSeconds: 20,
+  overtimes: 2,
+  /** Time for the review, and how long we wait if the boss loses the line meanwhile. */
+  verdictSeconds: 60,
+  graceSeconds: 10,
+};
+export type ChiefAct = keyof typeof CHIEF.costs;
+
 /** The office clock shows 09:00–17:00, however long the shift is. */
 export function officeClock(now: number, dayEndsAt: number, daySeconds: number): string {
   const p = Math.min(1, Math.max(0, 1 - (dayEndsAt - now) / (daySeconds * 1000)));

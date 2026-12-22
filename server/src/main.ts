@@ -3,10 +3,11 @@ import { CLOSE, MAX_SAVE_BYTES, normalizeCode } from "@bros/shared";
 import { WebSocketServer, type WebSocket } from "ws";
 import { configFromEnv, originAllowed, type ServerConfig } from "./config";
 import { loadDotEnv } from "./dotenv";
+import { MAX_FEEDBACK, cleanFeedback } from "./feedback";
 import { RoomRegistry } from "./rooms";
 
-/** Best-effort limit on room creation per IP. */
-function creationLimiter(perMinute = 10) {
+/** Best-effort limit per IP. */
+function limiter(perMinute = 10) {
   const seen = new Map<string, number[]>();
   return (ip: string, now = Date.now()) => {
     const list = (seen.get(ip) ?? []).filter((t) => now - t < 60_000);
@@ -20,7 +21,8 @@ function creationLimiter(perMinute = 10) {
 
 export function startServer(cfg: ServerConfig = configFromEnv()) {
   const rooms = new RoomRegistry(cfg);
-  const allowCreate = creationLimiter();
+  const allowCreate = limiter();
+  const allowFeedback = limiter(6);
   const clientIp = (req: IncomingMessage) => {
     const fwd = cfg.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
     return fwd || req.socket.remoteAddress || "?";
@@ -70,6 +72,23 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
         const room = rooms.create(wanted);
         if (!room) return reply(res, 503, { error: "busy" }, cors);
         reply(res, 200, { code: room.code }, cors);
+      });
+      return;
+    }
+    if (path === "/api/feedback" && req.method === "POST") {
+      if (!allowFeedback(clientIp(req))) {
+        req.resume();
+        return reply(res, 429, { error: "rate_limited" }, cors);
+      }
+      let body = "";
+      req.on("data", (d) => {
+        if (body.length < MAX_FEEDBACK) body += d;
+      });
+      req.on("end", () => {
+        const line = body.length <= MAX_FEEDBACK ? cleanFeedback(body) : null;
+        if (!line) return reply(res, 400, { error: "bad_request" }, cors);
+        console.log(`[feedback] ${JSON.stringify(line)}`);
+        reply(res, 200, { ok: true }, cors);
       });
       return;
     }

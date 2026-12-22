@@ -694,6 +694,64 @@ button.sw-answer:hover { background: #fffbe8; }
 .resume span { grid-column: 1; }
 .resume .btn { grid-column: 2; grid-row: 1 / 3; }
 
+/* ---------------- feedback ---------------- */
+.modal.fb { width: 520px; }
+.fb h2 { font-size: 28px; }
+.fb-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fb-kinds button { border: 3px solid var(--ink); border-radius: 12px; background: #fff; font: 800 13px "Nunito", system-ui, sans-serif; color: var(--ink); padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fb-kinds span { font-size: 30px; line-height: 1.1; }
+.fb-kinds .on { background: var(--mustard); }
+.fb textarea { resize: none; font: 700 16px "Nunito", system-ui, sans-serif; }
+.row.two .fbtn { flex: none; padding: 6px 12px; }
+
+/* ---------------- the shift of the day ---------------- */
+.create-row { display: flex; gap: 8px; }
+.create-row > .btn:first-child { flex: 1; }
+.btn.daily { background: var(--sky); flex-direction: column; gap: 0; padding: 3px 12px; line-height: 1.1; font-size: 20px; }
+.btn.daily small { font: 800 12px "Nunito", system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.modes .chip { font-size: 14px; padding: 4px 11px; }
+.extras { flex-wrap: wrap; }
+.daily-note { background: #e3f3ff !important; }
+.daily-note pre { font: 700 13px/1.35 "Nunito", system-ui, sans-serif; white-space: pre-wrap; margin-top: 4px; user-select: all; }
+
+/* ---------------- a Bro is the boss ---------------- */
+.chief-room { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.chief-room h2 { font-size: 26px; }
+.chief-room .input { flex: 1; font-size: 17px; padding: 8px 12px; }
+.chief-room small { font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: 11px; }
+#chief-top { display: flex; flex-direction: column; gap: 8px; }
+.energy { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 22px; }
+.energy i { font-style: normal; filter: grayscale(1); opacity: .3; }
+.energy i.on { filter: none; opacity: 1; }
+.energy small { margin-left: 6px; font-weight: 800; font-size: 13px; }
+#chief-crew { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 5px 5px 0; }
+.crew-row { display: flex; align-items: center; gap: 8px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 5px 10px; flex: none; }
+.crew-row .who { flex: 1; min-width: 0; font-size: 12.5px; }
+.crew-row .who b { display: block; font-size: 16px; line-height: 1.15; }
+.crew-row .who .bar { margin-top: 2px; border-width: 2px; }
+.crew-acts { display: flex; gap: 6px; flex: none; }
+.crew-acts .btn { white-space: nowrap; }
+.chief-room .btn small { background: var(--ink); color: #fff; border-radius: 99px; padding: 1px 7px 1px 4px; margin-left: 2px; white-space: nowrap; text-shadow: none; }
+.next-row .btn { white-space: nowrap; }
+#rv-fb { flex: none; padding-inline: 9px; }
+.panel.chief-now { background: #ffe9b0; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.panel.chief-now.mine { background: var(--mint); animation: pop .3s ease-out; }
+.chief-now p { display: block; }
+.chief-now .t { font-family: "Lilita"; float: right; }
+.verdict { display: grid; place-items: center; padding: 30px; }
+.verdict > .panel { width: 820px; max-height: 100%; overflow-y: auto; padding: 22px 28px; display: flex; flex-direction: column; gap: 12px; }
+.verdict h1 { font-size: 36px; line-height: 1.05; }
+.verdict label { font-weight: 900; font-size: 14px; }
+.v-stars { display: flex; gap: 6px; }
+.v-stars button { border: 0; background: none; cursor: pointer; padding: 0; }
+.v-stars button:disabled { opacity: .25; cursor: not-allowed; }
+.v-quotes { flex-wrap: wrap; }
+.v-quotes .chip { cursor: pointer; white-space: normal; text-align: left; }
+.v-crew { display: flex; flex-wrap: wrap; gap: 8px; }
+.v-crew button { border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 6px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: var(--ink); font: 700 14px "Nunito", system-ui, sans-serif; }
+.v-crew button.on { background: var(--mustard); }
+.v-crew small { font-size: 11px; }
+
 /* ================================================================== */
 /* the phone, held upright: everything in one column                   */
 /* ================================================================== */
@@ -918,3 +976,22 @@ button.sw-answer:hover { background: #fffbe8; }
 .phone .countdown { font-size: 200px; }
 .phone .coach span:last-child { display: none; }
 .phone .langs button { padding: 7px 16px; font-size: 14px; }
+.phone .modal.fb { width: calc(100% - 20px); }
+.phone .btn.daily { padding: 3px 14px; }
+.phone .verdict { display: block; overflow-y: auto; padding: 14px 12px; }
+.phone .verdict > .panel { width: auto; max-height: none; overflow: visible; padding: 16px 14px; }
+.phone .verdict h1 { font-size: 26px; }
+.phone .v-stars svg { width: 48px; height: 48px; }
+.phone .v-crew button { flex: 1 1 28%; padding: 6px 4px; }
+.phone .chief-room { padding: 12px; overflow-y: auto; }
+.phone .chief-room h2 { font-size: 21px; }
+.phone .chief-room .row { flex-wrap: wrap; }
+.phone .chief-acts .btn, .phone .chief-room form .btn { flex: 1; font-size: 15px; }
+.phone .chief-room form .input { flex: 1 1 100%; }
+.phone #chief-crew { overflow: visible; flex: none; }
+.phone .crew-row { flex-wrap: wrap; }
+.phone .crew-row .who { flex: 1 1 60%; }
+.phone .crew-acts { flex: 1 1 100%; }
+.phone .crew-acts .btn { flex: 1; }
+.phone .fb h2 { font-size: 22px; padding-right: 34px; }
+.phone .shop-h .chip { order: 5; }
