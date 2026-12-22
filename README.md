@@ -52,6 +52,9 @@ verkaufen ist schwer (−15).
 **Tagesaufgabe:** Jeden Tag gibt es eine Zusatzaufgabe fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
 verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 
+**Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 1000 Bro-Bucks zu zweit in
+6 Minuten, 3400 zu acht. Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
+
 **Verbindung:** Wer die Seite neu lädt oder kurz das Netz verliert, landet wieder auf seinem Platz. Ein laufender
 Anruf wartet 20 Sekunden.
 

@@ -204,6 +204,8 @@ export interface RoomState {
   owned: string[];
   votes: Record<string, string[]>;
   schemes: string[];
+  /** Shop prices are multiplied by this (bigger teams earn more). */
+  priceFactor: number;
   mission: Mission | null;
   /** What is going on in the office right now (boss listens in, blackout, …). */
   happening: Happening | null;

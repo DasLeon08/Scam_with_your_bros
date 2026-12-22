@@ -8,6 +8,7 @@ import {
   SHOP,
   normalizeCode,
   personaById,
+  priceFor,
   schemeById,
   shortName,
   type CallView,
@@ -883,13 +884,14 @@ function mountShop(): Mounted {
         const owned = s.owned.includes(it.id);
         const voters = (s.votes[it.id] ?? []).map((id) => player(id)).filter(Boolean) as PlayerView[];
         const iVoted = voters.some((v) => v.id === me);
-        const missing = it.price - s.wallet;
+        const price = priceFor(it.price, s.priceFactor);
+        const missing = price - s.wallet;
         return `<div class="panel item ${owned ? "owned" : ""}" data-item="${it.id}">
           ${owned ? `<span class="tag" style="background:var(--teal)">Gekauft</span>` : voters.length >= 2 ? `<span class="tag">Beliebt</span>` : ""}
           <div class="art" style="background:${it.bg}">${art.item[it.art] ?? ""}</div>
           <h3>${esc(it.title.replace(/^Masche: /, ""))}</h3><p>${esc(it.text)}${it.scheme ? ` <b>${schemeById(it.scheme)?.amount} BB pro Deal.</b>` : ""}</p>
           <div class="votes" title="${esc(voters.map((v) => v.name).join(", "))}">${voters.slice(0, 3).map((v) => avatar(v, 26)).join("")}${voters.length > 3 ? `<b>+${voters.length - 3}</b>` : ""}</div>
-          <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="Es fehlen noch ${missing} Bro-Bucks"` : ""}>${owned ? "✔" : `${it.price} BB`}</span>
+          <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="Es fehlen noch ${missing} Bro-Bucks"` : ""}>${owned ? "✔" : `${price} BB`}</span>
             ${owned ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? "Stimme zurücknehmen" : "Dafür stimmen"}">👍</button>
               ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>Kaufen</button>` : ""}`}
           </div></div>`;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PERSONAS, type RoomState, type ServerMsg } from "../../shared/src";
+import { PERSONAS, priceFor, quotaFor, type RoomState, type ServerMsg } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
@@ -420,6 +420,20 @@ describe("GameEngine", () => {
     }
     expect(kinds[0]).toBe("codes");
     expect(new Set(kinds)).toEqual(new Set(["codes", "icons", "memory"]));
+  });
+
+  it("quota and prices fit the team and the length of the shift", async () => {
+    expect([1, 2, 3].map((d) => quotaFor(d, 2, 360))).toEqual([1000, 1500, 2250]);
+    expect(quotaFor(1, 2, 180)).toBe(500);
+    expect(quotaFor(1, 8, 360)).toBe(3400);
+    // the lobby shows it live, the shop charges it
+    expect(g.state().quota).toBe(1000);
+    for (const name of ["Tim", "Lea"]) g.eng.join({ name, color: "", hair: "" });
+    expect(g.state().quota).toBe(1800);
+    await g.eng.handle(a, { t: "start" });
+    expect(g.state().quota).toBe(1800);
+    expect(g.state().priceFactor).toBeCloseTo(1.8);
+    expect(priceFor(150, g.state().priceFactor)).toBe(270);
   });
 
   it("a short disconnect keeps the call, a long one ends it", async () => {

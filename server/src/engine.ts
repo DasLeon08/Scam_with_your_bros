@@ -10,14 +10,16 @@ import {
   RULES,
   SCHEMES,
   UPGRADES,
-  nextQuota,
   personaById,
+  priceFor,
+  quotaFor,
   sanitizeName,
   sanitizeText,
   schemeById,
   shopItemById,
   shortName,
   starsFor,
+  teamFactor,
   type CallMsg,
   type CallOutcome,
   type CallView,
@@ -129,6 +131,7 @@ export class GameEngine {
   private quota: number = RULES.quotaStart;
   private bucks = 0;
   private wallet = 0;
+  private priceFactor = 1;
   private dayEndsAt = 0;
   private queue: QueueItem[] = [];
   private calls: Call[] = [];
@@ -266,7 +269,6 @@ export class GameEngine {
           break;
         }
         this.day = 1;
-        this.quota = RULES.quotaStart;
         this.startDay();
         break;
       case "endDay":
@@ -320,7 +322,6 @@ export class GameEngine {
       case "nextDay":
         if (host && (this.phase === "review" || this.phase === "shop") && this.review) {
           this.day++;
-          this.quota = this.review.nextQuota;
           this.startDay();
         }
         break;
@@ -344,9 +345,15 @@ export class GameEngine {
 
   /* ---------------- day flow ---------------- */
 
+  private quotaOf(day: number) {
+    return quotaFor(day, this.connectedCount, this.daySeconds);
+  }
+
   private startDay() {
     const now = this.io.now();
     this.phase = "day";
+    this.quota = this.quotaOf(this.day);
+    this.priceFactor = teamFactor(this.connectedCount);
     this.bucks = 0;
     this.review = null;
     this.votes = {};
@@ -428,7 +435,7 @@ export class GameEngine {
       baited: total("baited"),
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, stats: { ...p.stats }, award: awards.get(p.id) ?? "☕ Solide Schicht" })),
       notes: notes.slice(0, 4),
-      nextQuota: nextQuota(this.quota),
+      nextQuota: this.quotaOf(this.day + 1),
     };
     this.wallet += this.bucks;
     this.phase = "review";
@@ -934,8 +941,8 @@ export class GameEngine {
 
   private onBuy(itemId: string) {
     const item = shopItemById(itemId);
-    if (this.phase !== "shop" || !item || this.owned.includes(item.id) || this.wallet < item.price) return;
-    this.wallet -= item.price;
+    if (this.phase !== "shop" || !item || this.owned.includes(item.id) || this.wallet < priceFor(item.price, this.priceFactor)) return;
+    this.wallet -= priceFor(item.price, this.priceFactor);
     this.owned.push(item.id);
     if (item.scheme && !this.schemes.includes(item.scheme)) this.schemes.push(item.scheme);
     delete this.votes[item.id];
@@ -1039,7 +1046,7 @@ export class GameEngine {
       hostId: this.hostId,
       daySeconds: this.io.daySecondsOverride ?? this.daySeconds,
       day: this.day,
-      quota: this.quota,
+      quota: this.phase === "lobby" ? this.quotaOf(1) : this.quota,
       bucks: this.bucks,
       wallet: this.wallet,
       dayEndsAt: this.dayEndsAt,
@@ -1054,6 +1061,7 @@ export class GameEngine {
       owned: this.owned,
       votes: this.votes,
       schemes: this.schemes,
+      priceFactor: this.priceFactor,
       mission: this.mission && { emoji: this.mission.def.emoji, title: this.missionTitle(), progress: this.mission.progress, goal: this.mission.goal, reward: this.mission.reward, done: this.mission.done },
       happening: this.happening,
     };

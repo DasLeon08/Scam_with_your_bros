@@ -63,9 +63,17 @@ export function starsFor(bucks: number, quota: number): number {
   return 5;
 }
 
-export function nextQuota(quota: number): number {
-  return Math.round((quota * RULES.quotaGrowth) / 50) * 50;
+/** Bigger teams earn more: 2 Bros → 1, 4 → 1.8, 8 → 3.4. */
+export const teamFactor = (players: number) => 1 + 0.4 * (Math.max(RULES.minPlayers, Math.min(RULES.maxPlayers, players)) - 2);
+
+/** The day's quota: grows every day, with the team and with the length of the shift. */
+export function quotaFor(day: number, players: number, daySeconds: number): number {
+  const length = daySeconds / RULES.defaultDaySeconds;
+  return Math.round((RULES.quotaStart * RULES.quotaGrowth ** (day - 1) * teamFactor(players) * length) / 50) * 50;
 }
+
+/** Shop prices follow the size of the team, too. */
+export const priceFor = (price: number, factor: number) => Math.round((price * factor) / 10) * 10;
 
 export const BOSS = {
   name: "Chef Bruno Brüllmann",
