@@ -30,6 +30,8 @@ import {
   type GameEvent,
   type PlayerView,
   type RoomState,
+  type SaveGame,
+  cleanSave,
   type SabotageId,
   type Secret,
   type SwapCard,
@@ -59,6 +61,7 @@ let resultCall: CallView | null = null;
 let secret: Secret | null = null;
 /** The day whose mole was already revealed on this screen. */
 let revealed = "";
+let greeted = "";
 let moleTimer = 0;
 /** Role swap: my card while I am the caller. */
 let swapCard: SwapCard | null = null;
@@ -95,6 +98,26 @@ function loadProfile(): Profile {
   }
 }
 let profile = loadProfile();
+/** The last finished day of my latest game, to go on with later. */
+const SAVE_KEY = "bros.save";
+function loadSave(): SaveGame | null {
+  try {
+    return cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+function keepSave(save: SaveGame | null) {
+  try {
+    if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch {}
+}
+/** A fresh lobby with the code of my saved game was opened again: the host brings the game back. */
+function bringBack(state: RoomState) {
+  const save = loadSave();
+  if (save?.code === state.code && state.phase === "lobby" && state.game === 0 && !state.resume && state.hostId === me) send({ t: "restore", save });
+}
 const saveProfile = () => {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -128,12 +151,35 @@ const mmss = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
+/** Held upright, the game gets its own layout with big buttons; otherwise the 1280×720 stage is scaled. */
+let phone = false;
 function fit() {
-  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  const view = window.visualViewport;
+  // (not innerWidth: phones widen it when something sticks out)
+  const { clientWidth: w, clientHeight: full } = document.documentElement;
+  const h = Math.min(full, view?.height ?? full); // without the keyboard
+  const typing = document.activeElement instanceof HTMLInputElement;
+  // the keyboard makes the window flat: that is no reason to change the layout
+  phone = (w < full && w < 900) || (phone && typing && w < 900);
+  document.body.classList.toggle("phone", phone);
+  if (phone) {
+    const width = w < 600 ? 420 : 600;
+    const s = w / width;
+    stage.style.width = `${width}px`;
+    stage.style.height = `${h / s}px`;
+    stage.style.transform = `translateY(${view?.offsetTop ?? 0}px) scale(${s})`;
+    document.body.classList.toggle("kb", typing && h < full * 0.72);
+  } else {
+    stage.style.width = stage.style.height = "";
+    stage.style.transform = `translate(-50%, -50%) scale(${Math.min(w / 1280, full / 720)})`;
+  }
 }
 window.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("scroll", fit);
+document.addEventListener("focusout", () => setTimeout(fit, 50));
 fit();
+
 
 function toast(text: string, kind: "" | "good" | "bad" = "") {
   const box = $("#toasts");
@@ -156,12 +202,20 @@ function join(code: string) {
   conn = new Connection(code, { ...profile, ...look(), name: profile.name || funName, lang: uiLang() }, {
     onWelcome(you, state) {
       busy = false;
+      const lost = !!S && S.phase !== "lobby" && state.phase === "lobby" && state.game === 0;
       me = you;
       S = state;
       titleError = "";
       tellToki(state.code);
       render();
+      bringBack(state);
+      // the server was restarted, and our browsers opened the room again
+      if (lost) {
+        const save = loadSave();
+        toast(save?.code === state.code ? L(`💾 Der Server wurde neu gestartet. Weiter nach Tag ${save.day}!`, `💾 The server was restarted. On after day ${save.day}!`) : L("🔌 Der Server wurde neu gestartet. Ihr seid zurück in der Lobby.", "🔌 The server was restarted. You're back in the lobby."), "good");
+      }
     },
+    onSave: keepSave,
     onState(state) {
       listen(state);
       S = state;
@@ -198,13 +252,13 @@ function join(code: string) {
 }
 
 /** Opens a new room and joins it as host (the big button and Toki's "Invite friends"). */
-async function createAndJoin() {
+async function createAndJoin(again?: string) {
   if (busy || S) return;
   busy = true;
   renderTitleError(L("Raum wird erstellt…", "Creating a room…"));
   const slow = setTimeout(() => busy && renderTitleError(L("Der Spielserver wacht gerade auf. Das kann bis zu einer Minute dauern…", "The game server is waking up. This can take up to a minute…")), 4000);
   try {
-    const code = await createRoom();
+    const code = await createRoom(again);
     clearTimeout(slow);
     join(code);
   } catch (err) {
@@ -352,20 +406,27 @@ let screen: Mounted | null = null;
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
 function render(again = false) {
   const key = !S ? "title" : S.phase;
-  const festive = (S ? S.season : seasonOf(new Date())) === "xmas";
+  const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
   if (again || screen?.key !== key) {
     stage.innerHTML = "";
     stage.dataset.screen = key;
     screen = MOUNTS[key]();
     stage.insertAdjacentHTML("beforeend", `<div class="toasts" id="toasts"></div><div id="overlay"></div>`);
-    if (festive) stage.insertAdjacentHTML("afterbegin", art.snow());
+    if (festive) stage.insertAdjacentHTML("afterbegin", art.decoration(festive));
   }
   screen.update();
   // a new shift with a mole: everybody learns which side they are on
   if (secret?.fresh && S?.phase === "day" && S.day === secret.day) {
     secret.fresh = false;
     showSecret(secret.mole);
+  }
+  // New Year: the end of a shift is midnight
+  if (S?.phase === "review" && S.season === "newyear" && greeted !== dayKey()) {
+    greeted = dayKey();
+    stage.insertAdjacentHTML("beforeend", `<div class="midnight" aria-hidden="true">${art.fireworks(12)}<h1>${L("Prosit Neujahr!", "Happy New Year!")}</h1></div>`);
+    sfx.fireworks();
+    setTimeout(() => $(".midnight")?.remove(), 6500);
   }
   if (S?.phase === "review" && S.review?.mole && revealed !== dayKey()) {
     revealed = dayKey();
@@ -396,6 +457,16 @@ function renderTitleError(text: string) {
   if (el) el.textContent = text;
 }
 
+/** A saved game waits: the last finished day of my latest game. */
+function goOnButton() {
+  const save = invited ? null : loadSave();
+  if (!save) return "";
+  const finale = save.day === FINALE.day && !save.finaleDone;
+  const mates = save.totals.map((x) => x.name).filter((n) => n.toLowerCase() !== profile.name.toLowerCase()).slice(0, 3);
+  return `<div class="goon"><button type="button" class="btn mint" data-act="goon">💾 ${L("Weiterspielen", "Continue")}: ${finale ? L("Finale", "Finale") : `${L("Tag", "Day")} ${save.day + 1}`}</button>
+    <span>💰 ${save.wallet} BB${mates.length ? ` · ${L("mit", "with")} ${esc(mates.join(", "))}` : ""}</span><button type="button" class="x" data-act="forget" title="${L("Spielstand löschen", "Delete saved game")}">✕</button></div>`;
+}
+
 const langSwitch = () => `<div class="langs" role="group" aria-label="Language">${LANGS.map((l) => `<button type="button" class="${l === uiLang() ? "on" : ""}" data-act="lang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>`).join("")}</div>`;
 
 function mountTitle(): Mounted {
@@ -412,6 +483,7 @@ function mountTitle(): Mounted {
     </div>
     <form class="panel join-card" data-form="join" autocomplete="off">
       ${invited ? `<div class="invite">${L(`💌 Du bist in Raum <b>${invited}</b> eingeladen!`, `💌 You're invited to room <b>${invited}</b>!`)}</div>` : ""}
+      ${goOnButton()}
       <label for="name">${L("Dein Name", "Your name")}</label>
       <input id="name" class="input" maxlength="16" placeholder="${L("z. B.", "e.g.")} ${esc(funName)}" value="${esc(profile.name)}">
       <label>${L("Dein Bro", "Your Bro")}</label>
@@ -513,7 +585,7 @@ function mountLobby(): Mounted {
         : `<b class="display" style="font-size:17px">${L("So läuft eine Schicht", "How a shift works")}</b><br>
         ${L("☎️ Anrufe annehmen und eine Masche wählen<br>💬 Den Anrufer im Chat überzeugen<br>💻 Kollegen hacken Infos vom Fantasie-PC<br>🎯 Tagesquote knacken, Chef glücklich machen", "☎️ Take calls and choose a scheme<br>💬 Convince the caller in the chat<br>💻 Colleagues hack info from the fantasy PC<br>🎯 Reach the quota, make the boss happy")}`;
       $("#lobby-start")!.innerHTML = `
-        ${modeRow(online.length)}
+        ${s.resume ? `<div class="resume"><b>💾 ${L(`Weiter nach Tag ${s.resume.day}`, `On after day ${s.resume.day}`)}</b><span>💰 ${s.resume.wallet} BB${s.resume.names.length ? ` · ${L("Es fehlen noch", "Still missing")}: ${esc(s.resume.names.join(", "))}` : ""}</span>${isHost() ? `<button class="btn xs ghost" data-act="freshstart" title="${L("Lieber von vorne anfangen", "Start from scratch instead")}">✕</button>` : ""}</div>` : modeRow(online.length)}
         <div class="row" style="flex-wrap:wrap; ${swap ? "display:none" : ""}">${RULES.dayOptions
           .map((d) =>
             isHost()
@@ -524,7 +596,7 @@ function mountLobby(): Mounted {
         <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
         ${swap ? "" : moleRow(online.length)}
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
              <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen.", "It's more fun together: share the code. Friends can also join later.") : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`;
       updateChat();
@@ -561,14 +633,17 @@ function mountDay(): Mounted {
   stage.innerHTML = `
   <section class="screen">
     <div class="panel top" id="top"></div>
-    <div class="day">
+    <div class="day" id="day" data-tab="main">
       <div class="col"><div id="left" style="flex:1; display:flex; min-height:0"></div>${chatPanel(186)}</div>
       <div class="panel center" id="center"></div>
       <div class="col side" id="side"></div>
     </div>
+    <nav class="ptabs" id="ptabs"></nav>
     <div class="blackout" id="blackout"></div>
+    <div class="countdown" id="countdown" aria-hidden="true"></div>
   </section>`;
   let centerKey = "";
+  phoneTab = "main";
   let wasTalking = false;
   return {
     key: "day",
@@ -594,7 +669,7 @@ function mountDay(): Mounted {
           <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>`}
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
         <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38, p.hat)}</span>`).join("")}</div>
-        ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">${L("🔔 Feierabend", "🔔 End shift")}</button>` : ""}
+        ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">🔔 <span class="lbl">${L("Feierabend", "End shift")}</span></button>` : ""}
         ${canSpeak() ? `<button class="btn xs ghost" data-act="voice" title="${L("Stimmen der Anrufer an/aus", "Voices of the callers on/off")}" aria-label="${L("Stimmen an/aus", "Voices on/off")}">${voiceOn() ? "🗣️" : "🤐"}</button>` : ""}
         <button class="btn xs ghost" data-act="mute" title="${L("Ton an/aus", "Sound on/off")}" aria-label="${L("Ton an/aus", "Sound on/off")}">${isMuted() ? "🔇" : "🔊"}</button>
         <button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
@@ -633,10 +708,11 @@ function mountDay(): Mounted {
       if (key === "office" && listened) key = `listen:${listened.id}`;
       const center = $("#center")!;
       if (key !== centerKey) {
+        if (key !== "office") phoneTab = "main"; // something new happens there
         centerKey = key;
         center.innerHTML = key.startsWith("call:") ? callSkeleton() : key.startsWith("listen:") ? listenSkeleton() : "";
-        if (key.startsWith("call:")) setTimeout(() => $<HTMLInputElement>("#say")?.focus(), 0);
-        if (key.startsWith("listen:")) setTimeout(() => $<HTMLInputElement>("#whisper")?.focus(), 0);
+        if (key.startsWith("call:") && !phone) setTimeout(() => $<HTMLInputElement>("#say")?.focus(), 0);
+        if (key.startsWith("listen:") && !phone) setTimeout(() => $<HTMLInputElement>("#whisper")?.focus(), 0);
       }
       if (key.startsWith("call:")) updateCall(call!);
       else if (key.startsWith("listen:")) updateListen(listened!);
@@ -678,7 +754,8 @@ function mountDay(): Mounted {
         ${bossTick()}`;
       // a busy day: Bruno makes room first, then the daily task, then the team list
       const side = $("#side")!;
-      for (const extra of [".boss-tick", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
+      if (!phone) for (const extra of [".boss-tick", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
+      phoneTabs(key, !!target);
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
@@ -726,6 +803,27 @@ function molePanel() {
   return `<div class="mole-desk"><b>${art.mole(34)} ${L("Psst… Störungen", "Psst… disruptions")}: ${secret.left}</b>
     <div>${button("pipes", "🎺", L("Panflöte", "Pan pipes"), L("Der beste Anruf eines Kollegen verliert Vertrauen", "A colleague's best call loses trust"))}${button("firewall", "🧱", "Firewall", L("Alle Hacks beginnen von vorne", "All hacks start over"))}${button("cable", "🔌", L("Kabel", "Cable"), L("Ein wartender Anrufer ist weg", "A waiting caller is gone"))}</div>
     <small>${secret.left <= 0 ? L("Alles verbraucht. Jetzt unschuldig schauen!", "All used up. Now look innocent!") : ready ? L("Wer dann telefoniert, ist unschuldig. Wähl den Moment gut!", "Whoever is on the phone is innocent. Pick your moment!") : `${L("Bereit in", "Ready in")} <span data-ends="${secret.readyAt}"></span>`}</small></div>`;
+}
+
+/** Phone: one thing at a time, with tabs at the bottom. */
+let phoneTab: "main" | "card" | "team" | "chat" = "main";
+let chatSeen = 0;
+function phoneTabs(key: string, target: boolean) {
+  const s = S!;
+  const newest = s.chat.at(-1)?.id ?? 0;
+  if (phoneTab === "chat" || !phone) chatSeen = newest;
+  const unread = s.chat.filter((m) => m.id > chatSeen && m.playerId && m.playerId !== me).length;
+  const offers = myCall() ? 0 : s.calls.filter((c) => c.offer && !c.ended && c.offer.byId !== me).length;
+  const main = key.startsWith("hack:") ? ["💻", L("Hacken", "Hack")] : key.startsWith("listen:") ? ["👂", L("Mithören", "Listen")] : key === "office" ? ["☎️", L("Büro", "Office")] : ["📞", L("Anruf", "Call")];
+  const mole = secret?.mole && s.moleActive && !target ? "🕳️" : "";
+  const tabs = [
+    ["main", main[0], main[1], key !== "office" && phoneTab !== "main" ? "!" : key === "office" && s.queue.length ? String(s.queue.length) : ""],
+    ["card", target ? "📇" : "🪑", target ? L("Anrufer", "Caller") : L("Ich", "Me"), mole],
+    ["team", "👥", "Team", offers ? "🔀" : s.happening ? s.happening.emoji : ""],
+    ["chat", "💬", "Chat", unread ? String(unread) : ""],
+  ] as const;
+  $("#day")!.dataset.tab = phoneTab;
+  $("#ptabs")!.innerHTML = tabs.map(([id, em, name, badge]) => `<button class="${phoneTab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join("");
 }
 
 function happeningPanel() {
@@ -863,6 +961,9 @@ function schemePicker(c: CallView) {
   </div>`;
 }
 
+/** Suggestions stay on one line; the phone has room to wrap them. */
+const short = (x: string, max: number) => (phone || x.length <= max ? x : `${x.slice(0, max - 2)}…`);
+
 function callSkeleton() {
   return `<div class="chat-h" id="call-h"></div>
     <div class="msgs scroll" id="msgs"></div>
@@ -878,7 +979,7 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}</div>` : ""}`;
   const box = $("#msgs")!;
   const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
   const coach = fresh
@@ -890,15 +991,15 @@ function updateCall(c: CallView) {
     .filter((w) => !w.used)
     .slice(-2)
     .reverse()
-    .map((w) => `<button class="chip tip" data-act="insert" data-v="${esc(w.text)}" title="${L("Tipp von", "Tip from")} ${esc(w.name)}">🤫 ${esc(w.name)}: ${esc(w.text.length > 50 ? `${w.text.slice(0, 48)}…` : w.text)}</button>`);
+    .map((w) => `<button class="chip tip" data-act="insert" data-v="${esc(w.text)}" title="${L("Tipp von", "Tip from")} ${esc(w.name)}">🤫 ${esc(w.name)}: ${esc(short(w.text, 50))}</button>`);
   const chips = c.intel
     .filter((i) => !i.used)
-    .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`${W("Ich weiss da was:", "I know something:")} ${i.label}`)}">🔓 Intel: ${esc(i.label.slice(0, 34))}${i.label.length > 34 ? "…" : ""}</button>`);
+    .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`${W("Ich weiss da was:", "I know something:")} ${i.label}`)}">🔓 Intel: ${esc(short(i.label, 36))}</button>`);
   // sentences that fit the moment: the caller's brain knows what it wants to hear
   chips.unshift(...tips);
   // a personal question: the advice has consequences, and it costs nothing
   if (c.story) chips.unshift(`<div class="advice"><b>${c.story.emoji} ${L("Dein Rat hat Folgen", "Your advice has consequences")}: ${qu(esc(c.story.title))}</b>${c.story.choices.map((x) => `<button class="chip story" data-act="story" data-v="${x.choice}">${esc(x.text)}</button>`).join("")}</div>`);
-  for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(x.length > 58 ? `${x.slice(0, 56)}…` : x)}</button>`);
+  for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(short(x, 58))}</button>`);
   if (!S?.finale && !c.role) {
     const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && !S!.calls.some((x) => !x.ended && x.playerId === p.id));
     chips.push(`<button class="chip link" data-act="pickrole" data-v="${c.id}" ${free ? "" : "disabled"} title="${free ? L("Gib den Anruf an einen Kollegen, der eine Rolle spielt", "Give the call to a colleague who plays a role") : L("Gerade telefonieren alle", "Everyone is on the phone right now")}">${L("🔀 Weiterverbinden", "🔀 Put through")}</button>`);
@@ -965,7 +1066,7 @@ function updateListen(c: CallView) {
   const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
   const ideas = [...likes.map((w) => W(c.du ? `Apropos ${cap(w)}: Da kennst du dich doch aus, oder?` : `Apropos ${cap(w)}: Da kennen Sie sich doch aus, oder?`, `Speaking of ${w}: you know all about that, don't you?`)), ...c.suggest.slice(0, 2)];
   $("#sugg")!.innerHTML = ideas
-    .map((x) => `<button class="chip say" data-act="whisperins" data-v="${esc(x)}">💡 ${esc(x.length > 54 ? `${x.slice(0, 52)}…` : x)}</button>`)
+    .map((x) => `<button class="chip say" data-act="whisperins" data-v="${esc(x)}">💡 ${esc(short(x, 54))}</button>`)
     .join("");
   if (c.offer) $("#typing")!.innerHTML = `<span class="concern">🎵 ${L("Warteschleife", "Hold music")}: ${c.offer.role.emoji} ${esc(c.offer.role.title)}?</span>`;
   if (follow) box.scrollTop = box.scrollHeight; // only now: the ideas decide how much room is left
@@ -1143,7 +1244,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, w.bigClient];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -1159,7 +1260,7 @@ function showCareer() {
           const seen = n || caught || career.intel.some((i) => i.startsWith(`${x.id}/`));
           const found = x.intel.filter((i) => career.intel.includes(`${x.id}/${i.id}`));
           return `<div class="${seen ? "" : "unknown"}" title="${esc(found.map((i) => i.label).join("\n"))}">${seen ? art.caller(x.avatar, 50, caught > 0) : art.unknown(50)}<div><b>${seen ? esc(caught && x.baiter ? x.baiter.realName : x.name) : "???"}</b><small>${
-            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : x.season ? L("nur an Weihnachten", "only at Christmas") : L("noch nie gehört", "never met")
+            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : x.season === "xmas" ? L("nur an Weihnachten", "only at Christmas") : x.season ? L("nur an Silvester", "only at New Year") : L("noch nie gehört", "never met")
           }${seen ? ` · 🔓 ${found.length}/${x.intel.length}` : ""}</small></div></div>`;
         })
         .join("")}</div>`;
@@ -1265,7 +1366,7 @@ function moleXp() {
 }
 
 /** Deeds of this day that unlock a hat. */
-const deeds = () => [...(S!.season === "xmas" ? ["xmas"] : []), ...(S!.review?.mole?.playerId === me && !S!.review.mole.caught ? ["mole"] : [])];
+const deeds = () => [...(S!.season ? [S!.season] : []), ...(S!.review?.mole?.playerId === me && !S!.review.mole.caught ? ["mole"] : [])];
 
 /* ---------------- review ---------------- */
 
@@ -1306,8 +1407,8 @@ function mountReview(): Mounted {
         </div>
         <div class="row next-row">
           ${isHost()
-            ? `<button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
-            : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(S!.hostId)?.name ?? L("den Host", "the host"))}…</p><button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
+            ? `<button class="btn ghost sm" data-act="leave" style="margin-right:auto" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">💾 ${L("Schluss für heute", "That's it for today")}</button><button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
+            : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(S!.hostId)?.name ?? L("den Host", "the host"))}…</p><button class="btn ghost sm" data-act="leave" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
         </div>`;
     },
   };
@@ -1470,6 +1571,21 @@ stage.addEventListener("click", async (e) => {
     case "create":
       await createAndJoin();
       break;
+    case "goon": {
+      const save = loadSave();
+      if (!save) break;
+      // the same code, so the others can come back with it
+      await createAndJoin(save.code);
+      break;
+    }
+    case "forget":
+      if (!confirm(L("Diesen Spielstand wirklich löschen?", "Really delete this saved game?"))) break;
+      keepSave(null);
+      render(true);
+      break;
+    case "freshstart":
+      if (confirm(L("Wirklich wieder bei Tag 1 anfangen? Der Spielstand bleibt auf dem Titelbild, bis ihr einen neuen Tag schafft.", "Really start over on day 1? The saved game stays on the title screen until you finish a new day."))) send({ t: "restore", save: null });
+      break;
     case "copy": {
       // on Toki, friends join with the code (Toki has its own invite); elsewhere a link opens the room directly
       const link = new URL(location.href);
@@ -1497,6 +1613,12 @@ stage.addEventListener("click", async (e) => {
       break;
     case "endday":
       if (confirm(L("Schicht für alle beenden und zur Chef-Bewertung?", "End the shift for everyone and go to the boss' review?"))) send({ t: "endDay" });
+      break;
+    case "ptab":
+      phoneTab = v as typeof phoneTab;
+      sfx.tap();
+      render();
+      if (phoneTab === "chat") $("#tc-msgs")!.scrollTop = 1e6;
       break;
     case "mode":
       send({ t: "settings", mode: v === "swap" ? "swap" : "shift" });
@@ -1569,7 +1691,7 @@ stage.addEventListener("click", async (e) => {
       const input = $<HTMLInputElement>("#say");
       if (input) {
         input.value = (v.includes(" ") && v.length > 24 ? v : `${input.value.trim()} ${v}`.trim()).slice(0, 220);
-        input.focus();
+        if (!phone) input.focus();
       }
       break;
     }
@@ -1598,7 +1720,7 @@ stage.addEventListener("click", async (e) => {
       const input = $<HTMLInputElement>("#whisper");
       if (input) {
         input.value = v.slice(0, 120);
-        input.focus();
+        if (!phone) input.focus();
       }
       break;
     }
@@ -1721,6 +1843,17 @@ function tickTimers() {
   stage.querySelectorAll<HTMLElement>("[data-ends]").forEach((el) => (el.textContent = mmss(Number(el.dataset.ends) - t)));
   if (S?.phase === "day") {
     const clock = officeClock(t, S.dayEndsAt, S.daySeconds);
+    // New Year's Eve: the last ten seconds of the shift
+    const left = Math.ceil((S.dayEndsAt - t) / 1000);
+    const count = S.season === "newyear" && !S.finale && left > 0 && left <= 10 ? String(left) : "";
+    const box = $("#countdown");
+    if (box && box.textContent !== count) {
+      box.textContent = count;
+      box.classList.remove("tick");
+      void box.offsetWidth;
+      box.classList.toggle("tick", !!count);
+      if (count) sfx.tap();
+    }
     stage.querySelectorAll<HTMLElement>("[data-clock]").forEach((el) => {
       el.textContent = clock;
       el.title = L(`noch ${mmss(S!.dayEndsAt - t)}`, `${mmss(S!.dayEndsAt - t)} left`);
@@ -1731,17 +1864,17 @@ setInterval(tickTimers, 250);
 
 render();
 wakeServer();
-/** Notices outside the stage: a lost connection, and phones held upright. */
+/** The notice outside the stage: a lost connection. */
 function frame() {
   document.getElementById("frame")?.remove();
   document.body.insertAdjacentHTML(
     "beforeend",
-    `<div id="frame"><div class="reconnect" id="reconnect" role="status">📡 ${L("Verbindung unterbrochen. Ich verbinde dich neu…", "Connection lost. Reconnecting you…")}</div>
-    <div class="rotate" id="rotate"><div><span class="ph">📱</span><b>${L("Bitte dreh dein Handy quer", "Please turn your phone sideways")}</b>${L("Das Callcenter braucht Platz für Anrufer, Chat und Team.", "The call center needs room for callers, chat and team.")}<br><button type="button" id="rotate-skip">${L("Trotzdem so spielen", "Play like this anyway")}</button></div></div></div>`,
+    `<div id="frame"><div class="reconnect" id="reconnect" role="status">📡 ${L("Verbindung unterbrochen. Ich verbinde dich neu…", "Connection lost. Reconnecting you…")}</div></div>`,
   );
-  document.getElementById("rotate-skip")?.addEventListener("click", () => document.getElementById("rotate")?.classList.add("dismissed"));
 }
 frame();
+// a phone held sideways only gets the scaled stage: a hint, once
+if (!phone && window.innerHeight < 480 && matchMedia("(pointer: coarse)").matches && !hinted("upright")) setTimeout(() => toast(L("📱 Tipp: Halte das Handy hochkant, dann sind die Knöpfe grösser.", "📱 Tip: hold your phone upright for bigger buttons.")), 800);
 // reloaded in the middle of a game: straight back to the same seat
 const before = lastRoom();
 if (before && (!linkCode() || linkCode() === before)) join(before);

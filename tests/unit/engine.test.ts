@@ -805,7 +805,8 @@ describe("GameEngine", () => {
 
     it("lasts from December to the first week of January", () => {
       const on = (y: number, m: number, d: number) => seasonOf(new Date(y, m - 1, d));
-      expect([on(2026, 11, 30), on(2026, 12, 1), on(2026, 12, 31), on(2027, 1, 6), on(2027, 1, 7)]).toEqual([null, "xmas", "xmas", "xmas", null]);
+      expect([on(2026, 11, 30), on(2026, 12, 1), on(2026, 12, 29), on(2027, 1, 2), on(2027, 1, 6), on(2027, 1, 7)]).toEqual([null, "xmas", "xmas", "xmas", "xmas", null]);
+      expect([on(2026, 12, 30), on(2026, 12, 31), on(2027, 1, 1)]).toEqual(["newyear", "newyear", "newyear"]);
     });
   });
 
@@ -881,5 +882,19 @@ describe("GameEngine", () => {
       await h.eng.handle(ids[0], { t: "start" });
       expect(h.state()).toMatchObject({ phase: "day", day: 1, game: 2 });
     });
+  });
+
+  it("leaving and coming back under the same name gives you your seat; a lost line keeps it for you alone", async () => {
+    const h = setup(300);
+    const join = (name: string) => h.eng.join({ name, color: "#ffc63b", hair: "cap" })!;
+    const leon = join("Leon");
+    const mia = join("Mia");
+    await h.eng.handle(leon.id, { t: "start" });
+    h.eng.disconnect(mia.id, true);
+    expect(join("mia").id).toBe(mia.id);
+    expect(h.state().players).toHaveLength(2);
+    h.eng.disconnect(mia.id); // only the line dropped: another Mia is another player
+    expect(join("Mia").id).not.toBe(mia.id);
+    expect(h.state().players.map((p) => p.name)).toEqual(["Leon", "Mia", "Mia 2"]);
   });
 });

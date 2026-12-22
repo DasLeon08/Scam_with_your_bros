@@ -14,9 +14,11 @@ import {
   SWAP,
   UPGRADES,
   affinity,
+  cleanSave,
   endingOf,
   isCustom,
   isLang,
+  newsText,
   officeClock,
   pack,
   priceFor,
@@ -46,6 +48,7 @@ import {
   type Lang,
   type MissionDef,
   type Mode,
+  type NewsRef,
   type MoleResult,
   type Persona,
   type Phase,
@@ -57,6 +60,7 @@ import {
   type Role,
   type RoomState,
   type SabotageId,
+  type SaveGame,
   type Season,
   type ServerMsg,
   type Story,
@@ -93,6 +97,8 @@ interface Player {
   joinedAt: number;
   lastSay: number;
   lastWhisper: number;
+  /** Left on purpose: whoever comes back with this name gets the seat again. */
+  left: boolean;
   /** When the connection was lost (only means something while not connected). */
   goneAt: number;
   callId: string | null;
@@ -244,8 +250,11 @@ export class GameEngine {
   /** How far the callers' stories are: next step, points, and the last day something happened. */
   private stories = new Map<string, { step: number; points: number; day: number }>();
   /** Today's news, and what is in the paper (yesterday's). */
-  private news: string[] = [];
-  private paper: string[] = [];
+  private news: NewsRef[] = [];
+  private paper: NewsRef[] = [];
+  /** A saved game is waiting in the lobby; the totals wait for their players. */
+  private resumed = false;
+  private oldTotals = new Map<string, PlayerStats>();
 
   constructor(code: string, io: EngineIO) {
     this.code = code;
@@ -282,9 +291,13 @@ export class GameEngine {
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
   join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; lang?: unknown; token?: unknown }): { id: string; token: string } | null {
-    const back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
+    let back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
+    // someone who left (not just lost the line) and comes back under the same name
+    const name = sanitizeName(hello.name).toLowerCase();
+    back ??= [...this.players.values()].find((p) => !p.connected && p.left && p.name.toLowerCase() === name);
     if (back) {
       back.connected = true;
+      back.left = false;
       this.ensureHost();
       this.touch();
       this.flush();
@@ -313,11 +326,13 @@ export class GameEngine {
       joinedAt: this.io.now(),
       lastSay: 0,
       lastWhisper: 0,
+      left: false,
       goneAt: 0,
       callId: null,
       stats: emptyStats(),
       total: emptyStats(),
     });
+    this.welcomeBack(this.players.get(id)!);
     this.order.push(id);
     this.ensureHost();
     this.systemChat(`${this.players.get(id)!.name} ${this.L("ist der Schicht beigetreten.", "joined the shift.")}`);
@@ -326,10 +341,11 @@ export class GameEngine {
     return { id, token };
   }
 
-  disconnect(id: string) {
+  disconnect(id: string, left = false) {
     const p = this.players.get(id);
     if (!p) return;
     p.connected = false;
+    p.left = left;
     p.goneAt = this.io.now(); // the call waits a moment: a reload shouldn't cost it
     if (this.phase === "lobby") this.removePlayer(id);
     this.ensureHost();
@@ -385,9 +401,20 @@ export class GameEngine {
           if (this.connectedCount >= SWAP.minPlayers) this.startSwap();
           break;
         }
+        if (this.resumed) {
+          // first the shop, then the next day (or the finale)
+          this.resumed = false;
+          this.priceFactor = teamFactor(this.connectedCount);
+          this.phase = "shop";
+          this.touch();
+          break;
+        }
         this.day = 1;
         this.game++;
         this.startDay();
+        break;
+      case "restore":
+        if (host && this.phase === "lobby") this.restore(msg.save);
         break;
       case "endDay":
         if (host && this.phase === "day" && !this.finale) this.endDay();
@@ -463,7 +490,7 @@ export class GameEngine {
         if (host) this.onBuy(msg.itemId);
         break;
       case "nextDay":
-        if (host && (this.phase === "review" || this.phase === "shop") && this.review) {
+        if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0) {
           if (this.finaleNext) this.startFinale();
           else {
             this.day++;
@@ -616,6 +643,7 @@ export class GameEngine {
     };
     this.wallet += this.bucks;
     this.phase = "review";
+    this.handOutSave();
     this.setBoss(line);
     this.systemChat(`🔔 ${this.L("Feierabend!", "Closing time!")} ${this.bucks} / ${this.quota} Bro-Bucks.`);
     this.touch();
@@ -676,7 +704,7 @@ export class GameEngine {
         const next = this.plan.shift()!;
         if (this.dayEndsAt - now > 15_000) this.trigger(next.id);
       }
-      if (now - this.bossAt > 20_000) this.setBoss(this.pick(this.season === "xmas" ? [...this.world.boss.idle, ...this.world.boss.xmas] : this.world.boss.idle));
+      if (now - this.bossAt > 20_000) this.setBoss(this.pick(this.season === "xmas" ? [...this.world.boss.idle, ...this.world.boss.xmas] : this.season === "newyear" ? [...this.world.boss.idle, ...this.world.boss.newyear] : this.world.boss.idle));
     }
     this.flush();
   }
@@ -1095,7 +1123,7 @@ export class GameEngine {
     call.messages.push({ from: "caller", text: picked.say[this.lang], story: true, at: now });
     call.trust = clamp(call.trust + 4, 0, 100);
     this.stories.set(story.id, { step: at.step + 1, points: at.points + picked.points, day: this.day });
-    if (picked.news) this.news.push(`${story.emoji} ${picked.news[this.lang]}`);
+    if (picked.news) this.news.push([story.id, at.step, choice]);
     call.story = null;
     this.touch();
   }
@@ -1109,6 +1137,99 @@ export class GameEngine {
       const level = Math.min(endingOf(at.points), at.step >= s.steps.length ? 2 : 1);
       return [{ id: s.id, emoji: s.emoji, title: s.title[this.lang], text: s.endings[level][this.lang], level }];
     });
+  }
+
+  /* ---------------- saved games ---------------- */
+
+  private saveGame(): SaveGame {
+    const crew = this.order.map((id) => this.players.get(id)!).filter(Boolean);
+    return {
+      v: 1,
+      code: this.code,
+      at: this.io.now(),
+      lang: this.lang,
+      daySeconds: this.daySeconds,
+      mole: this.moleMode,
+      game: this.game,
+      day: this.day,
+      wallet: this.wallet,
+      owned: this.owned,
+      history: this.history.slice(-30),
+      known: Object.fromEntries([...this.known].map(([id, k]) => [id, { mood: k.mood, sold: k.sold.slice(-12) }])),
+      stories: Object.fromEntries(this.stories),
+      news: this.news,
+      // a lost finale can be tried again
+      finaleDone: this.ending ? this.ending.won : this.finaleDone,
+      best: this.best,
+      totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
+    };
+  }
+
+  /** Everybody keeps the game in the browser, so anyone can go on with it. */
+  private handOutSave(over = false) {
+    const save = over ? null : this.saveGame();
+    for (const p of this.players.values()) if (p.connected) this.io.send(p.id, { t: "save", save });
+  }
+
+  private restore(raw: unknown) {
+    if (raw === null) {
+      if (this.resumed) this.fresh();
+      return;
+    }
+    const s = cleanSave(raw);
+    if (!s) return;
+    this.setLang(s.lang);
+    this.daySeconds = s.daySeconds;
+    this.moleMode = s.mole;
+    this.game = Math.max(this.game, s.game);
+    this.day = s.day;
+    this.wallet = s.wallet;
+    this.owned = s.owned;
+    this.schemes = [...SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id), ...this.owned.flatMap((id) => this.world.item(id)?.scheme ?? [])];
+    this.history = s.history;
+    this.known = new Map(Object.entries(s.known));
+    this.stories = new Map(Object.entries(s.stories));
+    this.news = s.news;
+    this.finaleDone = s.finaleDone;
+    this.best = s.best;
+    this.votes = {};
+    this.oldTotals = new Map(s.totals.map((x) => [x.name, x.stats]));
+    this.resumed = true;
+    this.mode = "shift";
+    for (const p of this.players.values()) this.welcomeBack(p);
+    this.touch();
+  }
+
+  /** A player from the saved game is here again: their numbers count on. */
+  private welcomeBack(p: Player) {
+    const name = [...this.oldTotals.keys()].find((x) => x.toLowerCase() === p.name.toLowerCase());
+    if (name === undefined) return;
+    p.total = { ...this.oldTotals.get(name)! };
+    this.oldTotals.delete(name);
+  }
+
+  /** Everything back to the first day. */
+  private fresh() {
+    for (const p of this.players.values()) {
+      p.stats = emptyStats();
+      p.total = emptyStats();
+    }
+    this.day = this.bucks = this.wallet = 0;
+    this.priceFactor = 1;
+    this.review = this.ending = this.mission = this.best = null;
+    this.history = [];
+    this.owned = [];
+    this.votes = {};
+    this.schemes = SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id);
+    this.known.clear();
+    this.stories.clear();
+    this.oldTotals.clear();
+    this.news = [];
+    this.paper = [];
+    this.finaleDone = false;
+    this.resumed = false;
+    this.bossLine = this.pick(this.world.boss.lobby);
+    this.touch();
   }
 
   /* ---------------- role swap ---------------- */
@@ -1560,6 +1681,7 @@ export class GameEngine {
       stories: this.endings(),
     };
     this.phase = "ending";
+    this.handOutSave();
     this.touch();
   }
 
@@ -1571,26 +1693,10 @@ export class GameEngine {
       this.phase = "shop";
       this.touch();
     } else if (what === "new") {
-      for (const p of [...this.players.values()]) {
-        if (!p.connected) this.removePlayer(p.id);
-        p.stats = emptyStats();
-        p.total = emptyStats();
-      }
+      this.handOutSave(true);
+      for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
       this.phase = "lobby";
-      this.day = this.bucks = this.wallet = 0;
-      this.priceFactor = 1;
-      this.review = this.ending = this.mission = this.best = null;
-      this.history = [];
-      this.owned = [];
-      this.votes = {};
-      this.schemes = SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id);
-      this.known.clear();
-      this.stories.clear();
-      this.news = [];
-      this.paper = [];
-      this.finaleDone = false;
-      this.bossLine = this.pick(this.world.boss.lobby);
-      this.touch();
+      this.fresh();
     }
   }
 
@@ -1719,6 +1825,7 @@ export class GameEngine {
     delete this.votes[item.id];
     this.event({ kind: "bought", itemId: item.id });
     this.systemChat(`🛒 ${this.L("Gekauft", "Bought")}: ${item.title}`);
+    this.handOutSave();
     this.touch();
   }
 
@@ -1828,7 +1935,7 @@ export class GameEngine {
       hostId: this.hostId,
       daySeconds: this.io.daySecondsOverride ?? this.daySeconds,
       day: this.day,
-      quota: this.phase === "lobby" ? this.quotaOf(1) : this.quota,
+      quota: this.phase === "lobby" ? this.quotaOf(this.resumed ? this.day + 1 : 1) : this.quota,
       bucks: this.bucks,
       wallet: this.wallet,
       dayEndsAt: this.dayEndsAt,
@@ -1846,7 +1953,8 @@ export class GameEngine {
       season: this.season,
       mode: this.mode,
       swap: this.swap?.view() ?? null,
-      paper: this.paper,
+      paper: this.paper.map((x) => newsText(x, this.lang)),
+      resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,
       moleMode: this.moleMode,
       moleActive: !!this.mole,
       disruptions: this.disruptions,

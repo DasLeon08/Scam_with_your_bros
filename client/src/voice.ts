@@ -20,6 +20,7 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   dezibel: { pitch: 0.7, rate: 1.35 },
   teekanne: { pitch: 1.4, rate: 0.8 },
   donner: { pitch: 0.4, rate: 1.1 },
+  zisch: { pitch: 1.7, rate: 1.1 },
   rentier: { pitch: 0.75, rate: 0.85 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
 };

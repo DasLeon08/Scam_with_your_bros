@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { CLOSE, normalizeCode } from "@bros/shared";
+import { CLOSE, MAX_SAVE_BYTES, normalizeCode } from "@bros/shared";
 import { WebSocketServer, type WebSocket } from "ws";
 import { configFromEnv, originAllowed, type ServerConfig } from "./config";
 import { loadDotEnv } from "./dotenv";
@@ -51,18 +51,34 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
     if (path === "/api/health" || path === "/") return reply(res, 200, { ok: true, rooms: rooms.count }, cors);
 
     if (path === "/api/rooms" && req.method === "POST") {
-      req.resume();
-      if (!allowCreate(clientIp(req))) return reply(res, 429, { error: "rate_limited" }, cors);
-      const room = rooms.create();
-      if (!room) return reply(res, 503, { error: "busy" }, cors);
-      return reply(res, 200, { code: room.code }, cors);
+      if (!allowCreate(clientIp(req))) {
+        req.resume();
+        return reply(res, 429, { error: "rate_limited" }, cors);
+      }
+      // the body is optional: {"code": "K7QX2"} reopens a room after a restart
+      let body = "";
+      req.on("data", (d) => {
+        if (body.length < 200) body += d;
+      });
+      req.on("end", () => {
+        let wanted: unknown;
+        try {
+          wanted = JSON.parse(body.slice(0, 200)).code;
+        } catch {
+          /* no body: any code will do */
+        }
+        const room = rooms.create(wanted);
+        if (!room) return reply(res, 503, { error: "busy" }, cors);
+        reply(res, 200, { code: room.code }, cors);
+      });
+      return;
     }
     return reply(res, 404, { error: "not_found" }, cors);
   });
 
   const wss = new WebSocketServer({
     noServer: true,
-    maxPayload: 4096,
+    maxPayload: MAX_SAVE_BYTES + 1024,
     // game states are repetitive JSON: compressing them saves most of the traffic
     perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 8 },
   });
@@ -92,9 +108,9 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       ws.on("message", (data, isBinary) => {
         if (!isBinary) room.message(conn, data.toString());
       });
-      ws.on("close", () => {
+      ws.on("close", (code) => {
         clearInterval(beat);
-        room.close(conn);
+        room.close(conn, code === 1000); // 1000: left on purpose
       });
       ws.on("error", () => ws.terminate());
     });

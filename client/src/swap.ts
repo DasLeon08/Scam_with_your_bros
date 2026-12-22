@@ -211,7 +211,7 @@ export function mountSwap(d: SwapDeps) {
       midKey = key;
       $("#sw-mid")!.innerHTML = mid(v);
       $("#sw-mid")!.className = `panel sw-mid st-${v.stage}`;
-      $<HTMLInputElement>("#sw-in")?.focus();
+      if (!document.body.classList.contains("phone")) $<HTMLInputElement>("#sw-in")?.focus();
     }
     const lines = $("#sw-lines");
     if (lines) {

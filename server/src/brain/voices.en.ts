@@ -443,6 +443,42 @@ export const WORDS_EN: Record<string, Words> = {
     quirk: (reply, _msg, rnd) => (rnd() < 0.2 ? `${reply} *boom boom*` : reply),
   },
 
+  zisch: {
+    ask: {
+      who: ["Who are you? And do you have any matches on you?", "Who am I whispering with?"],
+      what: ["And what is it about? Nothing with a boom, please.", "What's going on? My fuse is twitching."],
+      proof: ["And that's really not dangerous?", "Hm. And why should I believe that? I'm highly flammable."],
+      price: ["And what does it cost? I only have glitter and Bro-Bucks.", "How much? But say it quietly!"],
+      pay: ["Okay! And how do I pay without sparks?", "Deal? Where do I… er… not land?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Luckily that doesn't sound like a lighter.", "{player}! You have a lovely soft voice."],
+      what: ["What, {echo}? And I thought I had problems!", "{Echo}? Oh no. That makes two of us on the run."],
+      proof: ["Okay, I believe you. My fuse is completely relaxed.", "Phew, that calms me down. I'm even glittering."],
+      price: ["{price} Bro-Bucks? That's less than I have sparks!", "{price}, okay. Quietly agreed."],
+    },
+    lines: {
+      like: ["{w}! Oh, that tingles in my powder!", "{w}? That's my favourite word! After “break”."],
+      dislike: ["{w}?! Don't say that! NEVER say that!", "Help, {w}! Now I need a bottle to hold on to."],
+      pressure: ["Don't rush me! I only have ONE fuse!", "Quick?! Quick is what I'm afraid of!"],
+      pressureAgain: ["Any more pressure and I'll go off in here. Seriously!"],
+      calm: ["Thanks. Nice and calm… breathe in… no sparks…", "Oh, that feels good. Like rain, but nice."],
+      empathy: ["Finally somebody without powder who gets it.", "Yes! Everyone wants to go “Ooooh!”, but nobody asks how I feel."],
+      joke: ["Heehee! Careful, I lose glitter when I laugh!", "Haha! That was… a blast. Oh. Bad word."],
+      flatter: ["Me, pretty? Heehee, I'm turning red. Well, redder.", "Thanks! I got wrapped up specially."],
+      reassure: ["Promise? With a fire blanket?", "Okay, guaranteed is good. I like guaranteed."],
+      rude: ["Hey! I'm loaded, okay?", "Mean! And so close to midnight!"],
+      data: ["My details? No! All it says on me is “keep your distance”, and that goes for this, too.", "No, I don't tell anyone things like that. Not even the bottle."],
+      tooEarly: ["Stop, the countdown isn't that far yet!", "Hey, count first, then fly!"],
+      warn: ["I can hear someone shouting “Ten!”. Keep it short, please.", "My fuse is getting nervous. Last chance."],
+      story: ["I used to be a piece of cardboard. Nice, quiet times.", "My aunt was a sparkler. She had a good life."],
+      fact: ["I'm a New Year's rocket. My best before date is… midnight.", "I've been practising “fizz” for months. I'm leaving out the “bang”.", "I live in an empty bottle. With a view of the balcony."],
+    },
+    proofTips: ["Nice and calm, it's guaranteed to be safe, I promise.", "I understand you, we'll do this quietly and take our time.", "Don't worry, afterwards you'll sparkle brighter than all the stars."],
+    sideQuestions: [q("You really don't have a lighter on you?", ["yes", "no", "reassure"], ["no", "none"]), q("Am I worth something without the bang, too?", ["yes", "flatter", "empathy"], ["sure", "of course"])],
+    quirk: (reply, _msg, rnd) => (rnd() < 0.2 ? `*fizz* ${reply}` : reply),
+  },
+
   rentier: {
     ask: {
       who: ["And who is calling me during my break?", "Who is it? Not sleigh dispatch again, I hope?"],

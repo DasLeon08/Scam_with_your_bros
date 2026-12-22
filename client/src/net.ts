@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type Secret, type ServerMsg, type SwapCard } from "@bros/shared";
+import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -17,8 +17,9 @@ export function wakeServer() {
   fetch(`${serverUrl()}/api/health`, { cache: "no-store" }).catch(() => {});
 }
 
-export async function createRoom(): Promise<string> {
-  const res = await fetch(`${serverUrl()}/api/rooms`, { method: "POST" }).catch(() => null);
+/** Opens a room; with `again` the one with this code (a friend may have been faster, then it's the same room). */
+export async function createRoom(again?: string): Promise<string> {
+  const res = await fetch(`${serverUrl()}/api/rooms`, { method: "POST", ...(again ? { body: JSON.stringify({ code: again }) } : {}) }).catch(() => null);
   if (!res) throw new Error("offline");
   if (res.status === 429) throw new Error("rate_limited");
   const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
@@ -44,6 +45,8 @@ export interface ConnHandlers {
   onSecret(secret: Secret | null): void;
   /** Role swap, only for me: the caller's card. */
   onCard(card: SwapCard | null): void;
+  /** A saved game to keep (null = the game is over). */
+  onSave(save: SaveGame | null): void;
   onClosed(reason: "not_found" | "full" | "offline" | "replaced" | "restarted"): void;
   /** The connection dropped and is being restored (true), or is back (false). */
   onReconnecting(on: boolean): void;
@@ -68,6 +71,9 @@ export class Connection {
   private closedByUs = false;
   private retries = 0;
   private welcomed = false;
+  /** We had a seat in this room: if it is gone, it may be opened again. */
+  private known = false;
+  private reopening = false;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   offset = 0;
 
@@ -90,6 +96,7 @@ export class Connection {
       try {
         token = sessionStorage.getItem(tokenKey(this.code)) ?? undefined;
       } catch {}
+      if (token) this.known = true;
       this.send({ t: "hello", ...this.profile, token });
       this.pingTimer = setInterval(() => this.send({ t: "ping", c: Date.now() }), 5000);
     };
@@ -110,6 +117,7 @@ export class Connection {
           } catch {}
           this.offset = msg.state.now - Date.now();
           this.h.onWelcome(msg.you, msg.state);
+          this.reopening = false;
           break;
         case "state":
           this.offset = msg.state.now - Date.now();
@@ -120,6 +128,9 @@ export class Connection {
           break;
         case "secret":
           this.h.onSecret(msg.secret);
+          break;
+        case "save":
+          this.h.onSave(msg.save);
           break;
         case "card":
           this.h.onCard(msg.card);
@@ -133,6 +144,17 @@ export class Connection {
       if (this.pingTimer) clearInterval(this.pingTimer);
       this.pingTimer = null;
       if (this.closedByUs) return;
+      if (e.code === CLOSE.notFound && (this.welcomed || this.known) && !this.reopening) {
+        // the server was restarted: open the same room again, everybody finds it with the old code
+        this.h.onReconnecting(true);
+        this.forgetSeat();
+        this.known = false;
+        this.reopening = true;
+        createRoom(this.code)
+          .then(() => !this.closedByUs && this.open())
+          .catch(() => this.h.onClosed("restarted"));
+        return;
+      }
       if (e.code === CLOSE.notFound) {
         this.forgetSeat();
         return this.h.onClosed(this.welcomed ? "restarted" : "not_found");
@@ -140,10 +162,11 @@ export class Connection {
       if (e.code === CLOSE.full) return this.h.onClosed("full");
       if (e.reason === "replaced") return this.h.onClosed("replaced");
       // keep the seat: try again a few times
-      if (this.welcomed && this.retries < 8) {
+      // (a server that is just waking up can take a minute)
+      if ((this.welcomed || this.known) && this.retries < 20) {
         this.retries++;
         this.h.onReconnecting(true);
-        setTimeout(() => !this.closedByUs && this.open(), 600 * this.retries);
+        setTimeout(() => !this.closedByUs && this.open(), Math.min(5000, 600 * this.retries));
         return;
       }
       this.h.onClosed("offline");

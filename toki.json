@@ -1,18 +1,18 @@
 {
   "title": "Scam with your Bros",
   "slug": "scam-with-your-bros",
-  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller, and the others have to win them over. Earn experience, climb the career ladder and unlock hats. In English and German. Rooms are private: create one and share the 5-character code.",
-  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer, die anderen müssen ihn überzeugen. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
+  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller, and the others have to win them over. Earn experience, climb the career ladder and unlock hats. In English and German. Plays on computers and phones. Rooms are private: create one and share the 5-character code.",
+  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer, die anderen müssen ihn überzeugen. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Läuft am Computer und am Handy. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.7",
-  "update_title": "Rollentausch, Werkstatt und Geschichten",
+  "version": "1.8",
+  "update_title": "Handy-Ansicht, Weiterspielen und Silvester",
   "notes": [
-    "Neuer Modus: Rollentausch! Ab 3 Spielern ist einer von euch der Anrufer, mit einer geheimen Macke. Alle anderen schreiben ihren besten Satz, und er wählt den Sieger, ohne die Namen zu sehen",
-    "Neu: Die Werkstatt. Bastelt eigene Maschen aus Gegenstand, Problem und Lösung, 640 Kombinationen",
-    "Neu: Anrufer mit Geschichten. Sie fragen euch um Rat, am nächsten Tag steht es in der Zeitung, und im Abspann seht ihr, was aus ihnen wurde",
-    "Karriere mit neuen Reitern für Geschichten und Erfindungen, dazu drei neue Hüte"
+    "Neu: Richtige Handy-Ansicht! Halte das Handy hochkant, mit grossen Knöpfen und Reitern unten",
+    "Neu: Weiterspielen! Nach jedem Tag wird gespeichert, und auf dem Titelbild geht es später genau dort weiter",
+    "Startet der Server neu, kommt euer Raum von selbst zurück, mit demselben Code und eurem Geld",
+    "Silvester (30.12. bis 1.1.): Zita Zisch ruft an, eine Rakete mit Angst vor dem Knall. Dazu Countdown und Feuerwerk zum Feierabend"
   ],
   "cover_image": "cover.png",
   "screenshots": [

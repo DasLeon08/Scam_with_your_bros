@@ -1,0 +1,93 @@
+/**
+ * A game to go on with later. The server hands it to every player at the end of a day, the browser keeps it,
+ * and the host brings it back. It comes from outside, so nothing in it is believed without a look.
+ */
+import { normalizeCode } from "./codes";
+import { PERSONAS, SCHEMES, SHOP } from "./content";
+import { isLang, type Lang } from "./lang";
+import type { PlayerStats } from "./protocol";
+import { RULES } from "./rules";
+import { sanitizeName, sanitizeText } from "./safety";
+import { STORIES } from "./stories";
+import { isCustom } from "./workshop";
+
+/** A piece of news: which story, which step, which answer. */
+export type NewsRef = [story: string, step: number, choice: number];
+
+export interface SaveGame {
+  v: 1;
+  code: string;
+  at: number;
+  lang: Lang;
+  daySeconds: number;
+  mole: boolean;
+  game: number;
+  /** The last finished day. */
+  day: number;
+  wallet: number;
+  owned: string[];
+  history: { day: number; stars: number; bucks: number; quota: number }[];
+  known: Record<string, { mood: "happy" | "angry"; sold: string[] }>;
+  stories: Record<string, { step: number; points: number; day: number }>;
+  news: NewsRef[];
+  finaleDone: boolean;
+  best: { name: string; caller: string; text: string; delta: number } | null;
+  /** Everybody's numbers so far, by name. */
+  totals: { name: string; stats: PlayerStats }[];
+}
+
+export const MAX_SAVE_BYTES = 16_000;
+
+const int = (x: unknown, lo: number, hi: number, or = lo) => (typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.floor(x))) : or);
+const list = (x: unknown, max: number): unknown[] => (Array.isArray(x) ? x.slice(0, max) : []);
+const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+const STATS: (keyof PlayerStats)[] = ["calls", "wins", "bucks", "hacks", "hangups", "baited", "tips", "handovers"];
+
+/** Takes over what makes sense; null if it is no save at all. */
+export function cleanSave(raw: unknown): SaveGame | null {
+  const s = obj(raw);
+  const code = normalizeCode(s.code);
+  const day = int(s.day, 0, 9999);
+  if (s.v !== 1 || !code || day < 1) return null;
+  const isScheme = (id: unknown): id is string => typeof id === "string" && (SCHEMES.some((x) => x.id === id) || isCustom(id));
+  const best = obj(s.best);
+  const lang = isLang(s.lang) ? s.lang : "de";
+  return {
+    v: 1,
+    code,
+    at: int(s.at, 0, 9e15),
+    lang,
+    daySeconds: (RULES.dayOptions as readonly number[]).includes(s.daySeconds as number) ? (s.daySeconds as number) : RULES.defaultDaySeconds,
+    mole: s.mole === true,
+    game: int(s.game, 1, 9999),
+    day,
+    wallet: int(s.wallet, 0, 9_999_999),
+    owned: [...new Set(list(s.owned, 50).filter((id): id is string => SHOP.some((x) => x.id === id)))],
+    history: list(s.history, 30).map((x) => ({ day: int(obj(x).day, 1, 9999), stars: int(obj(x).stars, 1, 5), bucks: int(obj(x).bucks, 0, 9_999_999), quota: int(obj(x).quota, 1, 9_999_999) })),
+    known: Object.fromEntries(
+      PERSONAS.flatMap((p) => {
+        const k = obj(obj(s.known)[p.id]);
+        return k.mood === "happy" || k.mood === "angry" ? [[p.id, { mood: k.mood, sold: list(k.sold, 12).filter(isScheme) }]] : [];
+      }),
+    ),
+    stories: Object.fromEntries(
+      STORIES.flatMap((x) => {
+        const k = obj(s.stories)[x.id];
+        if (!k) return [];
+        const step = int(obj(k).step, 0, x.steps.length);
+        return [[x.id, { step, points: int(obj(k).points, 0, step), day: int(obj(k).day, 0, day) }]];
+      }),
+    ),
+    news: list(s.news, 8).filter((x): x is NewsRef => Array.isArray(x) && x.length === 3 && !!newsText(x as NewsRef, "de")),
+    finaleDone: s.finaleDone === true,
+    best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99) } : null,
+    totals: list(s.totals, 16).map((x) => ({ name: sanitizeName(obj(x).name), stats: Object.fromEntries(STATS.map((k) => [k, int(obj(obj(x).stats)[k], k === "bucks" ? -99_999 : 0, 9_999_999, 0)])) as unknown as PlayerStats })),
+  };
+}
+
+/** The line in the office paper. */
+export function newsText([id, step, choice]: NewsRef, lang: Lang): string {
+  const story = STORIES.find((x) => x.id === id);
+  const news = story?.steps[step]?.choices[choice]?.news;
+  return story && news ? `${story.emoji} ${news[lang]}` : "";
+}

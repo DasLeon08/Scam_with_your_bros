@@ -73,6 +73,13 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** Whistles and pops at different heights. */
+  fireworks() {
+    [0, 0.5, 0.9, 1.5, 2.1, 2.5, 3.2].forEach((at, i) => {
+      tone(500 + i * 60, at, 0.32, "sine", 0.035, 1500 + i * 80);
+      tone(160 - i * 8, at + 0.34, 0.22, "sawtooth", 0.05, 50);
+    });
+  },
   intel() {
     [523, 659, 784].forEach((f, i) => tone(f, i * 0.06, 0.1, "triangle", 0.05));
   },

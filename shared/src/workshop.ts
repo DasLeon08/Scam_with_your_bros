@@ -28,13 +28,13 @@ export interface Cure extends Part {
 }
 
 export const THINGS: Thing[] = [
-  { id: "kettle", emoji: "🫖", fans: ["lotte", "teekanne"], foes: ["dezibel"], de: { name: "Wasserkocher", your: "Ihr", my: "mein", many: "Wasserkocher", words: ["wasserkocher", "kocher"] }, en: { name: "kettle", many: "kettles", words: ["kettle", "kettles"] } },
+  { id: "kettle", emoji: "🫖", fans: ["lotte", "teekanne"], foes: ["dezibel", "zisch"], de: { name: "Wasserkocher", your: "Ihr", my: "mein", many: "Wasserkocher", words: ["wasserkocher", "kocher"] }, en: { name: "kettle", many: "kettles", words: ["kettle", "kettles"] } },
   { id: "tub", emoji: "🛁", fans: ["zwirbel", "rentier"], foes: ["paragraf"], de: { name: "Badewanne", your: "Ihre", my: "meine", many: "Badewannen", words: ["badewanne", "wanne"] }, en: { name: "bathtub", many: "bathtubs", words: ["bathtub", "bathtubs"] } },
   { id: "umbrella", emoji: "☂️", fans: ["gustav", "paragraf"], foes: ["kiki"], de: { name: "Regenschirm", your: "Ihr", my: "mein", many: "Regenschirme", words: ["regenschirm", "schirm"] }, en: { name: "umbrella", many: "umbrellas", words: ["umbrella", "umbrellas"] } },
   { id: "sofa", emoji: "🛋️", fans: ["lotte", "rentier"], foes: ["ronny"], de: { name: "Sofa", your: "Ihr", my: "mein", many: "Sofas", words: ["sofa", "couch"] }, en: { name: "sofa", many: "sofas", words: ["sofa", "couch"] } },
   { id: "duck", emoji: "🦆", fans: ["wilma", "dezibel", "gustav"], foes: ["balduin"], de: { name: "Gummiente", your: "Ihre", my: "meine", many: "Gummienten", words: ["gummiente", "ente"] }, en: { name: "rubber duck", many: "rubber ducks", words: ["rubber duck", "duck", "ducks"] } },
   { id: "remote", emoji: "📺", fans: ["kiki", "ronny"], foes: ["lotte"], de: { name: "Fernbedienung", your: "Ihre", my: "meine", many: "Fernbedienungen", words: ["fernbedienung", "fernseher"] }, en: { name: "remote control", many: "remote controls", words: ["remote control", "remote"] } },
-  { id: "lamp", emoji: "💡", fans: ["dezibel", "kiki"], foes: ["gustav"], de: { name: "Stehlampe", your: "Ihre", my: "meine", many: "Stehlampen", words: ["stehlampe", "lampe"] }, en: { name: "floor lamp", many: "floor lamps", words: ["floor lamp", "lamp", "lamps"] } },
+  { id: "lamp", emoji: "💡", fans: ["dezibel", "kiki", "zisch"], foes: ["gustav"], de: { name: "Stehlampe", your: "Ihre", my: "meine", many: "Stehlampen", words: ["stehlampe", "lampe"] }, en: { name: "floor lamp", many: "floor lamps", words: ["floor lamp", "lamp", "lamps"] } },
   { id: "mailbox", emoji: "📬", fans: ["paragraf", "balduin"], foes: ["wilma"], de: { name: "Briefkasten", your: "Ihr", my: "mein", many: "Briefkästen", words: ["briefkasten", "briefkästen"] }, en: { name: "mailbox", many: "mailboxes", words: ["mailbox", "mailboxes"] } },
   { id: "washer", emoji: "🧺", fans: ["ronny", "wilma"], foes: ["zwirbel"], de: { name: "Waschmaschine", your: "Ihre", my: "meine", many: "Waschmaschinen", words: ["waschmaschine", "schleudergang"] }, en: { name: "washing machine", many: "washing machines", words: ["washing machine", "spin cycle"] } },
   { id: "palm", emoji: "🪴", fans: ["balduin", "zwirbel", "bluemchen"], foes: ["rentier"], de: { name: "Zimmerpalme", your: "Ihre", my: "meine", many: "Zimmerpalmen", words: ["zimmerpalme", "palme"] }, en: { name: "potted palm", many: "potted palms", words: ["potted palm", "palm", "palms"] } },
@@ -47,7 +47,7 @@ export const TROUBLES: Trouble[] = [
     en: { is: "is offended", words: ["offended", "sulking", "silent"], pitch: ["Your {thing} is offended and has been sulking in the corner since Tuesday.", "Can you hear that? Nothing? Exactly: your {thing} is silent. Clearly offended."] },
   },
   {
-    id: "stage", emoji: "😰", cure: "coaching", fans: ["dezibel", "lotte"], foes: ["ronny"],
+    id: "stage", emoji: "😰", cure: "coaching", fans: ["dezibel", "lotte", "zisch"], foes: ["ronny"],
     de: { is: "hat Lampenfieber", words: ["lampenfieber", "zittert", "auftritt"], pitch: ["{Ihr} {thing} hat Lampenfieber und zittert, sobald jemand hinschaut.", "Vor jedem Auftritt wird {Ihr} {thing} ganz blass. Das ist Lampenfieber."] },
     en: { is: "has stage fright", words: ["stage fright", "trembling", "trembles", "performance"], pitch: ["Your {thing} has stage fright and trembles as soon as someone looks.", "Before every performance your {thing} turns pale. That's stage fright."] },
   },
@@ -62,7 +62,7 @@ export const TROUBLES: Trouble[] = [
     en: { is: "is lovesick", words: ["lovesick", "in love", "sighing", "sighs"], pitch: ["Your {thing} is lovesick and sighs all day long.", "Your {thing} was in love, and now it's over. It is lovesick."] },
   },
   {
-    id: "haunted", emoji: "👻", cure: "ghosts", fans: ["zwirbel", "gustav", "kiki"], foes: ["balduin"],
+    id: "haunted", emoji: "👻", cure: "ghosts", fans: ["zwirbel", "gustav", "kiki"], foes: ["balduin", "zisch"],
     de: { is: "wird von einem Geist bewohnt", words: ["geist", "geister", "spukt", "gespenst"], pitch: ["In {Ihr} {thing} wohnt ein Geist, und er zahlt keine Miete!", "Um Mitternacht spukt es: {Ihr} {thing} wird von einem Geist bewohnt."] },
     en: { is: "is haunted", words: ["haunted", "ghost", "ghosts", "spooky"], pitch: ["There's a ghost living in your {thing}, and it doesn't pay rent!", "At midnight it gets spooky: your {thing} is haunted."] },
   },
@@ -85,10 +85,10 @@ export const TROUBLES: Trouble[] = [
 
 export const CURES: Cure[] = [
   { id: "apology", emoji: "💐", fans: ["gustav", "lotte"], foes: ["ronny"], de: { name: "Entschuldigungs-Schulung", dept: "Streitschlichtung", words: ["schulung", "versöhnung"] }, en: { name: "Apology Course", dept: "Peace Talks", words: ["apology course", "course"] } },
-  { id: "coaching", emoji: "🎤", fans: ["ronny", "kiki"], foes: ["gustav"], de: { name: "Auftritts-Beratung", dept: "Bühnenreife", words: ["beratung", "auftritts"] }, en: { name: "Stage Coaching", dept: "Showtime", words: ["stage coaching", "coaching"] } },
+  { id: "coaching", emoji: "🎤", fans: ["ronny", "kiki", "zisch"], foes: ["gustav"], de: { name: "Auftritts-Beratung", dept: "Bühnenreife", words: ["beratung", "auftritts"] }, en: { name: "Stage Coaching", dept: "Showtime", words: ["stage coaching", "coaching"] } },
   { id: "lullaby", emoji: "🌙", fans: ["lotte", "rentier"], foes: ["dezibel"], de: { name: "Gutenacht-Flatrate", dept: "Traumdienst", words: ["gutenacht", "flatrate", "schlaflied"] }, en: { name: "Lullaby Subscription", dept: "Dream Service", words: ["lullaby", "subscription"] } },
   { id: "cuddle", emoji: "🧸", fans: ["rentier", "wilma"], foes: ["paragraf", "balduin"], de: { name: "Kuschel-Therapie", dept: "Herzensangelegenheiten", words: ["kuschel", "therapie"] }, en: { name: "Cuddle Therapy", dept: "Matters of the Heart", words: ["cuddle", "therapy"] } },
-  { id: "ghosts", emoji: "🚚", fans: ["zwirbel"], foes: ["rentier"], de: { name: "Geister-Umsiedlung", dept: "Spuk und Poltern", words: ["umsiedlung", "umzug"] }, en: { name: "Ghost Relocation", dept: "Bumps in the Night", words: ["relocation"] } },
+  { id: "ghosts", emoji: "🚚", fans: ["zwirbel"], foes: ["rentier", "zisch"], de: { name: "Geister-Umsiedlung", dept: "Spuk und Poltern", words: ["umsiedlung", "umzug"] }, en: { name: "Ghost Relocation", dept: "Bumps in the Night", words: ["relocation"] } },
   { id: "holiday", emoji: "🏝️", fans: ["kiki", "dezibel"], foes: ["paragraf"], de: { name: "Abenteuer-Reise", dept: "Freizeit für Geräte", words: ["reise", "abenteuer", "urlaub"] }, en: { name: "Adventure Holiday", dept: "Appliance Leisure", words: ["adventure", "holiday"] } },
   { id: "tickle", emoji: "📋", fans: ["paragraf", "balduin"], foes: ["kiki"], de: { name: "Kitzel-Police", dept: "Kicher-Schäden", words: ["police", "kitzel"] }, en: { name: "Tickle Policy", dept: "Giggle Damages", words: ["policy"] } },
   { id: "autograph", emoji: "✍️", fans: ["kiki", "zwirbel"], foes: ["rentier"], de: { name: "Autogramm-Stunde", dept: "Promi-Betreuung", words: ["autogramm", "autogramme"] }, en: { name: "Autograph Session", dept: "Celebrity Care", words: ["autograph", "autographs"] } },

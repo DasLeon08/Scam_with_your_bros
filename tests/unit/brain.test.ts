@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { PERSONAS, SCHEMES, type Persona, type Scheme } from "../../shared/src";
+import { PERSONAS, SCHEMES, THINGS, TROUBLES, customId, pack, type Persona, type Scheme } from "../../shared/src";
 import {
   SmartBrain,
   VOICES,
   createMind,
   currentStage,
+  duify,
   findHits,
   findNumber,
   findWords,
@@ -68,6 +69,23 @@ describe("understanding the player", () => {
     for (const t of ["Der Karton kommt morgen.", "Schauen Sie auf die Landkarte.", "Danke für die Weihnachtskarte!"]) expect(intents(t).has("data"), t).toBe(false);
     for (const t of ["Das ist gelogen.", "Das ist doch eine Falle!", "Ehrlich gesagt ist das Betrug."]) expect(intents(t).has("doubt"), t).toBe(true);
     for (const t of ["Wie lautet Ihre Kreditkarte?", "Geben Sie mir Ihre Kartennummer."]) expect(intents(t).has("data"), t).toBe(true);
+  });
+
+  it("suggestions for callers who say du are proper German", () => {
+    const w = pack("de");
+    const schemes = [...w.schemes, ...TROUBLES.map((t, i) => w.scheme(customId(THINGS[i].id, t.id, t.cure))!)];
+    const seen = new Set<string>();
+    for (const p of w.personas.filter((x) => voiceOf(x.id).du))
+      for (const sc of schemes)
+        for (let k = 0; k < 20; k++) {
+          const mind = createMind(k / 20);
+          for (const step of ["", "who", "what", "proof", "price"] as const) {
+            if (step) mind.done[step] = true;
+            for (const x of viewOf(mind, p, sc, "Leon").suggest) seen.add(x);
+          }
+        }
+    expect([...seen].filter((x) => /\b\p{L}+(en|ern) du\b|\bSie (haben|müssen|sind)\b|\bIhnen\b|du sich\b/iu.test(x))).toEqual([]);
+    expect(duify("Haben Sie das gehört? Sie müssen etwas tun, erinnern Sie sich?")).toBe("Hast du das gehört? Du musst etwas tun, erinnerst du dich?");
   });
 
   it("reads numbers, also as words", () => {

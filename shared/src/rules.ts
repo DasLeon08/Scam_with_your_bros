@@ -161,6 +161,12 @@ export const BOSS = {
     "Frohes Telefonieren! Und jetzt ran an die Hörer, das Christkind zahlt eure Quote nicht!",
     "Es schneit. IM BÜRO. Wer hat das Fenster offen gelassen?!",
   ],
+  newyear: [
+    "Mein Vorsatz fürs neue Jahr: weniger brüllen. AB MORGEN!",
+    "Wer hat Konfetti in die Kaffeemaschine getan?! … Schmeckt gar nicht schlecht.",
+    "Noch wenige Stunden! Ich will dieses Jahr mit einer QUOTE beenden!",
+    "Raketen gehören in den Himmel, nicht ans Telefon! Obwohl… wenn sie bezahlt?",
+  ],
   paid: ["Sehr gut! So mag ich das!", "Ka-tsching! Weiter so!", "Na also, geht doch!"],
   lost: ["Aufgelegt?! Schon wieder?!", "Das war nix. Nächster!", "Ich hab das gehört. ALLE haben das gehört."],
   missed: ["Ein Anrufer ist eingeschlafen! Nehmt gefälligst ab!", "Klingeln lassen ist hier verboten!"],

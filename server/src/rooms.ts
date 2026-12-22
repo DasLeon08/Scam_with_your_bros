@@ -1,4 +1,4 @@
-import { CLOSE, randomCode, seasonOf, type ClientMsg, type ServerMsg } from "@bros/shared";
+import { CLOSE, MAX_SAVE_BYTES, normalizeCode, randomCode, seasonOf, type ClientMsg, type ServerMsg } from "@bros/shared";
 import { SmartBrain } from "./brain";
 import type { ServerConfig } from "./config";
 import { GameEngine } from "./engine";
@@ -58,7 +58,8 @@ export class Room {
   }
 
   message(conn: Conn, data: string) {
-    if (data.length > MAX_MSG_BYTES) return;
+    // only a saved game may be longer
+    if (data.length > (data.startsWith('{"t":"restore"') ? MAX_SAVE_BYTES : MAX_MSG_BYTES)) return;
     // simple flood guard: 20 messages, refilling 10 per second
     const now = Date.now();
     conn.budget = Math.min(20, conn.budget + ((now - conn.last) / 1000) * 10);
@@ -105,9 +106,9 @@ export class Room {
     this.engine.handle(conn.playerId, msg).catch((e) => console.error(`[${this.code}] handle failed`, e));
   }
 
-  close(conn: Conn) {
+  close(conn: Conn, left = false) {
     if (!this.conns.delete(conn)) return;
-    if (conn.playerId) this.engine.disconnect(conn.playerId);
+    if (conn.playerId) this.engine.disconnect(conn.playerId, left);
     if (this.conns.size === 0) this.expireIn(EMPTY_TTL);
   }
 
@@ -153,16 +154,23 @@ export class RoomRegistry {
   private rooms = new Map<string, Room>();
   constructor(private cfg: ServerConfig, private maxRooms = 2000) {}
 
-  create(): Room | null {
+  /** A new room; `wanted` reopens a code after a restart (or finds the room if a friend was faster). */
+  create(wanted?: unknown): Room | null {
+    const again = wanted === undefined ? null : normalizeCode(wanted);
+    if (again && this.rooms.has(again)) return this.rooms.get(again)!;
     if (this.rooms.size >= this.maxRooms) return null;
+    if (again) return this.open(again);
     for (let i = 0; i < 20; i++) {
       const code = randomCode();
-      if (this.rooms.has(code)) continue;
-      const room = new Room(code, this.cfg, (c) => this.rooms.delete(c));
-      this.rooms.set(code, room);
-      return room;
+      if (!this.rooms.has(code)) return this.open(code);
     }
     return null;
+  }
+
+  private open(code: string): Room {
+    const room = new Room(code, this.cfg, (c) => this.rooms.delete(c));
+    this.rooms.set(code, room);
+    return room;
   }
 
   get(code: string) {

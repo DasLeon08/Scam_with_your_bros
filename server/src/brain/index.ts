@@ -150,6 +150,9 @@ const CONCERN: Record<Lang, Record<Stage, string>> = {
 export function duify(s: string): string {
   return s
     .replace(/Hören Sie/g, "hörst du")
+    .replace(/\bHaben Sie\b/g, "Hast du")
+    .replace(/\berinnern Sie sich\b/g, "erinnerst du dich")
+    .replace(/\bmüssen Sie\b/g, "musst du")
     .replace(/\bSagen Sie\b/g, "sag")
     .replace(/\bÜberweisen Sie\b/g, "überweis")
     .replace(/\bstellen Sie sich\b/g, "stell dir")

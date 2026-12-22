@@ -106,13 +106,30 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 16 Hüte für den eigenen Bro. Sieben davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 17 Hüte für den eigenen Bro. Acht davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
 
 **Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
 der Browser). Welche Sprache die Anrufer sprechen und verstehen, gilt für den ganzen Raum; der Host wählt es in der Lobby.
+
+**🎆 Silvester (30. Dezember bis 1. Januar):** Statt Schnee gibt es Feuerwerk, Zita Zisch ruft an (eine Rakete, die Angst
+vor dem Knall hat), und «Ihre guten Vorsätze sind entlaufen». Die letzten zehn Sekunden der Schicht sind ein Countdown.
+Erzwingen lässt es sich mit `SEASON=newyear`.
+
+**📱 Handy:** Hochkant bekommt das Spiel eine eigene Ansicht: eine Spalte, grosse Knöpfe und in der Schicht vier Reiter
+(Anruf, Anrufer, Team, Chat) mit Zählern. Vorschläge antippen öffnet die Tastatur nicht, und ist sie offen, rückt alles
+Wichtige darüber. Quer und am Computer bleibt die skalierte Bühne mit 1280×720. Alles steckt in `fit()` in
+`client/src/main.ts` und im letzten Teil von `client/src/style.css` (Klasse `phone` am `body`).
+
+**💾 Weiterspielen:** Nach jedem Tag und jedem Einkauf schickt der Server allen den Spielstand, der Browser hebt ihn auf
+(`bros.save`). Auf dem Titelbild steht dann «Weiterspielen: Tag 4»; der Raum bekommt wieder seinen alten Code, damit die
+anderen zurückfinden. Es geht mit dem Shop weiter, danach kommt der nächste Tag. Jeder aus dem Team kann das Spiel
+zurückholen. Weil der Spielstand von aussen kommt, prüft der Server jedes Feld (`cleanSave` in `shared/src/save.ts`).
+
+**Server-Neustart:** Räume liegen im Speicher. Startet der Server mitten im Spiel neu, öffnen die Browser den Raum mit
+demselben Code von selbst wieder und bringen den letzten Feierabend zurück. Verloren geht höchstens der laufende Tag.
 
 **Verbindung:** Wer die Seite neu lädt oder kurz das Netz verliert, landet wieder auf seinem Platz. Ein laufender
 Anruf wartet 20 Sekunden.
@@ -217,6 +234,8 @@ Playwright-Tests, unter anderem:
   Tag 6. Dabei darf nirgends deutscher Text stehen.
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
+- **Server-Neustart:** Der Test schiesst den Server mitten im Spiel ab, startet ihn neu und spielt weiter.
+- **Auf dem Handy:** Ein iPhone und ein Pixel (simuliert) spielen hochkant; jeder Knopf muss sichtbar und gross genug sein.
 - **Im Toki-Rahmen:** Eine nachgebaute Toki-Seite bettet das Spiel ein wie Toki und prüft Name, «Freunde einladen»,
   Einladungslink, Raumcode-Meldung und Highscore.
 

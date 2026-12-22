@@ -2,6 +2,7 @@
 
 import type { Lang } from "./lang";
 import type { Fit, Role } from "./roles";
+import type { SaveGame } from "./save";
 import type { Season } from "./season";
 
 export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap";
@@ -386,6 +387,8 @@ export interface RoomState {
   game: number;
   season: Season | null;
   mode: Mode;
+  /** In the lobby: a saved game was brought back and goes on after this day. */
+  resume: { day: number; wallet: number; names: string[] } | null;
   swap: SwapView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
@@ -404,6 +407,8 @@ export type ClientMsg =
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "start" }
+  /** Host, in the lobby: go on with a saved game (null = start from scratch after all). */
+  | { t: "restore"; save: SaveGame | null }
   | { t: "endDay" }
   | { t: "chat"; text: string }
   | { t: "answer"; callId: string }
@@ -454,6 +459,8 @@ export type ServerMsg =
   | { t: "event"; event: GameEvent }
   | { t: "secret"; secret: Secret | null }
   | { t: "card"; card: SwapCard | null }
+  /** Keep this in the browser (null = the game is over, forget it). */
+  | { t: "save"; save: SaveGame | null }
   | { t: "pong"; c: number; now: number };
 
 /** WebSocket close codes the server uses. */
