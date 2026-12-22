@@ -10,14 +10,15 @@ mkdirSync(OUT + "shots", { recursive: true });
 const url = `${CLIENT}/?server=${encodeURIComponent(SERVER)}`;
 
 const browser = await chromium.launch();
-const open = async (name, color) => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const open = async (name, color, hat = "none") => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "de-CH" });
   const p = await ctx.newPage();
   await p.goto(url);
-  await p.evaluate(([n, c, h]) => {
+  await p.evaluate(([n, c, h, hat]) => {
     localStorage.setItem("bros.profile", JSON.stringify({ name: n, color: c, hair: h }));
     localStorage.setItem("bros.tutorial.done", "1");
-  }, [name, ...color]);
+    localStorage.setItem("bros.career", JSON.stringify({ xp: { none: 120, party: 300, chef: 1100, wizard: 1500 }[hat], hat }));
+  }, [name, ...color, hat]);
   await p.reload();
   return p;
 };
@@ -29,8 +30,8 @@ await shot(A, "cover.png");
 await A.click("[data-act=create]");
 const code = (await A.locator("#code-big").textContent()).trim();
 const others = [];
-for (const [n, c] of [["Mia", ["#ff5d8f", "bun"]], ["Jonas", ["#7cc8ff", "glasses"]], ["Sam", ["#9b7bff", "none"]]]) {
-  const p = await open(n, c);
+for (const [n, c, hat] of [["Mia", ["#ff5d8f", "bun"], "party"], ["Jonas", ["#7cc8ff", "glasses"], "wizard"], ["Sam", ["#9b7bff", "none"], "chef"]]) {
+  const p = await open(n, c, hat);
   await p.fill("#code", code);
   await p.click("button[type=submit]");
   await p.locator("#code-big").waitFor();
@@ -92,11 +93,25 @@ for (let round = 0; round < 4; round++) {
   await A.click("[data-act=scheme][data-v=fridge]");
   await A.locator("#say").waitFor();
 }
-// fast-forward: the host ends the shift
-A.once("dialog", (d) => d.accept());
-await A.click("[data-act=endday]");
-await A.locator("#report").waitFor();
-await A.waitForTimeout(300);
+// fast-forward to the finale: the host ends the shifts
+A.on("dialog", (d) => d.accept());
+for (let day = 1; day <= 5; day++) {
+  await A.click("[data-act=endday]");
+  await A.locator("#report").waitFor();
+  await A.click("[data-act=nextday]");
+}
+// one sentence from everybody (what his mood wants to hear), then it's Leon's turn again
+const wants = { streng: /Studie|Prozent|geprüft/, gelangweilt: /Haha|Witz|Gratis|weisst|wissen Sie, was/, geruehrt: /Früher|verstehe|Opa|damals/ };
+const crew = [A, ...others];
+for (let i = 0; i < 4; i++) {
+  await crew[i].locator("#say-btn:not([disabled])").waitFor();
+  const mood = /m-(\w+)/.exec(await crew[i].locator(".mood-card").getAttribute("class"))[1];
+  const fits = crew[i].locator(".sugg .chip.say", { hasText: wants[mood] });
+  await (i > 1 && (await fits.count()) ? fits : crew[i].locator(".sugg .chip.say")).first().click();
+  await crew[i].press("#say", "Enter");
+}
+await A.locator("#say-btn:not([disabled])").waitFor();
+await A.waitForTimeout(3600);
 await shot(A, "shots/4.png");
 await browser.close();
 console.log("cover + 4 screenshots written to client/public");

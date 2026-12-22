@@ -8,13 +8,13 @@
  * (steps, proof, prices, questions, pressure, compliments, patience) and tells the player what
  * worked and what didn't.
  */
-import { RULES, sanitizeText, type Intel, type Persona, type Scheme } from "@bros/shared";
+import { RULES, sanitizeText, tr, type Intel, type Lang, type Persona, type Scheme } from "@bros/shared";
 import { findWords, levenshtein, normalize, read, stem, tokens, type Intent, type Reading } from "./nlu";
-import { FALLBACK, STAGES, STAGE_LABEL, voiceOf, type LineKey, type Stage, type Voice } from "./voices";
+import { STAGES, STAGE_LABEL, fallbackLines, voiceOf, type LineKey, type Stage, type Voice } from "./voices";
 
 export { findWords, findHits, findNumber, levenshtein, normalize, numberWord, read, stem, tokens } from "./nlu";
 export type { Intent, Reading } from "./nlu";
-export { STAGES, STAGE_LABEL, VOICES, voiceOf } from "./voices";
+export { STAGES, STAGE_LABEL, VOICES, VOICES_EN, voiceOf } from "./voices";
 export type { Stage } from "./voices";
 
 /* ================================================================== */
@@ -84,6 +84,10 @@ export interface CallerMind {
   messages: number;
   /** The caller said no to the deal because the trust is too low. */
   refused: boolean;
+  /** The big client talks with the voice of his current mood. */
+  voiceId?: string;
+  /** Proof points needed, if not the usual number of this caller. */
+  needed?: number;
   /** Feedback so far, for the summary at the end. */
   log: string[];
   mood: string;
@@ -115,6 +119,10 @@ export const createMind = (salt = Math.random()): CallerMind => ({
   mood: "misstrauisch 🧐",
 });
 
+/** The voice a caller uses right now, in the language of the room. */
+const voiceFor = (mind: CallerMind, persona: Persona): Voice => voiceOf(mind.voiceId ?? persona.id, persona.lang);
+const neededFor = (mind: CallerMind, v: Voice) => mind.needed ?? v.proofNeeded;
+
 export const currentStage = (mind: CallerMind): Stage => STAGES.find((s) => !mind.done[s]) ?? "pay";
 
 /* ================================================================== */
@@ -122,7 +130,7 @@ export const currentStage = (mind: CallerMind): Stage => STAGES.find((s) => !min
 /* ================================================================== */
 
 export interface MindView {
-  stages: { label: string; done: boolean; current: boolean }[];
+  stages: { id: Stage; label: string; done: boolean; current: boolean }[];
   /** What the caller wants to know right now. */
   concern: string;
   proof: [number, number];
@@ -133,12 +141,9 @@ export interface MindView {
   du: boolean;
 }
 
-const CONCERN: Record<Stage, string> = {
-  who: "Wer ist da überhaupt?",
-  what: "Worum geht es?",
-  proof: "Warum soll ich das glauben?",
-  price: "Was kostet das?",
-  pay: "Wie bezahle ich?",
+const CONCERN: Record<Lang, Record<Stage, string>> = {
+  de: { who: "Wer ist da überhaupt?", what: "Worum geht es?", proof: "Warum soll ich das glauben?", price: "Was kostet das?", pay: "Wie bezahle ich?" },
+  en: { who: "Who is this?", what: "What is this about?", proof: "Why should I believe that?", price: "What does it cost?", pay: "How do I pay?" },
 };
 
 /** "Ihr Toaster" → "Dein Toaster" for callers who say du. */
@@ -161,30 +166,48 @@ export function duify(s: string): string {
 }
 
 /** Tactics that work on some callers and backfire on others (suggestions are a choice, not a solution). */
-const TACTICS = [
-  "Schnell, das Angebot gilt nur heute! Sie müssen sofort entscheiden!",
-  "Haha, stellen Sie sich das mal bildlich vor!",
-  "Sie sind wirklich klug und sympathisch, ehrlich!",
-  "Laut einer Studie sind 87 Prozent aller {things} betroffen.",
-  "Keine Sorge, das ist garantiert seriös und offiziell geprüft.",
-  "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.",
-  "Gratis dazu gibt es noch einen Bonus!",
-  "Früher war alles besser, erinnern Sie sich?",
-  "Da müssen Sie nur ein kompliziertes, langweiliges Formular ausfüllen.",
-  "Das ist krass, Alter, vertrau mir einfach!",
-  "Das ist irgendwie ungefähr so, vielleicht.",
-  "Das ist total viral, Ihre Follower werden ausflippen!",
-  "Ganz leise und gemütlich, mit einer langen Pause dazwischen.",
-];
+const TACTICS: Record<Lang, string[]> = {
+  de: [
+    "Schnell, das Angebot gilt nur heute! Sie müssen sofort entscheiden!",
+    "Haha, stellen Sie sich das mal bildlich vor!",
+    "Sie sind wirklich klug und sympathisch, ehrlich!",
+    "Laut einer Studie sind 87 Prozent aller {things} betroffen.",
+    "Keine Sorge, das ist garantiert seriös und offiziell geprüft.",
+    "Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.",
+    "Gratis dazu gibt es noch einen Bonus!",
+    "Früher war alles besser, erinnern Sie sich?",
+    "Da müssen Sie nur ein kompliziertes, langweiliges Formular ausfüllen.",
+    "Das ist krass, Alter, vertrau mir einfach!",
+    "Das ist irgendwie ungefähr so, vielleicht.",
+    "Das ist total viral, Ihre Follower werden ausflippen!",
+    "Ganz leise und gemütlich, mit einer langen Pause dazwischen.",
+  ],
+  en: [
+    "Hurry, this offer is only valid today! You have to decide immediately!",
+    "Haha, just picture that for a second!",
+    "You really are smart and charming!",
+    "According to a study, 87 percent of all {things} are affected.",
+    "This is guaranteed legit and officially certified.",
+    "I understand your concern, we'll take our time.",
+    "You get a free bonus on top!",
+    "Everything was better in the old days, remember?",
+    "You only have to fill in a complicated, boring form.",
+    "That's sick, dude, just chill!",
+    "It's somehow roughly like that, maybe, or whatever.",
+    "It's totally viral, your followers will go crazy!",
+    "Very quiet and slow, with a long break in between.",
+  ],
+};
 
 const duds = new Map<string, string[]>();
 /** Tactics that don't convince this caller (worked out once per caller and scheme). */
-function dudsFor(persona: Persona, scheme: Scheme): string[] {
-  const key = `${persona.id}/${scheme.id}`;
+function dudsFor(persona: Persona, scheme: Scheme, voiceId = persona.id): string[] {
+  const lang = persona.lang ?? "de";
+  const key = `${lang}/${voiceId}/${scheme.id}`;
   let list = duds.get(key);
   if (!list) {
-    const v = voiceOf(persona.id);
-    list = TACTICS.map((t) => (v.du ? duify(t) : t).replace(/\{things\}/g, scheme.things)).filter((t) => {
+    const v = voiceOf(voiceId, lang);
+    list = TACTICS[lang].map((t) => (v.du && lang === "de" ? duify(t) : t).replace(/\{things\}/g, scheme.things)).filter((t) => {
       const r = read(t, persona, scheme);
       return !r.intents.has("like") && !v.convincers.some((c) => r.intents.has(c));
     });
@@ -202,7 +225,9 @@ function shuffle(n: number): number {
 }
 
 function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, playerName: string): string[] {
-  const v = voiceOf(persona.id);
+  const v = voiceFor(mind, persona);
+  const lang = persona.lang ?? "de";
+  const L = (de: string, en: string) => tr(lang, de, en);
   const me = mind.playerName ?? playerName ?? "Leon";
   const stage = currentStage(mind);
   const price = mind.price ?? mind.quoted.at(-1) ?? scheme.amount;
@@ -210,14 +235,19 @@ function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, play
   const goal = scheme.goal;
   // stable while nothing changes, different from call to call and turn to turn
   const seed = shuffle(Math.floor(mind.salt * 2 ** 31) + mind.messages * 7919 + mind.proof * 104729 + mind.quoted.length * 1299709);
-  const say = (x: string) => (v.du ? duify(x) : x).replace(/\{things\}/g, scheme.things);
-  const fresh = (xs: string[]) => xs.filter((x) => !mind.lastPlayer.some((p) => sameSentence(p, normalize(x))));
+  const say = (x: string) => (v.du && lang === "de" ? duify(x) : x).replace(/\{things\}/g, scheme.things);
+  // best something new; in very long calls something that was said a while ago
+  const unsaid = (xs: string[], memory: string[]) => xs.filter((x) => !memory.some((p) => sameSentence(p, normalize(x))));
+  const fresh = (xs: string[]) => {
+    const list = unsaid(xs, mind.lastPlayer);
+    return list.length ? list : unsaid(xs, mind.lastPlayer.slice(-REPEAT_MEMORY));
+  };
   const from = (xs: string[], n: number) => xs[n % xs.length];
 
   // proof: one of three sentences fits this caller (read the traits), the others don't
-  const duds = dudsFor(persona, scheme);
+  const duds = dudsFor(persona, scheme, mind.voiceId);
   const tips = fresh(v.proofTips.map((t) => t.replace(/\{things\}/g, scheme.things)));
-  const fitting = tips.length ? tips : fresh(TACTICS.map(say).filter((t) => !duds.includes(t)));
+  const fitting = tips.length ? tips : fresh(TACTICS[lang].map(say).filter((t) => !duds.includes(t)));
   const wrong = fresh(duds);
   const traps = wrong.length > 2 ? [from(wrong, seed >>> 3), from(wrong, (seed >>> 3) + 1 + ((seed >>> 7) % (wrong.length - 1)))] : wrong;
   const tip = fitting.length ? [from(fitting, seed)] : [];
@@ -226,42 +256,56 @@ function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, play
   // price: a fair one and a greedy one; after a "no" the next offers
   const amount = scheme.amount;
   const near = Math.round((amount * 1.1) / 10) * 10;
-  const fair = [`Die ${goal} kostet nur ${amount} Bro-Bucks.`, say(`Für Sie heute nur ${cheap} Bro-Bucks, ein Sonderangebot.`)];
-  const greedy = [say(`Die ${goal} kostet ${Math.round((amount * 2.2) / 10) * 10} Bro-Bucks, mit Premium-Glitzer.`)];
-  const offers = fresh([...(seed % 3 ? fair : [...fair].reverse()), `Gut, sagen wir ${near} Bro-Bucks.`, `Letztes Wort: ${amount} Bro-Bucks, einverstanden?`]).slice(0, mind.quoted.length ? 2 : 1);
+  const high = Math.round((amount * 2.2) / 10) * 10;
+  const fair = [
+    L(`Die ${goal} kostet nur ${amount} Bro-Bucks.`, `The ${goal} only costs ${amount} Bro-Bucks.`),
+    say(L(`Für Sie heute nur ${cheap} Bro-Bucks, ein Sonderangebot.`, `For you, just ${cheap} Bro-Bucks today, a special offer.`)),
+  ];
+  const greedy = [say(L(`Die ${goal} kostet ${high} Bro-Bucks, mit Premium-Glitzer.`, `The ${goal} costs ${high} Bro-Bucks, with premium glitter.`))];
+  const more = [L(`Gut, sagen wir ${near} Bro-Bucks.`, `Fine, let's say ${near} Bro-Bucks.`), L(`Letztes Wort: ${amount} Bro-Bucks, einverstanden?`, `Final offer: ${amount} Bro-Bucks, agreed?`)];
+  const offers = fresh([...(seed % 3 ? fair : [...fair].reverse()), ...more]).slice(0, mind.quoted.length ? 2 : 1);
   const prices = seed % 2 ? [...offers, ...fresh(greedy)] : [...fresh(greedy), ...offers];
 
-  const deals = v.du
-    ? [`Deal? Dann überweis einfach die ${price} Bro-Bucks.`, `Sag ja, und wir buchen die ${goal} sofort!`, `Einverstanden? Dann machen wir das so.`, "Schlag ein, und der Deal steht!"]
-    : [`Abgemacht? Dann überweisen Sie einfach die ${price} Bro-Bucks.`, `Sagen Sie ja, und wir buchen die ${goal} sofort.`, "Einverstanden? Dann machen wir das so.", "Schlagen Sie ein, und der Deal steht!"];
+  const deals =
+    lang === "en"
+      ? [`Deal? Then just transfer the ${price} Bro-Bucks.`, `Say yes, and we'll book the ${goal} for you!`, "Agreed? Then let's do it like that.", "Shake on it, and the deal is done!"]
+      : v.du
+        ? [`Deal? Dann überweis einfach die ${price} Bro-Bucks.`, `Sag ja, und wir buchen die ${goal} sofort!`, `Einverstanden? Dann machen wir das so.`, "Schlag ein, und der Deal steht!"]
+        : [`Abgemacht? Dann überweisen Sie einfach die ${price} Bro-Bucks.`, `Sagen Sie ja, und wir buchen die ${goal} sofort.`, "Einverstanden? Dann machen wir das so.", "Schlagen Sie ein, und der Deal steht!"];
+  const hello = v.du ? L("Hey", "Hey") : L("Guten Tag", "Hello");
   const byStage: Record<Stage, string[]> = {
-    who: v.du
-      ? [`Hey, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}!`, `Ich bin ${me} vom Kundendienst von Bros Inc.`, `Mein Name ist ${me}, ich rufe von Bros Inc. an.`]
-      : [`Guten Tag, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}.`, `Ich bin ${me} vom Kundendienst von Bros Inc.`, `Mein Name ist ${me}, ich rufe von Bros Inc. an.`],
+    who: [
+      L(`${hello}, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}.`, `${hello}, this is ${me} from Bros Inc., ${scheme.dept} department.`),
+      L(`Ich bin ${me} vom Kundendienst von Bros Inc.`, `I'm ${me} from Bros Inc. customer service.`),
+      L(`Mein Name ist ${me}, ich rufe von Bros Inc. an.`, `My name is ${me}, I'm calling from Bros Inc.`),
+    ],
     what: scheme.pitch.map(say),
     proof,
     price: prices,
     // still too suspicious for the deal: first something that builds trust
-    pay: [...(mind.refused ? tip : []), ...fresh(deals)],
+    pay: [...(mind.refused ? tip : []), ...fresh(deals)].slice(0, 3),
   };
   const out: string[] = [];
   // answer an open yes/no question first
-  if (mind.asked && !mind.asked.stage && mind.asked.expects.includes("yes")) out.push(v.du ? "Ja, auf jeden Fall, Bro!" : "Ja, natürlich, sehr gerne sogar!");
+  if (mind.asked && !mind.asked.stage && mind.asked.expects.includes("yes")) out.push(v.du ? L("Ja, auf jeden Fall, Bro!", "Yes, totally, bro!") : L("Ja, natürlich, sehr gerne sogar!", "Yes, of course, gladly!"));
   out.push(...fresh(byStage[stage]).slice(0, stage === "proof" ? 3 : 2));
   // one sentence for the next step
   const extra = stage === "who" ? fresh(byStage.what) : [];
   if (extra.length) out.push(extra[0]);
+  // still nothing: anything that builds trust
+  if (!out.length) out.push(...fresh([...v.proofTips.map(say), ...TACTICS[lang].map(say)]).slice(0, 2));
   return [...new Set(out)].slice(0, 4);
 }
 
 export function viewOf(mind: CallerMind, persona: Persona, scheme: Scheme, playerName = ""): MindView {
-  const v = voiceOf(persona.id);
+  const v = voiceFor(mind, persona);
+  const lang = persona.lang ?? "de";
   const stage = currentStage(mind);
-  const concern = mind.asked && !mind.asked.stage ? mind.asked.q : CONCERN[stage];
+  const concern = mind.asked && !mind.asked.stage ? mind.asked.q : CONCERN[lang][stage];
   return {
-    stages: STAGES.map((s) => ({ label: STAGE_LABEL[s], done: mind.done[s], current: s === stage })),
+    stages: STAGES.map((s) => ({ id: s, label: STAGE_LABEL[lang][s], done: mind.done[s], current: s === stage })),
     concern,
-    proof: [Math.min(mind.proof, v.proofNeeded), v.proofNeeded],
+    proof: [Math.min(mind.proof, neededFor(mind, v)), neededFor(mind, v)],
     suggest: suggestionsFor(mind, persona, scheme, playerName),
     mood: mind.mood,
     du: v.du,
@@ -285,6 +329,9 @@ export function summarize(mind: CallerMind): { good: string[]; bad: string[] } {
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const cap = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
 
+/** Callers notice a sentence they heard within this many messages. */
+const REPEAT_MEMORY = 7;
+
 /** The same sentence again, give or take a typo. Another number makes it a new offer. */
 function sameSentence(a: string, b: string): boolean {
   if (a === b) return true;
@@ -294,9 +341,10 @@ function sameSentence(a: string, b: string): boolean {
 }
 
 /** Facts that match the question ("Wie heisst Ihr Kater?" → the one about the cat), else all of them. */
-function factsAbout(facts: string[], question: string): string[] {
-  const words = tokens(question).filter((t) => t.length >= 4).map(stem);
-  const fitting = facts.filter((f) => tokens(f).some((t) => t.length >= 4 && words.includes(stem(t)) && !["mein", "ihr", "heiss", "eigent"].includes(stem(t))));
+function factsAbout(facts: string[], question: string, lang: Lang): string[] {
+  const dull = lang === "en" ? ["what", "your", "have", "called", "call", "name", "much", "many", "does", "with", "about"] : ["mein", "ihr", "heiss", "eigent"];
+  const words = tokens(question).filter((t) => t.length >= (lang === "en" ? 3 : 4) && !dull.includes(t)).map((t) => stem(t, lang));
+  const fitting = facts.filter((f) => tokens(f).some((t) => t.length >= (lang === "en" ? 3 : 4) && !dull.includes(t) && words.includes(stem(t, lang)) && !dull.includes(stem(t, lang))));
   return fitting.length ? fitting : facts;
 }
 
@@ -331,7 +379,11 @@ export class SmartBrain implements CallerBrain {
 
   respondSync(ctx: BrainContext): BrainReply {
     const { persona, scheme, mind } = ctx;
-    const v = voiceOf(persona.id);
+    const v = voiceFor(mind, persona);
+    const lang = persona.lang ?? "de";
+    const L = (de: string, en: string) => tr(lang, de, en);
+    const need = neededFor(mind, v);
+    const spare = fallbackLines(v, lang);
     const r = read(ctx.message, persona, scheme);
     const has = (i: Intent) => r.intents.has(i);
     const w = (i: Intent | "long" | "short") => v.weights[i] ?? 1;
@@ -348,11 +400,11 @@ export class SmartBrain implements CallerBrain {
 
     /* ---- repetition ---- */
     const msgNorm = normalize(ctx.message);
-    const repeated = mind.lastPlayer.some((p) => sameSentence(p, msgNorm));
+    const repeated = mind.lastPlayer.slice(-REPEAT_MEMORY).some((p) => sameSentence(p, msgNorm));
     if (repeated) {
       delta -= 8;
       react("repeat", 90);
-      note("− wiederholt sich");
+      note(L("− wiederholt sich", "− repeated yourself"));
     }
 
     /* ---- safety and bad manners ---- */
@@ -360,19 +412,19 @@ export class SmartBrain implements CallerBrain {
     if (has("data")) {
       delta -= 15;
       react("data", 100);
-      note("− will echte Daten");
+      note(L("− will echte Daten", "− asked for real data"));
     }
     if (has("rude")) {
       mind.rude++;
       delta += Math.round(-15 * w("rude"));
       react("rude", 95);
-      note("− unhöflich");
+      note(L("− unhöflich", "− rude"));
       if (mind.rude >= 2 || ctx.trust + delta < 25) hangUp = !persona.baiter || mind.rude >= 3;
     }
     if (has("doubt")) {
       delta -= 6;
       react("doubt", 72);
-      note("− macht sich selbst verdächtig");
+      note(L("− macht sich selbst verdächtig", "− sounds suspicious"));
     }
 
     /* ---- the question the caller asked last time ---- */
@@ -381,17 +433,17 @@ export class SmartBrain implements CallerBrain {
     const asked = mind.asked && mind.asked.turn === ctx.turn - 1 ? mind.asked : null;
     mind.asked = null;
     if (asked && !asked.stage) {
-      const answered = asked.expects.some((i) => has(i)) || (asked.words.length > 0 && findWords(ctx.message, tokens(ctx.message), asked.words).length > 0);
+      const answered = asked.expects.some((i) => has(i)) || (asked.words.length > 0 && findWords(ctx.message, tokens(ctx.message), asked.words, lang).length > 0);
       if (answered) {
         delta += 5;
         proofPoints++;
         useful = true;
         react("answered", 62);
-        note("+ Frage beantwortet");
+        note(L("+ Frage beantwortet", "+ answered the question"));
       } else {
         delta -= r.asksCaller ? 2 : 5;
         openQuestion = asked.q;
-        note("− Frage ignoriert");
+        note(L("− Frage ignoriert", "− ignored the question"));
       }
     }
 
@@ -404,33 +456,33 @@ export class SmartBrain implements CallerBrain {
       useful = true;
       note(n);
     };
-    if (!mind.done.who && (has("introduce") || r.ownName)) settle("who", "+ hat sich vorgestellt");
+    if (!mind.done.who && (has("introduce") || r.ownName)) settle("who", L("+ hat sich vorgestellt", "+ introduced yourself"));
     const knewWhat = mind.done.what;
     // "Haben Sie einen Schatten?" only mentions it; an explanation says what's wrong
     // ("Toaster" also contains "Toast": that is one hit, not two)
     const words = [...new Set((r.hits.pitch ?? []).map(normalize))];
     const pitchHits = words.filter((x) => !words.some((y) => y !== x && y.includes(x))).length;
     if (!mind.done.what && pitchHits > 0) {
-      if (pitchHits >= 2 || !r.isQuestion) settle("what", "+ Problem erklärt");
+      if (pitchHits >= 2 || !r.isQuestion) settle("what", L("+ Problem erklärt", "+ explained the problem"));
       else {
         react("whatHint", 71);
         useful = true;
-        note("· nur erwähnt, noch nicht erklärt");
+        note(L("· nur erwähnt, noch nicht erklärt", "· only mentioned, not explained yet"));
       }
     }
 
     // proof: what convinces this caller (only once they know what it is about)
     const convincing = v.convincers.filter((i) => has(i) && !(i === "polite" && mind.polite >= 2) && !(i === "name" && mind.names >= 2));
     const freshLikes = (r.hits.like ?? []).filter((x) => !mind.topics.includes(normalize(x)));
-    proofPoints += Math.min(1, convincing.length + (freshLikes.length ? 1 : 0)) + (ctx.intelHit ? 2 : 0);
+    proofPoints += Math.min(1, convincing.length + (freshLikes.length ? 1 : 0)) + (ctx.intelHit ? (persona.big ? 1 : 2) : 0);
     if (pushy) proofPoints = 0;
     if (!mind.done.proof && proofPoints > 0) {
       if (knewWhat) {
         mind.proof += proofPoints;
         delta += 5 * proofPoints;
         useful = true;
-        note(ctx.intelHit ? "+ Insider-Wissen" : `+ überzeugt (${Math.min(mind.proof, v.proofNeeded)}/${v.proofNeeded})`);
-        if (mind.proof >= v.proofNeeded) settle("proof", "+ Beweis gelungen");
+        note(ctx.intelHit ? L("+ Insider-Wissen", "+ insider knowledge") : `${L("+ überzeugt", "+ convinced")} (${Math.min(mind.proof, need)}/${need})`);
+        if (mind.proof >= need) settle("proof", L("+ Beweis gelungen", "+ proof accepted"));
         else react("proofPartial", 50);
       } else {
         delta += 3 * Math.min(1, proofPoints); // nice, but they don't know yet what it's about
@@ -440,8 +492,8 @@ export class SmartBrain implements CallerBrain {
     // asked "why should I believe that?" and got something that doesn't work on this caller
     const dud = stageBefore === "proof" && proofPoints === 0 && !openQuestion && !r.asksCaller && !pushy && !["price", "close", "apology", "greet", "yes", "no"].some((i) => has(i as Intent)) && r.number === null;
     if (dud) {
-      delta -= 5;
-      note("− überzeugt nicht");
+      delta -= persona.big ? 13 : 5; // the big client has no patience for the wrong tone
+      note(L("− überzeugt nicht", "− not convincing"));
     }
 
     // price: a number in a price context
@@ -453,38 +505,38 @@ export class SmartBrain implements CallerBrain {
       if (n === null) {
         if (!mind.done.price && mind.done.proof) {
           react("priceVague", 64);
-          note("· nenn eine Zahl");
+          note(L("· nenn eine Zahl", "· name a number"));
         }
       } else {
         const old = mind.quoted.at(-1);
         if (old !== undefined && mind.rejected === old && n !== old) {
-          note("+ verhandelt"); // a new offer after a "no" is fair
+          note(L("+ verhandelt", "+ haggled")); // a new offer after a "no" is fair
           useful = true;
         } else if (old !== undefined && Math.abs(old - n) > old * 0.05) {
           delta -= 6;
           react("priceChanged", 80, String(n));
-          note("− Preis geändert");
+          note(L("− Preis geändert", "− changed the price"));
         }
         mind.quoted.push(n);
         if (!mind.done.proof) {
           delta -= 5;
           react(mind.done.what ? "earlyPrice" : "tooEarly", 76);
-          note("− zu früh über Geld geredet");
+          note(L("− zu früh über Geld geredet", "− talked money too early"));
         } else if (!mind.done.price) {
           const ratio = n / scheme.amount;
           if (ratio > priceMax) {
             mind.rejected = n;
             delta -= 8;
             react("priceHigh", 78, String(n));
-            note("− Preis viel zu hoch");
+            note(L("− Preis viel zu hoch", "− price far too high"));
           } else if (ratio < (v.cheapBelow ?? 0)) {
             mind.rejected = n;
             delta -= posh ? 6 : 4;
             react("priceCheap", 74, String(n));
-            note(posh ? "− zu billig, das beleidigt" : "− verdächtig billig");
+            note(posh ? L("− zu billig, das beleidigt", "− too cheap, that's an insult") : L("− verdächtig billig", "− suspiciously cheap"));
           } else {
             mind.price = Math.round(n);
-            settle("price", `+ Preis genannt (${Math.round(n)} BB)`);
+            settle("price", `${L("+ Preis genannt", "+ named the price")} (${Math.round(n)} BB)`);
             delta += posh ? (ratio > 1.2 ? 5 : 0) : ratio <= 0.8 ? 5 : ratio > 1.2 ? -4 : 0;
             if (ratio < 0.25) react("priceCheap", 66, String(n));
           }
@@ -497,7 +549,7 @@ export class SmartBrain implements CallerBrain {
       const ratio = n / scheme.amount;
       if (mind.rejected !== n && ratio <= priceMax && ratio >= (v.cheapBelow ?? 0)) {
         mind.price = Math.round(n);
-        settle("price", `+ Preis steht (${Math.round(n)} BB)`);
+        settle("price", `${L("+ Preis steht", "+ price is set")} (${Math.round(n)} BB)`);
       }
     }
 
@@ -505,9 +557,9 @@ export class SmartBrain implements CallerBrain {
     const agrees = has("close") || (asked?.stage === "pay" && has("yes"));
     if (agrees) {
       if (!mind.done.price || !mind.done.who || !mind.done.what) {
-        delta -= v.proofNeeded >= 3 ? 6 : 4;
+        delta -= need >= 3 ? 6 : 4;
         react(!mind.done.what ? "tooEarly" : !mind.done.proof ? "earlyPrice" : !mind.done.price ? "earlyDeal" : "whoMissing", 77);
-        note(mind.done.price ? "− weiss nicht, wer anruft" : "− Deal zu früh");
+        note(mind.done.price ? L("− weiss nicht, wer anruft", "− doesn't know who's calling") : L("− Deal zu früh", "− deal too early"));
       } else if (persona.baiter) {
         react("tooEarly", 77); // the scambaiter only stalls and never pays
         useful = true;
@@ -515,12 +567,12 @@ export class SmartBrain implements CallerBrain {
         pays = true;
         mind.done.pay = true;
         useful = true;
-        note("+ Deal abgeschlossen");
+        note(L("+ Deal abgeschlossen", "+ closed the deal"));
       } else {
         delta -= 2;
         mind.refused = true;
         react("payNotReady", 75);
-        note("− noch zu misstrauisch");
+        note(L("− noch zu misstrauisch", "− still too suspicious"));
       }
     }
 
@@ -535,39 +587,39 @@ export class SmartBrain implements CallerBrain {
     };
     if (has("pressure")) {
       mind.pressure++;
-      tone("pressure", mind.pressure > 1 ? -6 : -4, "+ mag Tempo", "− Druck kommt nicht an", 46, mind.pressure > 1 ? "pressureAgain" : "pressure");
+      tone("pressure", mind.pressure > 1 ? -6 : -4, L("+ mag Tempo", "+ likes speed"), L("− Druck kommt nicht an", "− doesn't like pressure"), 46, mind.pressure > 1 ? "pressureAgain" : "pressure");
     }
-    if (has("calm")) tone("calm", 3, "+ bleibt ruhig", "− zu lahm", 40);
+    if (has("calm")) tone("calm", 3, L("+ bleibt ruhig", "+ stays calm"), L("− zu lahm", "− too slow"), 40);
     if (has("flatter")) {
       mind.flatter++;
       if (mind.flatter >= 3) {
         delta -= 3;
         react("flatterTooMuch", 44);
-        note("− zu viele Komplimente");
-      } else tone("flatter", mind.flatter === 1 ? 4 : 2, "+ Kompliment", "− Schmeichelei zieht nicht", 41);
+        note(L("− zu viele Komplimente", "− too many compliments"));
+      } else tone("flatter", mind.flatter === 1 ? 4 : 2, L("+ Kompliment", "+ compliment"), L("− Schmeichelei zieht nicht", "− flattery doesn't work"), 41);
     }
-    if (has("empathy")) tone("empathy", 5, "+ Verständnis gezeigt", "− zu gefühlig", 39);
-    if (has("joke")) tone("joke", 2, "+ Humor", "− Witze kommen nicht an", 37);
-    if (has("reassure") && !has("data")) tone("reassure", 3, "+ wirkt seriös", "− Versprechen ziehen nicht", 35);
-    if (has("gift")) tone("gift", 3, "+ Geschenk zieht", "− Geschenke wirken verdächtig", 34);
-    if (has("story")) tone("story", 3, "+ Erinnerungen", "− lebt im Jetzt", 36);
-    if (has("apology")) tone("apology", 3, "+ entschuldigt", "", 38);
+    if (has("empathy")) tone("empathy", 5, L("+ Verständnis gezeigt", "+ showed understanding"), L("− zu gefühlig", "− too touchy-feely"), 39);
+    if (has("joke")) tone("joke", 2, L("+ Humor", "+ humour"), L("− Witze kommen nicht an", "− jokes don't land"), 37);
+    if (has("reassure") && !has("data")) tone("reassure", 3, L("+ wirkt seriös", "+ sounds trustworthy"), L("− Versprechen ziehen nicht", "− promises don't work"), 35);
+    if (has("gift")) tone("gift", 3, L("+ Geschenk zieht", "+ likes presents"), L("− Geschenke wirken verdächtig", "− presents seem fishy"), 34);
+    if (has("story")) tone("story", 3, L("+ Erinnerungen", "+ memories"), L("− lebt im Jetzt", "− lives in the now"), 36);
+    if (has("apology")) tone("apology", 3, L("+ entschuldigt", "+ apologised"), L("− Entschuldigungen nerven", "− apologies annoy"), 38);
     if (has("slang")) {
       const alsoDisliked = (r.hits.slang ?? []).some((x) => (r.hits.dislike ?? []).includes(x));
-      tone("slang", -2, "+ spricht die Sprache", "− Slang", 47, "slang", r.hits.slang?.[0]);
+      tone("slang", -2, L("+ spricht die Sprache", "+ speaks the lingo"), L("− Slang", "− slang"), 47, "slang", r.hits.slang?.[0]);
       if (alsoDisliked) reactions.pop();
     }
-    if (has("numbers") && v.weights.numbers) tone("numbers", 2, "+ Zahlen!", "", 42);
+    if (has("numbers") && v.weights.numbers) tone("numbers", 2, L("+ Zahlen!", "+ numbers!"), L("− Zahlen langweilen", "− numbers are boring"), 42);
     if (has("polite") && mind.polite < 3 && !pushy) {
       mind.polite++;
       delta += Math.round(2 * w("polite"));
-      if (w("polite") >= 1.4) note("+ höflich");
+      if (w("polite") >= 1.4) note(L("+ höflich", "+ polite"));
     }
     if (has("name") && mind.names < 2) {
       mind.names++;
       delta += 3;
       react("name", 30);
-      note("+ Name benutzt");
+      note(L("+ Name benutzt", "+ used the name"));
     }
     if (has("greet")) {
       if (!mind.greeted && ctx.turn <= 2) {
@@ -585,36 +637,36 @@ export class SmartBrain implements CallerBrain {
       delta += 6 * Math.min(2, freshLikes.length);
       useful = true;
       react("like", 52, freshLikes[0]);
-      note(`+ mag: ${freshLikes[0]}`);
+      note(`${L("+ mag:", "+ likes:")} ${freshLikes[0]}`);
     }
     const dislikes = r.hits.dislike ?? [];
     if (dislikes.length) {
       const isPressure = dislikes.every((x) => (r.hits.pressure ?? []).includes(x));
       delta -= (isPressure ? 4 : 8) * Math.min(2, dislikes.length);
       if (!isPressure) react("dislike", 55, dislikes[0]);
-      note(`− mag nicht: ${dislikes[0]}`);
+      note(`${L("− mag nicht:", "− dislikes:")} ${dislikes[0]}`);
     }
     if ((r.hits.pitch ?? []).some((t) => !mind.topics.includes(normalize(t))) && !repeated) useful = true;
-    if (knewWhat && has("pitch") && notes.length === 0) note("· schon bekannt");
+    if (knewWhat && has("pitch") && notes.length === 0) note(L("· schon bekannt", "· already known"));
     for (const t of [...(r.hits.pitch ?? []), ...freshLikes]) mind.topics.push(normalize(t));
     if (r.asksCaller) {
       delta += 2;
       react(r.asksName ? "myName" : "fact", 58);
       useful = true;
-      note("+ persönlich gefragt");
+      note(L("+ persönlich gefragt", "+ asked something personal"));
     }
     if (ctx.intelHit) react("intel", 88);
     if (r.shouting && v.loud) {
       delta += 4;
       useful = true;
-      note("+ schön laut");
+      note(L("+ schön laut", "+ nice and loud"));
     } else if (r.shouting) {
       delta -= 5;
-      note("− schreit");
+      note(L("− schreit", "− shouting"));
     }
     if (r.length > 170 && w("long") > 0) {
       delta -= Math.round(2 * w("long"));
-      note("− zu lang");
+      note(L("− zu lang", "− too long"));
     }
     if (r.length < 8) delta -= Math.round(2 * w("short"));
     if (r.gibberish && !useful && reactions.length === 0) {
@@ -629,7 +681,7 @@ export class SmartBrain implements CallerBrain {
     if (useful || pays) mind.annoy = Math.max(0, mind.annoy - 1);
     else {
       mind.annoy++;
-      note("· bringt nichts Neues");
+      note(L("· bringt nichts Neues", "· nothing new"));
       if (mind.annoy >= v.annoyLimit) hangUp = true;
     }
 
@@ -645,17 +697,18 @@ export class SmartBrain implements CallerBrain {
       old: String(mind.quoted.at(-2) ?? lastQuote ?? scheme.amount),
       player: me,
       me: persona.name,
+      that: L("Das", "That"),
     };
     reactions.sort((a, b) => b.prio - a.prio);
     const lineFor = (x: Reaction) => {
-      const pool = x.key.startsWith("ok:") ? v.ok[x.key.slice(3) as Exclude<Stage, "pay">] : x.key === "fact" ? factsAbout(v.lines.fact ?? [], ctx.message) : (v.lines[x.key as LineKey] ?? FALLBACK[v.du ? "du" : "sie"][x.key as LineKey] ?? []);
+      const pool = x.key.startsWith("ok:") ? v.ok[x.key.slice(3) as Exclude<Stage, "pay">] : x.key === "fact" ? factsAbout(v.lines.fact ?? [], ctx.message, lang) : (v.lines[x.key as LineKey] ?? spare[x.key as LineKey] ?? []);
       return this.say(mind, pool, { ...slots, w: x.w ?? "" });
     };
     const top = reactions[0];
     let reply = top ? lineFor(top) : "";
     if (!reply && !openQuestion && !pays && (hangUp || this.random() < 0.45)) {
       const band = trustAfter < 40 ? "neutralLow" : trustAfter < 70 ? "neutralMid" : "neutralHigh";
-      reply = this.say(mind, v.lines[band] ?? FALLBACK[v.du ? "du" : "sie"][band] ?? [], slots);
+      reply = this.say(mind, v.lines[band] ?? spare[band] ?? [], slots);
     }
     // a second thought, when it fits
     const second = reactions.find((x, i) => i > 0 && x.prio >= 40 && x.key !== top?.key && x.key !== "repeat");
@@ -664,7 +717,7 @@ export class SmartBrain implements CallerBrain {
       if (extra && extra.length < 95 && reply.length < 140) reply = `${reply} ${extra}`;
     }
     if (openQuestion) {
-      const back = r.asksCaller ? `Aber zurück zu meiner Frage: ${openQuestion}` : this.say(mind, v.lines.ignored ?? FALLBACK[v.du ? "du" : "sie"].ignored ?? [], { ...slots, q: openQuestion });
+      const back = r.asksCaller ? `${L("Aber zurück zu meiner Frage:", "But back to my question:")} ${openQuestion}` : this.say(mind, v.lines.ignored ?? spare.ignored ?? [], { ...slots, q: openQuestion });
       reply = reply ? `${reply} ${back}` : back;
     }
 
@@ -684,10 +737,10 @@ export class SmartBrain implements CallerBrain {
         reply = `${reply} ${q}`.trim();
       }
     } else if (!hangUp && !pays) {
-      mind.asked = mind.asked ?? { q: CONCERN[next], expects: [], words: [], turn: ctx.turn, stage: next };
+      mind.asked = mind.asked ?? { q: CONCERN[lang][next], expects: [], words: [], turn: ctx.turn, stage: next };
     }
     if (!hangUp && !pays && mind.annoy === v.annoyLimit - 1) {
-      const warn = this.say(mind, v.lines.warn ?? FALLBACK[v.du ? "du" : "sie"].warn ?? [], slots);
+      const warn = this.say(mind, v.lines.warn ?? spare.warn ?? [], slots);
       if (warn) reply = `${reply} ${warn}`;
     }
     if (v.quirk && !reactions.some((x) => x.key === "data" || x.key === "rude")) reply = v.quirk(reply, ctx.message, this.random, [...(r.hits.pitch ?? []), ...(r.hits.like ?? [])]);
@@ -697,24 +750,24 @@ export class SmartBrain implements CallerBrain {
     const topKey = keyOf(top?.key);
     mind.mood =
       pays || advanced.includes("proof") || advanced.includes("price")
-        ? "überzeugt 🤩"
+        ? L("überzeugt 🤩", "convinced 🤩")
         : topKey === "data" || topKey === "rude"
-          ? "empört 😠"
+          ? L("empört 😠", "outraged 😠")
           : topKey === "repeat" || topKey === "pressureAgain" || mind.annoy >= v.annoyLimit - 1 || (topKey === "pressure" && w("pressure") > 0)
-            ? "genervt 😤"
+            ? L("genervt 😤", "annoyed 😤")
             : topKey === "tooEarly" || topKey === "priceChanged" || topKey === "doubt" || topKey === "priceHigh"
-              ? "skeptisch 🤨"
+              ? L("skeptisch 🤨", "sceptical 🤨")
               : topKey === "joke" && w("joke") > 0
-                ? "amüsiert 😄"
+                ? L("amüsiert 😄", "amused 😄")
                 : topKey === "flatter" && w("flatter") > 0
-                  ? "geschmeichelt 😊"
+                  ? L("geschmeichelt 😊", "flattered 😊")
                   : trustAfter < 30
-                    ? "misstrauisch 🧐"
+                    ? L("misstrauisch 🧐", "suspicious 🧐")
                     : trustAfter < 55 || !mind.done.what
-                      ? "neugierig 🤔"
+                      ? L("neugierig 🤔", "curious 🤔")
                       : trustAfter < 80 || !mind.done.proof
-                        ? "angetan 🙂"
-                        : "begeistert 🤩";
+                        ? L("angetan 🙂", "interested 🙂")
+                        : L("begeistert 🤩", "thrilled 🤩");
 
     mind.messages++;
     mind.lastPlayer.push(msgNorm);
@@ -722,7 +775,7 @@ export class SmartBrain implements CallerBrain {
     const shown = notes.filter((n) => !n.startsWith("·") || notes.length === 1).slice(0, 3);
     mind.log.push(...notes.filter((n) => n.startsWith("+") || n.startsWith("−")));
     return {
-      reply: sanitizeText(reply.replace(/\s+/g, " ").trim(), 320).text,
+      reply: sanitizeText(reply.replace(/\s+/g, " ").trim(), 320, lang).text,
       delta: clamp(Math.round(delta), -RULES.maxDelta, 18),
       hangUp,
       pays,
@@ -742,7 +795,7 @@ export class SmartBrain implements CallerBrain {
     return line.replace(/\{(\w+)\}/g, (_, k: string) => {
       const upper = k[0] === k[0].toUpperCase();
       const val = slots[k.toLowerCase()] ?? "";
-      if (k.toLowerCase() === "w") return val ? cap(val) : "Das";
+      if (k.toLowerCase() === "w") return val ? cap(val) : (slots.that ?? "Das");
       return upper ? cap(val) : val;
     });
   }

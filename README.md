@@ -33,6 +33,13 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    - 📞 **Ansturm:** Drei Telefone klingeln gleichzeitig.
 7. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
 8. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
+9. **Das Finale:** Nach Tag 5 ruft der Grosskunde an, Direktor Donnerwetter mit 4000 Toastern. Alle führen dasselbe
+   Gespräch, und das Telefon wandert nach jedem Satz zum nächsten Bro. Wer nicht dran ist, hört mit, flüstert Tipps
+   oder hackt. Seine Laune wechselt zweimal (streng, gelangweilt, gerührt), und jede Laune will etwas anderes hören.
+   Wer 45 Sekunden schweigt, verliert Vertrauen und gibt das Telefon ab. Je mehr Sterne ihr gesammelt habt,
+   desto freundlicher startet er.
+10. **Abspann:** Statistik, ein Titel für jeden Bro und der Spruch des Spiels. Danach entscheidet der Host:
+    nochmal versuchen (wenn es schiefging), neues Spiel oder endlos weiter.
 
 **Anrufer:** Gustav Grummelbart (Leuchtturmwärter), Kiki Sternschnuppe (Influencerin), Prof. Dr. Balduin Knopf
 (Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin), Oma Lotte Löffel (Backweltmeisterin a. D.),
@@ -59,6 +66,14 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 **Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 600 Bro-Bucks alleine, 1000 zu zweit
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
+**Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
+«Telefon-Legende» und 11 Hüte für den eigenen Bro. Zwei davon gibt es nur für Taten: einen Scambaiter enttarnen und
+das Finale gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse. Das Ganze ist nur fürs
+Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
+
+**Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
+der Browser). Welche Sprache die Anrufer sprechen und verstehen, gilt für den ganzen Raum; der Host wählt es in der Lobby.
+
 **Verbindung:** Wer die Seite neu lädt oder kurz das Netz verliert, landet wieder auf seinem Platz. Ein laufender
 Anruf wartet 20 Sekunden.
 
@@ -73,7 +88,7 @@ schaltet die Stimmen aus.
 ## Tutorial
 
 Beim ersten Öffnen erscheint eine kurze Anleitung mit 7 Schritten: Raum per Code, Abnehmen, Gespräch, Team-Hilfe,
-Scambaiter, Quote, Chef und Shop. Sie lässt sich jederzeit mit «Überspringen» oder Esc schliessen und kommt danach
+Scambaiter, Quote, Chef, Shop und Finale. Sie lässt sich jederzeit mit «Überspringen» oder Esc schliessen und kommt danach
 nicht mehr von selbst. Über **«❓ So geht's»** auf dem Titelscreen und in der Lobby öffnet man sie wieder
 (`client/src/tutorial.ts`).
 
@@ -118,7 +133,8 @@ Spielserver (`server/src/brain/`) sorgt dafür, dass sie sich wie echte Gespräc
 Team-Chat, Nachrichten an Anrufer und die Antworten der Anrufer werden auf dem Server gefiltert
 (`shared/src/safety.ts`). Entfernt werden Links und Domains, E-Mail-Adressen, lange Zahlenfolgen
 (Telefon- oder Kartennummern) und alles, was nach einlösbarem Code oder Key aussieht
-(z. B. `ABCD-1234-EFGH`). Namen echter Firmen und Banken werden durch «Fantasie-Firma» ersetzt.
+(z. B. `ABCD-1234-EFGH`). Namen echter Firmen und Banken werden durch «Fantasie-Firma» ersetzt
+(auf Englisch «Fantasy Corp»; «apple pie» bleibt dort ein Apfelkuchen).
 
 ## Lokal starten
 
@@ -147,15 +163,18 @@ Der Spielserver (Node.js) läuft lokal auf `http://127.0.0.1:8787` und liest die
 npm test
 ```
 
-Unit-Tests: Filter, Raumcodes, der Gesprächs-Algorithmus (Verstehen, Gedächtnis, Persönlichkeiten, Rückfragen, Sicherheit) und ein simulierter Spieltag.
+Unit-Tests: Filter, Raumcodes, der Gesprächs-Algorithmus (Verstehen, Gedächtnis, Persönlichkeiten, Rückfragen, Sicherheit), simulierte Spieltage mit Finale, die
+englische Version (jeder Anrufer lässt sich auf Englisch überzeugen, kein deutscher Text rutscht durch) und die Karriere.
 
 ```bash
 npm run test:e2e
 ```
 
-Zwei Playwright-Tests:
+Playwright-Tests, unter anderem:
 - **Zwei Browserfenster im selben Raum** spielen einen **kompletten Spieltag** durch: Raum per Code, falscher Code
   wird abgelehnt, Chat-Filter, Anrufe, Hacking, Quote, Chef-Bewertung, Shop und Start von Tag 2.
+- **Das Finale auf Englisch:** Zwei Browser spielen sich durch fünf Tage, das Finale, den Abspann und die Karriere bis
+  Tag 6. Dabei darf nirgends deutscher Text stehen.
 - **Im Toki-Rahmen:** Eine nachgebaute Toki-Seite bettet das Spiel ein wie Toki und prüft Name, «Freunde einladen»,
   Einladungslink, Raumcode-Meldung und Highscore.
 
@@ -253,5 +272,4 @@ node scripts/screenshots.mjs
 ## Später
 
 - Sprache (Text-to-Speech geht im Toki-iframe; für Spracheingabe müsste Toki dem iframe `microphone` erlauben)
-- Englische Spieloberfläche und englische Anrufer
 - Mehr Anrufer, Maschen und Minigames

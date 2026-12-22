@@ -38,6 +38,9 @@ function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []
   };
 }
 
+/** Goes on without the finale (for tests that need many days). */
+const endless = (h: { eng: GameEngine }) => ((h.eng as unknown as { finaleDone: boolean }).finaleDone = true);
+
 describe("GameEngine", () => {
   let g: ReturnType<typeof setup>;
   let a: string, b: string;
@@ -354,6 +357,7 @@ describe("GameEngine", () => {
     const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
     const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
     await h.eng.handle(x, { t: "start" });
+    endless(h);
     // skip days until the task is about hacking; no task comes twice in a row
     let last = "";
     for (let d = 0; d < 40 && !h.state().mission!.title.startsWith("Hackt"); d++) {
@@ -464,6 +468,7 @@ describe("GameEngine", () => {
     const h = setup(600);
     const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
     await h.eng.handle(x, { t: "start" });
+    endless(h);
     for (let d = 0; d < 25; d++) {
       expect(h.state().mission!.title).not.toMatch(/Hackt|Flüster/);
       await h.eng.handle(x, { t: "endDay" });
@@ -491,5 +496,107 @@ describe("GameEngine", () => {
     await g.eng.handle(a, { t: "start" });
     g.eng.disconnect(a);
     expect(g.state().hostId).toBe(b);
+  });
+
+  describe("finale", () => {
+    type H = ReturnType<typeof setup>;
+    /** Plays up to the finale with empty days; the stars set the reputation. */
+    async function toFinale(names: string[], stars = 4): Promise<{ h: H; ids: string[] }> {
+      const h = setup(600);
+      const ids = names.map((name) => h.eng.join({ name, color: "", hair: "" })!.id);
+      await h.eng.handle(ids[0], { t: "start" });
+      for (let d = 1; d <= 5; d++) {
+        expect(h.state().day).toBe(d);
+        await h.eng.handle(ids[0], { t: "endDay" });
+        expect(h.state().finaleNext).toBe(d === 5);
+        if (d < 5) await h.eng.handle(ids[0], { t: "nextDay" });
+      }
+      for (const d of (h.eng as unknown as { history: { stars: number }[] }).history) d.stars = stars;
+      await h.eng.handle(ids[0], { t: "nextDay" });
+      return { h, ids };
+    }
+    const call = (h: H) => h.state().calls[0];
+    /** Says something that fits the client's mood and the step he is at. */
+    const answer = (h: H) => {
+      const c = call(h);
+      const now = c.stages.find((s) => s.current)!.id;
+      const n = c.turns;
+      if (now === "who") return "Guten Tag, hier ist Leon von Bros Inc.";
+      if (now === "what") return "Alle Ihre Geräte sind krank, die Toaster haben Fieber!";
+      if (now === "price") return "Das kostet 2000 Bro-Bucks.";
+      if (now === "pay") return "Abgemacht? Dann überweisen Sie bitte.";
+      return {
+        streng: [`Unsere Statistik zeigt ${90 + n} Prozent Erfolg, offiziell geprüft.`],
+        gelangweilt: [`Haha, Witz Nummer ${n}: Ihr Toaster tanzt Tango! Schnell, gratis dazu!`],
+        geruehrt: [`Ich verstehe Sie gut. Früher, vor ${n} Jahren, war das schöner, erinnern Sie sich?`],
+      }[h.state().finale!.mood.id]![0];
+    };
+    const play = async (h: H, max = 40) => {
+      const talkers: string[] = [];
+      for (let i = 0; i < max && !call(h).ended; i++) {
+        h.skip(2000);
+        talkers.push(call(h).playerId);
+        await h.eng.handle(call(h).playerId, { t: "say", callId: call(h).id, text: answer(h) });
+      }
+      return talkers;
+    };
+
+    it("the phone goes round, the mood changes twice, and the team wins", async () => {
+      const { h, ids } = await toFinale(["Leon", "Mia", "Sam"]);
+      expect(h.state().phase).toBe("day");
+      expect(h.state().finale).toMatchObject({ moodIndex: 0, moods: 3, nextId: ids[1] });
+      expect(call(h).trust).toBe(10 + 4 * 6);
+      const talkers = await play(h);
+      expect(talkers.slice(0, 6)).toEqual([...ids, ...ids]);
+      expect(call(h).outcome).toBe("paid");
+      expect(call(h).messages.filter((m) => m.text.includes("Stimmungswechsel"))).toHaveLength(2);
+      h.advance(7000);
+      const e = h.state().ending!;
+      expect(h.state().phase).toBe("ending");
+      expect(e).toMatchObject({ won: true, amount: 2000, deals: 1 });
+      expect(e.days).toHaveLength(5);
+      expect(e.best!.delta).toBeGreaterThan(5);
+      expect(new Set(e.rows.map((r) => r.title)).size).toBeGreaterThan(1);
+      // on without end: shop, then day 6 like any other day
+      await h.eng.handle(ids[1], { t: "after", what: "endless" }); // not the host
+      expect(h.state().phase).toBe("ending");
+      await h.eng.handle(ids[0], { t: "after", what: "endless" });
+      expect(h.state()).toMatchObject({ phase: "shop", wallet: 2000, finaleNext: false });
+      await h.eng.handle(ids[0], { t: "nextDay" });
+      expect(h.state()).toMatchObject({ phase: "day", day: 6, finale: null });
+      expect(h.state().mission).not.toBeNull();
+    });
+
+    it("silence costs trust and passes the phone; a lost finale can be tried again", async () => {
+      const { h, ids } = await toFinale(["Leon", "Mia"], 1);
+      const start = call(h).trust;
+      h.advance(46_000);
+      expect(call(h).trust).toBe(start - 5);
+      expect(call(h).playerId).toBe(ids[1]);
+      await h.eng.handle(ids[1], { t: "hangup", callId: call(h).id }); // nobody hangs up on him
+      await h.eng.handle(ids[0], { t: "endDay" });
+      expect(call(h).ended).toBe(false);
+      h.eng.disconnect(ids[1]); // gone: the phone moves on at once
+      h.advance(1000);
+      expect(call(h).playerId).toBe(ids[0]);
+      h.advance(260_000);
+      expect(h.state().ending).toMatchObject({ won: false, amount: 0 });
+      await h.eng.handle(ids[0], { t: "after", what: "retry" });
+      expect(h.state()).toMatchObject({ phase: "day", ending: null });
+      expect(h.state().finale).not.toBeNull();
+    });
+
+    it("works alone, and a new game starts from scratch", async () => {
+      const { h, ids } = await toFinale(["Leon"]);
+      expect(h.state().finale!.nextId).toBe("");
+      await play(h);
+      expect(call(h).outcome).toBe("paid");
+      h.advance(7000);
+      await h.eng.handle(ids[0], { t: "after", what: "new" });
+      expect(h.state()).toMatchObject({ phase: "lobby", day: 0, wallet: 0, bucks: 0, owned: [], quota: 600, ending: null, review: null });
+      expect(h.state().players[0].stats.wins).toBe(0);
+      await h.eng.handle(ids[0], { t: "start" });
+      expect(h.state()).toMatchObject({ phase: "day", day: 1, game: 2 }); // its days count for the career again
+    });
   });
 });

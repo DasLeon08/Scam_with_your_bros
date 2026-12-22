@@ -1,25 +1,28 @@
 import "./style.css";
 import {
   COLORS,
+  FINALE,
   HAIRS,
-  INTERN,
-  PERSONAS,
+  HATS,
+  LANGS,
+  LEVELS,
   RULES,
-  SCHEMES,
-  SHOP,
   normalizeCode,
-  personaById,
+  pack,
   priceFor,
-  schemeById,
   shortName,
+  tr,
   type CallView,
+  type FinaleView,
   type GameEvent,
   type PlayerView,
   type RoomState,
 } from "@bros/shared";
 import * as art from "./art";
+import { XP_FINALE, career, convinced, earn, exposedBaiter, foundIntel, level, levelInfo, progress, unlocked, wear, wornHat, xpForDay, type Reward } from "./career";
+import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
-import { TUTORIAL, markTutorialDone, tutorialDone } from "./tutorial";
+import { markTutorialDone, tour, tutorialDone } from "./tutorial";
 import { isMuted, sfx, toggleMute } from "./sound";
 import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
 
@@ -83,7 +86,14 @@ const isHost = () => S?.hostId === me;
 const myCall = () => S?.calls.find((c) => c.playerId === me && !c.ended);
 const myHack = () => S?.hacks.find((h) => h.playerId === me);
 const first = shortName;
-const avatar = (p: Pick<PlayerView, "color" | "hair">, w: number) => `<span>${art.bro(p.color, p.hair, w)}</span>`;
+/** Callers, schemes and shop in the language of the room. */
+const world = () => pack(S?.lang ?? uiLang());
+/** A sentence the callers should understand: in the language of the room, not of the menus. */
+const W = (de: string, en: string) => tr(S?.lang ?? uiLang(), de, en);
+/** The levels carry both names. */
+const levelName = (n: number) => LEVELS[Math.max(1, Math.min(LEVELS.length, n)) - 1][uiLang()];
+const look = () => ({ color: profile.color, hair: profile.hair, hat: wornHat(), level: level() });
+const avatar = (p: Pick<PlayerView, "color" | "hair" | "hat">, w: number) => `<span>${art.bro(p.color, p.hair, w, p.hat)}</span>`;
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -113,8 +123,8 @@ function toast(text: string, kind: "" | "good" | "bad" = "") {
 function join(code: string) {
   conn?.close();
   busy = true;
-  renderTitleError("Verbinde…");
-  conn = new Connection(code, { ...profile, name: profile.name || funName }, {
+  renderTitleError(L("Verbinde…", "Connecting…"));
+  conn = new Connection(code, { ...profile, ...look(), name: profile.name || funName, lang: uiLang() }, {
     onWelcome(you, state) {
       busy = false;
       me = you;
@@ -136,23 +146,23 @@ function join(code: string) {
       busy = false;
       document.getElementById("reconnect")?.classList.remove("on");
       const msg = {
-        not_found: "Diesen Raum gibt es nicht (mehr). Prüf den Code.",
-        full: `Der Raum ist voll (${RULES.maxPlayers} von ${RULES.maxPlayers}).`,
-        offline: "Keine Verbindung zum Spielserver. Versuch es gleich nochmal.",
-        replaced: "Du hast den Raum in einem anderen Fenster geöffnet.",
-        restarted: "Der Raum ist nicht mehr da: Der Spielserver wurde neu gestartet. Erstellt einfach einen neuen.",
+        not_found: L("Diesen Raum gibt es nicht (mehr). Prüf den Code.", "This room doesn't exist (anymore). Check the code."),
+        full: L(`Der Raum ist voll (${RULES.maxPlayers} von ${RULES.maxPlayers}).`, `The room is full (${RULES.maxPlayers} of ${RULES.maxPlayers}).`),
+        offline: L("Keine Verbindung zum Spielserver. Versuch es gleich nochmal.", "No connection to the game server. Try again in a moment."),
+        replaced: L("Du hast den Raum in einem anderen Fenster geöffnet.", "You opened the room in another window."),
+        restarted: L("Der Raum ist nicht mehr da: Der Spielserver wurde neu gestartet. Erstellt einfach einen neuen.", "The room is gone: the game server was restarted. Just open a new one."),
       }[reason];
       leave(msg);
     },
   });
 }
 
-/** Opens a new room and joins it as host (the "Raum erstellen" button and Toki's "Invite friends"). */
+/** Opens a new room and joins it as host (the L("Raum erstellen", "Create a room") button and Toki's "Invite friends"). */
 async function createAndJoin() {
   if (busy || S) return;
   busy = true;
-  renderTitleError("Raum wird erstellt…");
-  const slow = setTimeout(() => busy && renderTitleError("Der Spielserver wacht gerade auf. Das kann bis zu einer Minute dauern…"), 4000);
+  renderTitleError(L("Raum wird erstellt…", "Creating a room…"));
+  const slow = setTimeout(() => busy && renderTitleError(L("Der Spielserver wacht gerade auf. Das kann bis zu einer Minute dauern…", "The game server is waking up. This can take up to a minute…")), 4000);
   try {
     const code = await createRoom();
     clearTimeout(slow);
@@ -160,7 +170,7 @@ async function createAndJoin() {
   } catch (err) {
     clearTimeout(slow);
     busy = false;
-    titleError = (err as Error).message === "rate_limited" ? "Zu viele neue Räume. Warte kurz." : "Keine Verbindung zum Spielserver.";
+    titleError = (err as Error).message === "rate_limited" ? L("Zu viele neue Räume. Warte kurz.", "Too many new rooms. Wait a moment.") : L("Keine Verbindung zum Spielserver.", "No connection to the game server.");
     renderTitleError(titleError);
   }
 }
@@ -205,8 +215,8 @@ function listen(next: RoomState) {
     }
     const fresh = voiced.messages.filter((m) => m.from === "caller" && m.at > heard.lastAt);
     if (fresh.length) {
-      speak(voiced.personaId, fresh.map((m) => m.text).join(" "));
-      if (voiceOn() && !hinted("voice")) toast("🗣 Die Anrufer sprechen laut. Ausschalten mit 🗣 oben.");
+      speak(voiced.personaId, fresh.map((m) => m.text).join(" "), next.lang);
+      if (voiceOn() && !hinted("voice")) toast(L("🗣️ Die Anrufer sprechen laut. Ausschalten mit 🗣️ oben.", "🗣️ The callers talk out loud. Turn it off with 🗣️ at the top."));
     }
     heard.lastAt = Math.max(heard.lastAt, latest);
   } else if (heard.callId) {
@@ -230,38 +240,44 @@ function listen(next: RoomState) {
 
 function onEvent(e: GameEvent) {
   const mine = "playerId" in e && e.playerId === me;
-  const who = "playerId" in e ? player(e.playerId)?.name ?? "Jemand" : "";
+  const who = "playerId" in e ? player(e.playerId)?.name ?? L("Jemand", "Someone") : "";
+  const about = "callId" in e ? S?.calls.find((c) => c.id === e.callId)?.personaId : undefined;
   switch (e.kind) {
     case "paid":
+      if (about) convinced(about);
       sfx.cash();
-      toast(`💸 ${mine ? "Du hast" : `${who} hat`} ${e.amount} Bro-Bucks von ${first(e.name)} geholt!`, "good");
+      toast(L(`💸 ${mine ? "Du hast" : `${who} hat`} ${e.amount} Bro-Bucks von ${first(e.name)} geholt!`, `💸 ${mine ? "You" : who} got ${e.amount} Bro-Bucks from ${first(e.name)}!`), "good");
       break;
     case "lost":
       if (mine && e.outcome !== "dropped") sfx.hangup();
-      if (e.outcome !== "dropped") toast(`📴 ${first(e.name)} hat bei ${mine ? "dir" : who} aufgelegt.`, "bad");
+      if (e.outcome !== "dropped") toast(L(`📴 ${first(e.name)} hat bei ${mine ? "dir" : who} aufgelegt.`, `📴 ${first(e.name)} hung up on ${mine ? "you" : who}.`), "bad");
       break;
-    case "intel":
+    case "intel": {
+      const secret = about && world().persona(about)?.intel.find((i) => i.label === e.label);
+      if (about && secret) foundIntel(about, secret.id);
       sfx.intel();
-      toast(e.intern ? `🔓 ${INTERN.name} hat Intel gefunden!` : `🔓 ${mine ? "Du hast" : `${who} hat`} Intel gefunden!`, "good");
+      toast(L(`🔓 ${e.intern ? `${world().intern.name} hat` : mine ? "Du hast" : `${who} hat`} Intel gefunden!`, `🔓 ${e.intern ? world().intern.name : mine ? "You" : who} found intel!`), "good");
       break;
+    }
     case "missed":
-      toast(`☎️ ${first(e.name)} hat zu lange gewartet und aufgelegt.`, "bad");
+      toast(L(`☎️ ${first(e.name)} hat zu lange gewartet und aufgelegt.`, `☎️ ${first(e.name)} waited too long and hung up.`), "bad");
       break;
     case "mission":
       sfx.cash();
-      toast(`🎯 Tagesaufgabe geschafft! +${e.reward} Bro-Bucks`, "good");
+      toast(`🎯 ${L("Tagesaufgabe geschafft!", "Daily task done!")} +${e.reward} Bro-Bucks`, "good");
       break;
     case "exposed":
-      toast(`🕵️ Scambaiter enttarnt! +${e.bonus} Bro-Bucks`, "good");
+      if (about && exposedBaiter(about)) toast(`🎁 ${L("Neu für deinen Kopf: Katzenohren!", "New for your head: cat ears!")}`, "good");
+      toast(`🕵️ ${L("Scambaiter enttarnt!", "Scambaiter exposed!")} +${e.bonus} Bro-Bucks`, "good");
       break;
     case "baited":
       showBaiter(e.name, e.penalty, who);
       break;
     case "bought":
-      toast(`🛒 Gekauft: ${SHOP.find((i) => i.id === e.itemId)?.title ?? e.itemId}`, "good");
+      toast(`🛒 ${L("Gekauft", "Bought")}: ${world().item(e.itemId)?.title ?? e.itemId}`, "good");
       break;
     case "filtered":
-      toast("🚫 Links, Codes und Nummern sind im Chat nicht erlaubt.", "bad");
+      toast(L("🚫 Links, Codes und Nummern sind im Chat nicht erlaubt.", "🚫 Links, codes and numbers aren't allowed in the chat."), "bad");
       break;
   }
 }
@@ -276,9 +292,10 @@ interface Mounted {
 }
 let screen: Mounted | null = null;
 
-function render() {
+/** Draws the current screen; `again` builds it from scratch (after a change of language). */
+function render(again = false) {
   const key = !S ? "title" : S.phase;
-  if (screen?.key !== key) {
+  if (again || screen?.key !== key) {
     stage.innerHTML = "";
     stage.dataset.screen = key;
     screen = MOUNTS[key]();
@@ -287,7 +304,7 @@ function render() {
   screen.update();
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, review: mountReview, shop: mountShop };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, review: mountReview, shop: mountShop, ending: mountEnding };
 
 /* ---------------- title ---------------- */
 
@@ -296,29 +313,32 @@ function renderTitleError(text: string) {
   if (el) el.textContent = text;
 }
 
+const langSwitch = () => `<div class="langs" role="group" aria-label="Language">${LANGS.map((l) => `<button type="button" class="${l === uiLang() ? "on" : ""}" data-act="lang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>`).join("")}</div>`;
+
 function mountTitle(): Mounted {
   stage.innerHTML = `
   <section class="screen title-wrap">
     <div>
+      ${langSwitch()}
       <h1 class="bigtitle">Scam with<span>your Bros</span></h1>
-      <p class="tagline">Willkommen bei <b style="color:var(--mustard)">Bros Inc.</b> – dem absurdesten Callcenter der Welt. Erfinde Maschen, quatsch Fantasie-Anrufer weich und überlebe die Bewertung vom Chef.</p>
+      <p class="tagline">${L(`Willkommen bei <b style="color:var(--mustard)">Bros Inc.</b> – dem absurdesten Callcenter der Welt. Erfinde Maschen, quatsch Fantasie-Anrufer weich und überlebe die Bewertung vom Chef.`, `Welcome to <b style="color:var(--mustard)">Bros Inc.</b> – the most absurd call center in the world. Invent schemes, sweet-talk fantasy callers and survive the boss' review.`)}</p>
       <div style="margin-top:22px; display:flex; gap:10px; flex-wrap:wrap">
-        <span class="chip">👥 1–8 Spieler</span><span class="chip">🔑 Nur mit Raumcode</span><span class="chip">🧠 Schlaue Anrufer</span><span class="chip">🍞 100 % fiktiv</span>
+        <span class="chip">${L("👥 1–8 Spieler", "👥 1–8 players")}</span><span class="chip">${L("🔑 Nur mit Raumcode", "🔑 Room code only")}</span><span class="chip">${L("🧠 Schlaue Anrufer", "🧠 Smart callers")}</span><span class="chip">${L("🍞 100 % fiktiv", "🍞 100% fictional")}</span>
       </div>
       <div class="building">${art.building()}</div>
     </div>
     <form class="panel join-card" data-form="join" autocomplete="off">
-      ${invited ? `<div class="invite">💌 Du bist in Raum <b>${invited}</b> eingeladen!</div>` : ""}
-      <label for="name">Dein Name</label>
-      <input id="name" class="input" maxlength="16" placeholder="z. B. ${esc(funName)}" value="${esc(profile.name)}">
-      <label>Dein Bro</label>
+      ${invited ? `<div class="invite">${L(`💌 Du bist in Raum <b>${invited}</b> eingeladen!`, `💌 You're invited to room <b>${invited}</b>!`)}</div>` : ""}
+      <label for="name">${L("Dein Name", "Your name")}</label>
+      <input id="name" class="input" maxlength="16" placeholder="${L("z. B.", "e.g.")} ${esc(funName)}" value="${esc(profile.name)}">
+      <label>${L("Dein Bro", "Your Bro")}</label>
       <div class="colors" id="colors"></div><div class="hairs" id="hairs"></div>
-      <button type="button" class="btn ${invited ? "ghost" : "pink"}" data-act="create">📞 ${invited ? "Lieber eigenen Raum erstellen" : "Raum erstellen"}</button>
-      <div class="or">– oder mit Code beitreten –</div>
-      <input id="code" class="input code-in" maxlength="5" placeholder="CODE" value="${esc(linkCode())}" aria-label="Raumcode">
-      <button type="submit" class="btn ${invited ? "pink" : ""}" id="join-btn">${invited ? `Raum ${invited} beitreten` : "Beitreten"}</button>
+      <button type="button" class="btn ${invited ? "ghost" : "pink"}" data-act="create">📞 ${invited ? L("Lieber eigenen Raum erstellen", "Open my own room instead") : L("Raum erstellen", "Create a room")}</button>
+      <div class="or">${L("– oder mit Code beitreten –", "– or join with a code –")}</div>
+      <input id="code" class="input code-in" maxlength="5" placeholder="CODE" value="${esc(linkCode())}" aria-label="${L("Raumcode", "Room code")}">
+      <button type="submit" class="btn ${invited ? "pink" : ""}" id="join-btn">${invited ? L(`Raum ${invited} beitreten`, `Join room ${invited}`) : L("Beitreten", "Join")}</button>
       <div class="err" id="title-err" role="status"></div>
-      <button type="button" class="btn ghost sm" data-act="tutorial" title="Kurze Anleitung">❓ So geht's</button>
+      <div class="row two"><button type="button" class="btn ghost sm" data-act="career">⭐ ${L("Karriere", "Career")} · ${L("Stufe", "level")} ${level()}</button><button type="button" class="btn ghost sm" data-act="tutorial">${L("❓ So geht's", "❓ How to play")}</button></div>
     </form>
   </section>`;
   const codeIn = $<HTMLInputElement>("#code")!;
@@ -332,8 +352,8 @@ function mountTitle(): Mounted {
   return {
     key: "title",
     update() {
-      $("#colors")!.innerHTML = COLORS.map((c) => `<button type="button" data-act="color" data-v="${c}" class="${c === profile.color ? "sel" : ""}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("");
-      $("#hairs")!.innerHTML = HAIRS.map((h) => `<button type="button" data-act="hair" data-v="${h}" class="${h === profile.hair ? "sel" : ""}" aria-label="Frisur ${h}">${art.bro(profile.color, h, 40)}</button>`).join("");
+      $("#colors")!.innerHTML = COLORS.map((c) => `<button type="button" data-act="color" data-v="${c}" class="${c === profile.color ? "sel" : ""}" style="background:${c}" aria-label="${L("Farbe", "Colour")} ${c}"></button>`).join("");
+      $("#hairs")!.innerHTML = HAIRS.map((h) => `<button type="button" data-act="hair" data-v="${h}" class="${h === profile.hair ? "sel" : ""}" aria-label="${L("Frisur", "Hair")} ${h}">${art.bro(profile.color, h, 40)}</button>`).join("");
       renderTitleError(titleError);
     },
   };
@@ -343,9 +363,9 @@ function mountTitle(): Mounted {
 
 function chatPanel(height: number) {
   return `<div class="panel teamchat" style="height:${height}px">
-    <h3>💬 Team-Chat</h3>
+    <h3>${L("💬 Team-Chat", "💬 Team chat")}</h3>
     <div class="tc-msgs scroll" id="tc-msgs"></div>
-    <form class="row" data-form="chat" autocomplete="off"><input id="tc-in" class="input" maxlength="200" placeholder="Nachricht ans Team…"><button class="btn xs">➤</button></form>
+    <form class="row" data-form="chat" autocomplete="off"><input id="tc-in" class="input" maxlength="200" placeholder="${L("Nachricht ans Team…", "Message to the team…")}"><button class="btn xs">➤</button></form>
   </div>`;
 }
 
@@ -364,7 +384,7 @@ function updateChat() {
 }
 
 function bossTick() {
-  return `<div class="panel boss-tick"><span>${art.boss(54)}</span><p><b>CHEF BRUNO</b>«${esc(S!.bossLine)}»</p></div>`;
+  return `<div class="panel boss-tick"><span>${art.boss(54)}</span><p><b>${L("CHEF BRUNO", "BOSS BRUNO")}</b>${qu(esc(S!.bossLine))}</p></div>`;
 }
 
 /* ---------------- lobby ---------------- */
@@ -373,16 +393,16 @@ function mountLobby(): Mounted {
   stage.innerHTML = `
   <section class="screen lobby">
     <div class="panel codebox">
-      <div class="row"><h2 style="font-size:30px">Dein Raum</h2><span class="chip" style="margin-left:auto">🧠 Schlaue Anrufer</span></div>
+      <div class="row"><h2 style="font-size:30px">${L("Dein Raum", "Your room")}</h2><span class="chip" style="margin-left:auto">${L("🧠 Schlaue Anrufer", "🧠 Smart callers")}</span></div>
       <div class="code-big" id="code-big"></div>
-      <div class="row"><button class="btn ghost sm" data-act="copy">📋 Code kopieren</button><button class="btn ghost sm" data-act="tutorial">❓ So geht's</button><button class="btn ghost sm" data-act="leave">🚪</button></div>
-      <p class="hint">${inToki ? "Teile den Code oder nutze «Invite friends» auf Toki. " : ""}Freunde treten nur mit diesem Code bei. Es gibt keine öffentlichen Räume und kein Matchmaking.</p>
-      <div class="steps"><b class="display" style="font-size:17px">So läuft eine Schicht</b><br>
-        ☎️ Anrufe annehmen und eine Masche wählen<br>💬 Den Anrufer im Chat überzeugen<br>💻 Kollegen hacken Infos vom Fantasie-PC<br>🎯 Tagesquote knacken, Chef glücklich machen</div>
+      <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Code kopieren", "📋 Copy code")}</button><button class="btn ghost sm" data-act="career">⭐ ${L("Karriere", "Career")}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
+      <p class="hint">${inToki ? L("Teile den Code oder nutze «Invite friends» auf Toki. ", "Share the code or use “Invite friends” on Toki. ") : ""}${L("Freunde treten nur mit diesem Code bei. Es gibt keine öffentlichen Räume und kein Matchmaking.", "Friends join with this code only. There are no public rooms and no matchmaking.")}</p>
+      <div class="steps"><b class="display" style="font-size:17px">${L("So läuft eine Schicht", "How a shift works")}</b><br>
+        ${L("☎️ Anrufe annehmen und eine Masche wählen<br>💬 Den Anrufer im Chat überzeugen<br>💻 Kollegen hacken Infos vom Fantasie-PC<br>🎯 Tagesquote knacken, Chef glücklich machen", "☎️ Take calls and choose a scheme<br>💬 Convince the caller in the chat<br>💻 Colleagues hack info from the fantasy PC<br>🎯 Reach the quota, make the boss happy")}</div>
       <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px" id="lobby-start"></div>
     </div>
     <div class="panel players">
-      <div class="row"><h1 style="font-size:40px">Die Belegschaft</h1><span class="chip" style="margin-left:auto" id="count"></span></div>
+      <div class="row"><h1 style="font-size:40px">${L("Die Belegschaft", "The staff")}</h1><span class="chip" style="margin-left:auto" id="count"></span></div>
       <div class="pgrid" id="pgrid"></div>
       <div class="bossbox" id="bossbox"></div>
       ${chatPanel(0).replace('class="panel teamchat" style="height:0px"', 'class="teamchat" style="flex:1; min-height:0; height:auto; border:3px solid var(--ink); border-radius:14px; background:#fff"')}
@@ -396,27 +416,28 @@ function mountLobby(): Mounted {
       const online = s.players.filter((p) => p.connected);
       $("#count")!.textContent = `${online.length} / ${RULES.maxPlayers}`;
       const cards = online.map(
-        (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, 76)}<b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b>
-          <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : "Bereit"}</span></div>`,
+        (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
+          <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : L("Bereit", "Ready")}</span></div>`,
       );
-      if (online.length === 1) cards.push(`<div class="pcard intern">${art.intern(76)}<b>${INTERN.name}</b><span class="chip">Hilft, solange du alleine bist</span></div>`);
-      while (cards.length < RULES.maxPlayers) cards.push(`<div class="pcard empty">Platz frei</div>`);
+      if (online.length === 1) cards.push(`<div class="pcard intern">${art.intern(76)}<b>${world().intern.name}</b><span class="chip">${L(`Hilft, solange du alleine bist`, `Helps as long as you're alone`)}</span></div>`);
+      while (cards.length < RULES.maxPlayers) cards.push(`<div class="pcard empty">${L("Platz frei", "Free seat")}</div>`);
       $("#pgrid")!.innerHTML = cards.join("");
-      $("#bossbox")!.innerHTML = `<span style="flex:none">${art.boss(64)}</span><p style="font-size:16px; font-weight:800"><b>CHEF BRUNO BRÜLLMANN:</b>«${esc(s.bossLine)}»</p>`;
+      $("#bossbox")!.innerHTML = `<span style="flex:none">${art.boss(64)}</span><p style="font-size:16px; font-weight:800"><b>${L("CHEF BRUNO BRÜLLMANN:", "BOSS BRUNO BELLOW:")}</b>${qu(esc(s.bossLine))}</p>`;
       const host = player(s.hostId);
       const alone = online.length === 1;
       $("#lobby-start")!.innerHTML = `
         <div class="row" style="flex-wrap:wrap">${RULES.dayOptions
           .map((d) =>
             isHost()
-              ? `<button class="chip ${s.daySeconds === d ? "on" : ""}" data-act="daylen" data-v="${d}">⏱ ${d / 60} Min.</button>`
-              : s.daySeconds === d ? `<span class="chip">⏱ Tag: ${d / 60} Min.</span>` : "",
+              ? `<button class="chip ${s.daySeconds === d ? "on" : ""}" data-act="daylen" data-v="${d}">${L(`⏱ ${d / 60} Min.`, `⏱ ${d / 60} min`)}</button>`
+              : s.daySeconds === d ? `<span class="chip">${L(`⏱ Tag: ${d / 60} Min.`, `⏱ Day: ${d / 60} min`)}</span>` : "",
           )
           .join("")}<span class="chip">🎯 ${s.quota} BB</span></div>
+        <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start">▶ ${alone ? "Solo-Schicht" : "Schicht"} starten</button>
-             <p class="hint" style="text-align:center">${alone ? "Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen." : `${online.length} von ${RULES.maxPlayers} Bros da`}</p>`
-          : `<p class="hint" style="text-align:center; font-size:17px">Warte, bis ${esc(host?.name ?? "der Host")} die Schicht startet…</p>`}`;
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start">▶ ${alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
+             <p class="hint" style="text-align:center">${alone ? L("Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen.", "It's more fun together: share the code. Friends can also join later.") : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
+          : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`;
       updateChat();
     },
   };
@@ -424,7 +445,11 @@ function mountLobby(): Mounted {
 
 /* ---------------- day ---------------- */
 
-const OS: Record<string, string> = { gustav: "GrummelOS 3.1", kiki: "GlitzerOS ✨", balduin: "KnopfDOS 6.0", wilma: "TurboSchneck XP", lotte: "OmaOS 98", ronny: "GainzOS 💪", bluemchen: "BlümchenOS", paragraf: "Stempel-DOS 4.2", zwirbel: "SchlossOS Edel", dezibel: "BassOS 180", teekanne: "TeeOS 1.0" };
+const OS: Record<string, [string, string]> = {
+  gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
+  lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"],
+};
 
 function mountDay(): Mounted {
   stage.innerHTML = `
@@ -438,6 +463,7 @@ function mountDay(): Mounted {
     <div class="blackout" id="blackout"></div>
   </section>`;
   let centerKey = "";
+  let wasTalking = false;
   return {
     key: "day",
     update() {
@@ -457,15 +483,30 @@ function mountDay(): Mounted {
       // top bar
       $("#top")!.innerHTML = `
         <div class="logo-s">Bros Inc.<small>CALLCENTER</small></div>
-        <div class="clock"><span style="font-size:24px">🕑</span><b>Tag ${s.day} · <span data-clock></span></b></div>
-        <div class="quota"><span class="display" style="font-size:18px">Quote</span>
-          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>
-        <span class="roomchip" title="Raumcode">${esc(s.code)}</span>
-        <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38)}</span>`).join("")}</div>
-        ${isHost() ? `<button class="btn xs ghost" data-act="endday" title="Schicht für alle beenden">🔔 Feierabend</button>` : ""}
-        ${canSpeak() ? `<button class="btn xs ghost" data-act="voice" title="Stimmen der Anrufer an/aus" aria-label="Stimmen an/aus">${voiceOn() ? "🗣" : "🤐"}</button>` : ""}
-        <button class="btn xs ghost" data-act="mute" title="Ton an/aus" aria-label="Ton an/aus">${isMuted() ? "🔇" : "🔊"}</button>
-        <button class="btn xs ghost" data-act="leave" title="Raum verlassen">🚪</button>`;
+        ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
+        <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
+          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>`}
+        <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
+        <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38, p.hat)}</span>`).join("")}</div>
+        ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">${L("🔔 Feierabend", "🔔 End shift")}</button>` : ""}
+        ${canSpeak() ? `<button class="btn xs ghost" data-act="voice" title="${L("Stimmen der Anrufer an/aus", "Voices of the callers on/off")}" aria-label="${L("Stimmen an/aus", "Voices on/off")}">${voiceOn() ? "🗣️" : "🤐"}</button>` : ""}
+        <button class="btn xs ghost" data-act="mute" title="${L("Ton an/aus", "Sound on/off")}" aria-label="${L("Ton an/aus", "Sound on/off")}">${isMuted() ? "🔇" : "🔊"}</button>
+        <button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
+
+      // the finale: whoever isn't on the phone listens in
+      if (s.finale) {
+        const big = s.calls.find((c) => c.id === s.finale!.callId);
+        if (big?.ended) resultCall = big;
+        else {
+          resultCall = null;
+          listenId = big && !call ? big.id : null;
+        }
+        if (call && !wasTalking) {
+          sfx.ring();
+          toast(L("📞 Du bist dran! Sag etwas.", "📞 Your turn! Say something."), "good");
+        }
+      }
+      wasTalking = !!call;
 
       // left: the caller I'm dealing with (or listening to), or my desk
       const listening = !call && !hack && !resultCall && listenId ? s.calls.find((c) => c.id === listenId && !c.ended) : undefined;
@@ -504,30 +545,32 @@ function mountDay(): Mounted {
           resultCall = null;
           render();
         }, Math.max(1000, left));
+        if (s.finale) clearTimeout(resultTimer); // the credits follow by themselves
       }
       else center.innerHTML = officeView();
 
       // right side
       const free = !call;
       $("#side")!.innerHTML = `
-        ${key === "office" ? "" : `<div class="panel ${s.queue.length > 3 ? "queue-mini" : ""}"><h3>📞 Warteschlange (${s.queue.length})</h3>${
+        ${s.finale ? finalePanel(s.finale) : ""}
+        ${key === "office" || s.finale ? "" : `<div class="panel ${s.queue.length > 3 ? "queue-mini" : ""}"><h3>📞 ${L("Warteschlange", "Queue")} (${s.queue.length})</h3>${
           s.queue.length
             ? s.queue
                 .slice(0, 4)
-                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="Abnehmen">📞</button>` : ""}</div>`)
+                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="${L("Abnehmen", "Pick up")}">📞</button>` : ""}</div>`)
                 .join("")
-            : `<p class="hint">Gerade ruhig…</p>`
-        }${s.queue.length > 4 ? `<p class="disc">… und ${s.queue.length - 4} weitere</p>` : free ? "" : `<p class="disc">Erst auflegen, dann abnehmen.</p>`}</div>`}
+            : `<p class="hint">${L("Gerade ruhig…", "Quiet right now…")}</p>`
+        }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
         ${happeningPanel()}
         ${missionPanel()}
         <div class="panel ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
-          .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
-          .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${INTERN.name}</b><span class="st">${esc(s.intern)}</span></div></div>` : ""}</div>
+          .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${s.finale?.nextId === p.id ? "⏭️ " : ""}${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
+          .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${world().intern.name}</b><span class="st">${esc(s.intern)}</span></div></div>` : ""}</div>
         ${key !== "office" && (s.queue.length > 4 || (s.happening && (s.players.length > 4 || s.queue.length > 3))) ? "" : bossTick()}`;
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
-      bo.innerHTML = dark ? `<div><b>⚡ Stromausfall!</b><span>Niemand kann tippen. Noch <span data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
+      bo.innerHTML = dark ? `<div><b>${L("⚡ Stromausfall!", "⚡ Blackout!")}</b><span>${L("Niemand kann tippen. Noch <span", "Nobody can type. Still <span")} data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
       updateChat();
       tickTimers();
     },
@@ -546,42 +589,42 @@ function trustBar(trust: number, h = 26) {
 
 /** VIP and how the caller remembers us. */
 function callerBadges(c: { vip: boolean; regular: "happy" | "angry" | null }) {
-  return `${c.vip ? `<span class="chip vip" title="Zahlt doppelt, ist aber schwerer zu überzeugen">👑 VIP</span>` : ""}${
-    c.regular === "happy" ? `<span class="chip happy" title="Hat schon bei euch gekauft">💚 Stammkunde</span>` : c.regular === "angry" ? `<span class="chip angry" title="Hat letztes Mal aufgelegt">💢 Noch sauer</span>` : ""
+  return `${c.vip ? `<span class="chip vip" title="${L("Zahlt doppelt, ist aber schwerer zu überzeugen", "Pays double, but is harder to convince")}">👑 VIP</span>` : ""}${
+    c.regular === "happy" ? `<span class="chip happy" title="${L("Hat schon bei euch gekauft", "Has bought from you before")}">${L("💚 Stammkunde", "💚 Regular")}</span>` : c.regular === "angry" ? `<span class="chip angry" title="${L("Hat letztes Mal aufgelegt", "Hung up last time")}">${L("💢 Noch sauer", "💢 Still angry")}</span>` : ""
   }`;
 }
 
 function missionPanel() {
   const m = S!.mission;
   if (!m) return "";
-  return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} Tagesaufgabe <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? "Geschafft!" : `${m.progress} / ${m.goal}`}</span></div></div>`;
+  return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} ${L("Tagesaufgabe", "Daily task")} <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? L("Geschafft!", "Done!") : `${m.progress} / ${m.goal}`}</span></div></div>`;
 }
 
 function callerCard(c: CallView) {
-  const persona = personaById(c.personaId);
+  const persona = world().persona(c.personaId);
   const revealed = c.outcome === "baited" && persona?.baiter;
   return `<div class="panel caller">
-    <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 136, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
+    <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 112, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
     <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-    <div class="trust-l"><span>Vertrauen</span><span>${Math.round(c.trust)} %</span></div>
+    <div class="trust-l"><span>${L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
     ${trustBar(c.trust)}
-    <div class="sub">Stimmung: <b>${esc(c.mood)}</b>${c.playerId !== me ? ` · am Telefon: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
-    ${c.intel.map((i) => `<div class="intel ${i.used ? "used" : ""}"><b>🔓 Intel von ${esc(i.by)}${i.used ? " · benutzt" : ""}</b>${esc(i.label)}</div>`).join("")}
-    ${c.hiddenIntel > 0 ? `<div class="sub">💻 Auf dem PC sind noch ${c.hiddenIntel} Datei${c.hiddenIntel === 1 ? "" : "en"} versteckt.</div>` : ""}
+    <div class="sub">${L("Stimmung", "Mood")}: <b>${esc(c.mood)}</b>${c.playerId !== me ? ` · ${L("am Telefon", "on the phone")}: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
+    ${c.intel.map((i) => `<div class="intel ${i.used ? "used" : ""}"><b>🔓 ${L("Intel von", "Intel from")} ${esc(i.by)}${i.used ? L(" · benutzt", " · used") : ""}</b>${esc(i.label)}</div>`).join("")}
+    ${c.hiddenIntel > 0 ? `<div class="sub">💻 ${L(`Auf dem PC sind noch ${c.hiddenIntel} Datei${c.hiddenIntel === 1 ? "" : "en"} versteckt.`, `${c.hiddenIntel} more file${c.hiddenIntel === 1 ? "" : "s"} hidden on the PC.`)}</div>` : ""}
   </div>`;
 }
 
 function deskCard() {
   const p = meP()!;
   return `<div class="panel desk-me">
-    ${art.bro(p.color, p.hair, 110)}
+    ${art.bro(p.color, p.hair, 110, p.hat)}
     <h2 style="font-size:24px">${esc(p.name)}</h2>
     <div class="statline">
-      <div><b>${p.stats.calls}</b>Anrufe</div><div><b>${p.stats.wins}</b>Erfolge</div>
+      <div><b>${p.stats.calls}</b>${L("Anrufe", "Calls")}</div><div><b>${p.stats.wins}</b>${L("Erfolge", "Deals")}</div>
       <div><b>${p.stats.bucks}</b>Bro-Bucks</div><div><b>${p.stats.hacks}</b>Hacks</div>
     </div>
-    <p class="hint" style="font-size:13px">${S!.intern ? `Nimm ein klingelndes Telefon ab. ${INTERN.name} hackt solange den PC des Anrufers.` : "Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen."}</p>
+    <p class="hint" style="font-size:13px">${S!.intern ? L(`Nimm ein klingelndes Telefon ab. ${world().intern.name} hackt solange den PC des Anrufers.`, `Pick up a ringing phone. ${world().intern.name} hacks the caller's PC in the meantime.`) : L("Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen.", "Pick up a ringing phone or help your colleagues: hack their caller's PC and find info that builds trust.")}</p>
   </div>`;
 }
 
@@ -590,56 +633,56 @@ function officeView() {
   const others = s.calls.filter((c) => !c.ended && c.playerId !== me);
   const hackBusy = !!myHack();
   return `<div class="office scroll">
-    <div class="row"><span>${art.phone(44)}</span><h2>Es klingelt!</h2><span class="chip" style="margin-left:auto">${s.queue.length} in der Leitung</span></div>
+    <div class="row"><span>${art.phone(44)}</span><h2>${L(`Es klingelt!`, `It's ringing!`)}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
-            <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}">📞 Abnehmen</button></div></div>`)
+            <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}">${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
           .join("")}</div>`
-      : `<div class="empty-note">Gerade klingelt nichts. Gleich geht's weiter!</div>`}
-    <div class="row" style="margin-top:6px"><h2 style="font-size:22px">🧑‍💻 Laufende Gespräche</h2></div>
+      : `<div class="empty-note">${L(`Gerade klingelt nichts. Gleich geht's weiter!`, `Nothing is ringing right now. More in a moment!`)}</div>`}
+    <div class="row" style="margin-top:6px"><h2 style="font-size:22px">${L("🧑‍💻 Laufende Gespräche", "🧑‍💻 Ongoing calls")}</h2></div>
     ${others.length
       ? others
           .map((c) => {
             const p = player(c.playerId);
-            return `<div class="livecall">${art.caller(c.avatar, 44)}<div class="info"><b style="font-size:14px">${esc(c.name)}</b> mit ${esc(p?.name ?? "?")}${c.schemeId ? ` · «${esc(schemeById(c.schemeId)?.title)}»` : " · wählt Masche"}
+            return `<div class="livecall">${art.caller(c.avatar, 44)}<div class="info"><b style="font-size:14px">${esc(c.name)}</b> ${L("mit", "with")} ${esc(p?.name ?? "?")}${c.schemeId ? ` · ${qu(esc(world().scheme(c.schemeId)?.title))}` : L(" · wählt Masche", " · choosing a scheme")}
               <div class="bar"><i style="width:${c.trust}%; background:var(--mustard)"></i></div></div>
-              <div class="lc-btns">${c.schemeId ? `<button class="btn xs" data-act="listen" data-v="${c.id}">👂 Mithören</button>` : ""}
+              <div class="lc-btns">${c.schemeId ? `<button class="btn xs" data-act="listen" data-v="${c.id}">${L("👂 Mithören", "👂 Listen in")}</button>` : ""}
               ${c.hiddenIntel > 0
-                ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}" ${hackBusy ? "disabled" : ""}>💻 PC hacken</button>`
-                : `<span class="chip">🔒 Alles gefunden</span>`}</div></div>`;
+                ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}" ${hackBusy ? "disabled" : ""}>${L("💻 PC hacken", "💻 Hack PC")}</button>`
+                : `<span class="chip">${L("🔒 Alles gefunden", "🔒 All found")}</span>`}</div></div>`;
           })
           .join("")
       : s.intern
-        ? `<div class="empty-note">Du bist alleine im Büro (fast: ${INTERN.name} ist da). Freunde können jederzeit mit dem Code <b>${esc(s.code)}</b> dazukommen und dir helfen.</div>`
-        : `<div class="empty-note">Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier mithören, ihm Tipps flüstern oder den PC seines Anrufers hacken.</div>`}
+        ? `<div class="empty-note">${L(`Du bist alleine im Büro (fast: ${world().intern.name} ist da). Freunde können jederzeit mit dem Code <b>${esc(s.code)}</b> dazukommen und dir helfen.`, `You're alone in the office (almost: ${world().intern.name} is here). Friends can join any time with the code <b>${esc(s.code)}</b> and help you.`)}</div>`
+        : `<div class="empty-note">${L(`Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier mithören, ihm Tipps flüstern oder den PC seines Anrufers hacken.`, `Nobody is on the phone. As soon as a colleague is, you can listen in, whisper tips or hack the caller's PC.`)}</div>`}
   </div>`;
 }
 
 function schemePicker(c: CallView) {
   const s = S!;
   return `<div class="schemes">
-    <div class="row"><h2>Wähle deine Masche für ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
-    <p class="hint">${esc(c.name)} ist dran und wartet. Welche absurde Geschichte erzählst du?</p>
-    <div class="sgrid ${s.schemes.length > 4 ? "many" : ""}">${SCHEMES.filter((sc) => s.schemes.includes(sc.id))
+    <div class="row"><h2>${L("Wähle deine Masche für", "Choose your scheme for")} ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
+    <p class="hint">${esc(c.name)} ${L("ist dran und wartet. Welche absurde Geschichte erzählst du?", "is on the line, waiting. Which absurd story will you tell?")}</p>
+    <div class="sgrid ${s.schemes.length > 4 ? "many" : ""}">${world().schemes.filter((sc) => s.schemes.includes(sc.id))
       .map((sc) => {
         const again = c.sold.includes(sc.id);
-        const aff = (personaById(c.personaId)?.schemeAffinity[sc.id] ?? 0) - (again ? RULES.soldPenalty : 0);
+        const aff = (world().persona(c.personaId)?.schemeAffinity[sc.id] ?? 0) - (again ? RULES.soldPenalty : 0);
         const pct = `${aff > 0 ? "+" : ""}${aff} %`;
         const fit = again
-          ? `<span class="fit bad">🔁 hat das schon (${pct})</span>`
+          ? `<span class="fit bad">${L("🔁 hat das schon", "🔁 already has it")} (${pct})</span>`
           : aff >= 10
-            ? `<span class="fit great">😍 liebt das (${pct})</span>`
+            ? `<span class="fit great">${L("😍 liebt das", "😍 loves it")} (${pct})</span>`
             : aff > 0
-              ? `<span class="fit">🙂 passt (${pct})</span>`
+              ? `<span class="fit">${L("🙂 passt", "🙂 fits")} (${pct})</span>`
               : aff === 0
                 ? ""
-                : `<span class="fit bad">${aff <= -10 ? "😒 eher nicht" : "😕 naja"} (${pct})</span>`;
-        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>«${esc(sc.title)}»</b><span class="sub">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)}</span></button>`;
+                : `<span class="fit bad">${aff <= -10 ? L("😒 eher nicht", "😒 rather not") : L("😕 naja", "😕 meh")} (${pct})</span>`;
+        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span></button>`;
       })
       .join("")}</div>
-    ${s.schemes.length < SCHEMES.length ? `<div class="locked"><span>🔒 Im Bro-Shop:</span>${SCHEMES.filter((sc) => !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}
-    <div><button class="btn ghost sm" data-act="hangup" data-v="${c.id}">📴 Auflegen</button></div>
+    ${s.schemes.length < world().schemes.length ? `<div class="locked"><span>${L("🔒 Im Bro-Shop:", "🔒 In the Bro Shop:")}</span>${world().schemes.filter((sc) => !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}
+    <div><button class="btn ghost sm" data-act="hangup" data-v="${c.id}">${L("📴 Auflegen", "📴 Hang up")}</button></div>
   </div>`;
 }
 
@@ -649,42 +692,42 @@ function callSkeleton() {
     <div class="composer">
       <div class="typing" id="typing"></div>
       <div class="sugg" id="sugg"></div>
-      <form class="row" data-form="say" autocomplete="off"><input id="say" class="input" maxlength="220" placeholder="Was sagst du dem Anrufer?"><button class="btn sm" id="say-btn">Senden ➤</button></form>
+      <form class="row" data-form="say" autocomplete="off"><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
     </div>`;
 }
 
 function updateCall(c: CallView) {
-  const sc = schemeById(c.schemeId!)!;
+  const sc = world().scheme(c.schemeId!)!;
   const steps = c.stages
-    .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.label === "Beweis" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
+    .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">Masche: «${esc(sc.title)}»</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
   const box = $("#msgs")!;
   const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
   const coach = fresh
-    ? `<div class="coach"><b>👋 So geht's</b><span>${esc(first(c.name))} will der Reihe nach wissen: <b>Wer?</b> → <b>Was?</b> → <b>Beweis</b> → <b>Preis</b> → <b>Deal</b>. Stell dich zuerst vor.</span><span>Klick einen 💬-Vorschlag oder schreib selbst. <span class="kbd">Enter</span> sendet. Unter deiner Nachricht siehst du, was ankam.</span></div>`
+    ? `<div class="coach"><b>${L(`👋 So geht's`, `👋 How it works`)}</b><span>${L(`${esc(first(c.name))} will der Reihe nach wissen: <b>Wer?</b> → <b>Was?</b> → <b>Beweis</b> → <b>Preis</b> → <b>Deal</b>. Stell dich zuerst vor.`, `${esc(first(c.name))} wants to know, one after the other: <b>Who?</b> → <b>What?</b> → <b>Proof</b> → <b>Price</b> → <b>Deal</b>. Introduce yourself first.`)}</span><span>${L(`Klick einen 💬-Vorschlag oder schreib selbst. <span class="kbd">Enter</span> sendet. Unter deiner Nachricht siehst du, was ankam.`, `Click a 💬 suggestion or write your own. <span class="kbd">Enter</span> sends. Below your message you see what worked.`)}</span></div>`
     : "";
   box.innerHTML = coach + c.messages.map((m) => msgHtml(c, m)).join("");
-  box.scrollTop = box.scrollHeight;
-  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} denkt nach…` : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
+  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}` : `<span class="concern">🎯 ${esc(first(c.name))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
   const tips = c.whispers
     .filter((w) => !w.used)
     .slice(-2)
     .reverse()
-    .map((w) => `<button class="chip tip" data-act="insert" data-v="${esc(w.text)}" title="Tipp von ${esc(w.name)}">🤫 ${esc(w.name)}: ${esc(w.text.length > 50 ? `${w.text.slice(0, 48)}…` : w.text)}</button>`);
+    .map((w) => `<button class="chip tip" data-act="insert" data-v="${esc(w.text)}" title="${L("Tipp von", "Tip from")} ${esc(w.name)}">🤫 ${esc(w.name)}: ${esc(w.text.length > 50 ? `${w.text.slice(0, 48)}…` : w.text)}</button>`);
   const chips = c.intel
     .filter((i) => !i.used)
-    .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`Ich weiss da was: ${i.label}`)}">🔓 Intel: ${esc(i.label.slice(0, 34))}${i.label.length > 34 ? "…" : ""}</button>`);
+    .map((i) => `<button class="chip hot" data-act="insert" data-v="${esc(`${W("Ich weiss da was:", "I know something:")} ${i.label}`)}">🔓 Intel: ${esc(i.label.slice(0, 34))}${i.label.length > 34 ? "…" : ""}</button>`);
   // sentences that fit the moment: the caller's brain knows what it wants to hear
   chips.unshift(...tips);
   for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(x.length > 58 ? `${x.slice(0, 56)}…` : x)}</button>`);
-  chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">📴 Auflegen</button>`);
+  if (!S?.finale) chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">${L("📴 Auflegen", "📴 Hang up")}</button>`);
   $("#sugg")!.innerHTML = chips.join("");
+  box.scrollTop = box.scrollHeight; // only now: the suggestions decide how much room is left
   const dark = S?.happening?.id === "blackout";
   const btn = $<HTMLButtonElement>("#say-btn")!;
   btn.disabled = c.thinking || dark;
-  $<HTMLInputElement>("#say")!.placeholder = dark ? "⚡ Kein Strom… gleich geht's weiter." : "Was sagst du dem Anrufer?";
-  if (dark) $("#typing")!.textContent = "⚡ Stromausfall: Der Anrufer wartet.";
+  $<HTMLInputElement>("#say")!.placeholder = dark ? L("⚡ Kein Strom… gleich geht's weiter.", "⚡ No power… back in a moment.") : L("Was sagst du dem Anrufer?", "What do you say to the caller?");
+  if (dark) $("#typing")!.textContent = L("⚡ Stromausfall: Der Anrufer wartet.", "⚡ Blackout: the caller is waiting.");
 }
 
 function listenSkeleton() {
@@ -694,41 +737,45 @@ function listenSkeleton() {
       <div class="typing" id="typing"></div>
       <div class="tips-sent" id="tips-sent"></div>
       <div class="sugg" id="sugg"></div>
-      <form class="row" data-form="whisper" autocomplete="off"><input id="whisper" class="input" maxlength="120" placeholder="Flüster-Tipp…"><button class="btn sm pink" id="whisper-btn">🤫 Flüstern</button></form>
+      <form class="row" data-form="whisper" autocomplete="off"><input id="whisper" class="input" maxlength="120" placeholder="${L("Flüster-Tipp…", "Whisper a tip…")}"><button class="btn sm pink" id="whisper-btn">${L("🤫 Flüstern", "🤫 Whisper")}</button></form>
     </div>`;
 }
 
 /** Listening in on a colleague's call: read along and whisper tips. */
 function updateListen(c: CallView) {
-  const sc = schemeById(c.schemeId!)!;
+  const sc = world().scheme(c.schemeId!)!;
   const talker = player(c.playerId);
   const steps = c.stages.map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}</span>`).join("");
-  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">Du hörst mit: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="stepbar">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
+  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">${L("Du hörst mit", "You're listening to")}: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="stepbar">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
     <span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>
-    ${c.hiddenIntel > 0 && !myHack() ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}">💻 Hacken</button>` : ""}
-    <button class="btn xs ghost" data-act="unlisten" title="Zurück ins Büro">✕</button>`;
+    ${c.hiddenIntel > 0 && !myHack() ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}">${L("💻 Hacken", "💻 Hack")}</button>` : ""}
+    ${S?.finale ? "" : `<button class="btn xs ghost" data-act="unlisten" title="${L("Zurück ins Büro", "Back to the office")}">✕</button>`}`;
   const box = $("#msgs")!;
-  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const follow = box.dataset.call !== c.id || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   box.innerHTML = c.messages.map((m) => msgHtml(c, m)).join("");
-  if (atEnd || box.dataset.call !== c.id) box.scrollTop = box.scrollHeight;
   box.dataset.call = c.id;
   $("#typing")!.innerHTML = c.thinking
-    ? `${esc(first(c.name))} denkt nach…`
-    : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
+    ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}`
+    : `<span class="concern">🎯 ${esc(first(c.name))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
   const mine = c.whispers.filter((w) => w.playerId === me);
   $("#tips-sent")!.innerHTML = mine.length
     ? mine.map((w) => `<span class="${w.used ? "used" : ""}">${w.used ? "✔" : "🤫"} ${esc(w.text)}</span>`).join("")
-    : `<span class="hint-s">Flüstere ${esc(first(talker?.name ?? "deinem Kollegen"))} einen Tipp. Sagt er ihn, gibt es Vertrauen extra.</span>`;
+    : `<span class="hint-s">${L(`Flüstere ${esc(first(talker?.name ?? "deinem Kollegen"))} einen Tipp. Wird er gesagt, gibt es Vertrauen extra.`, `Whisper a tip to ${esc(first(talker?.name ?? "your colleague"))}. If it's said out loud, trust goes up.`)}</span>`;
   // ideas: what this caller likes (from the caller card) and sentences that fit the moment
-  const persona = personaById(c.personaId);
+  const persona = world().persona(c.personaId);
   const said = c.messages.filter((m) => m.from === "player").map((m) => m.text.toLowerCase()).join(" ");
   const likes = (persona?.likes ?? []).filter((w) => w.length > 3 && !said.includes(w)).slice(0, 2);
   const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
-  const ideas = [...likes.map((w) => (c.du ? `Apropos ${cap(w)}: Da kennst du dich doch aus, oder?` : `Apropos ${cap(w)}: Da kennen Sie sich doch aus, oder?`)), ...c.suggest.slice(0, 2)];
+  const ideas = [...likes.map((w) => W(c.du ? `Apropos ${cap(w)}: Da kennst du dich doch aus, oder?` : `Apropos ${cap(w)}: Da kennen Sie sich doch aus, oder?`, `Speaking of ${w}: you know all about that, don't you?`)), ...c.suggest.slice(0, 2)];
   $("#sugg")!.innerHTML = ideas
     .map((x) => `<button class="chip say" data-act="whisperins" data-v="${esc(x)}">💡 ${esc(x.length > 54 ? `${x.slice(0, 52)}…` : x)}</button>`)
     .join("");
+  if (follow) box.scrollTop = box.scrollHeight; // only now: the ideas decide how much room is left
 }
+
+/** When I last said something on the phone, and a sentence that still has to wait. */
+let lastSay = 0;
+let sayTimer = 0;
 
 function msgHtml(c: CallView, m: CallView["messages"][number]) {
   if (m.from === "system") return `<div class="msg sysm">${esc(m.text)}</div>`;
@@ -741,42 +788,51 @@ function msgHtml(c: CallView, m: CallView["messages"][number]) {
   return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · Bros Inc.</span>${esc(m.text)}${d}${notes}</div></div>`;
 }
 
-const HACK_TEXT = {
-  codes: { lines: ["entschlüssle Krümel-Verschlüsselung", "tippe die Codes in dieser Reihenfolge:"], hint: "⌨️ Du kannst die Codes auch tippen" },
-  icons: { lines: ["öffne Haustier-Passwort (sehr sicher)", "klicke die Symbole in dieser Reihenfolge:"], hint: "🔎 Genau hinschauen, manche sehen sich ähnlich" },
-  memory: { lines: ["Selbstzerstörender Notizzettel gefunden", "merk dir die Codes, gleich sind sie weg:"], hint: "🧠 Ein Fehler zeigt den Zettel kurz nochmal" },
-};
+const hackText = () => ({
+  codes: {
+    lines: [L("entschlüssle Krümel-Verschlüsselung", "decrypting crumb encryption"), L("tippe die Codes in dieser Reihenfolge:", "enter the codes in this order:")],
+    hint: L("⌨️ Du kannst die Codes auch tippen", "⌨️ You can also type the codes"),
+  },
+  icons: {
+    lines: [L("öffne Haustier-Passwort (sehr sicher)", "opening pet password (very secure)"), L("klicke die Symbole in dieser Reihenfolge:", "click the symbols in this order:")],
+    hint: L("🔎 Genau hinschauen, manche sehen sich ähnlich", "🔎 Look closely, some look alike"),
+  },
+  memory: {
+    lines: [L("Selbstzerstörender Notizzettel gefunden", "found a self-destructing note"), L("merk dir die Codes, gleich sind sie weg:", "remember the codes, they'll be gone soon:")],
+    hint: L("🧠 Ein Fehler zeigt den Zettel kurz nochmal", "🧠 A mistake shows the note again for a moment"),
+  },
+});
 
 function hackView() {
   const s = S!;
   const h = myHack()!;
   const c = s.calls.find((x) => x.id === h.callId);
-  const persona = c ? personaById(c.personaId) : undefined;
-  const os = (persona && OS[persona.id]) || "BroOS";
+  const persona = c ? world().persona(c.personaId) : undefined;
+  const os = persona && OS[persona.id] ? L(...OS[persona.id]) : "BroOS";
   const found = h.result
     ? `<div class="panel found ${h.result === "fail" ? "fail" : ""}">
         ${h.result === "win"
-          ? `<h3>🔓 Intel gefunden!</h3><p style="font-size:14px; margin:6px 0 10px">${esc(h.found)}</p><p class="disc">Steht jetzt beim Gespräch. Wer es erwähnt, bekommt Vertrauen.</p>`
-          : `<h3>⌛ Zu langsam!</h3><p style="font-size:14px; margin:6px 0 10px">Die Firewall hat dich rausgeworfen.</p>`}
-        <div class="row" style="margin-top:8px">${h.result === "fail" && c && !c.ended ? `<button class="btn sm" data-act="hack" data-v="${h.callId}">Nochmal</button>` : ""}<button class="btn sm ghost" data-act="closehack">Schliessen</button></div>
+          ? `<h3>${L("🔓 Intel gefunden!", "🔓 Intel found!")}</h3><p style="font-size:14px; margin:6px 0 10px">${esc(h.found)}</p><p class="disc">${L(`Steht jetzt beim Gespräch. Wer es erwähnt, bekommt Vertrauen.`, `It's shown with the call now. Mention it to gain trust.`)}</p>`
+          : `<h3>${L("⌛ Zu langsam!", "⌛ Too slow!")}</h3><p style="font-size:14px; margin:6px 0 10px">${L("Die Firewall hat dich rausgeworfen.", "The firewall kicked you out.")}</p>`}
+        <div class="row" style="margin-top:8px">${h.result === "fail" && c && !c.ended ? `<button class="btn sm" data-act="hack" data-v="${h.callId}">${L("Nochmal", "Again")}</button>` : ""}<button class="btn sm ghost" data-act="closehack">${L("Schliessen", "Close")}</button></div>
       </div>`
     : "";
   return `<div class="desk">
-    <div class="desk-bar"><div class="dots"><i></i><i></i><i></i></div>Fernzugriff 😎 · <span class="mono">${esc(os)}</span> · ${esc(c ? first(c.name) : "?")}s Rechner
+    <div class="desk-bar"><div class="dots"><i></i><i></i><i></i></div>${L("Fernzugriff 😎", "Remote access 😎")} · <span class="mono">${esc(os)}</span> · ${L(`${esc(c ? first(c.name) : "?")}s Rechner`, `${esc(c ? first(c.name) : "?")}'s computer`)}
       <span class="chip" style="margin-left:auto">⏱ <span data-ends="${h.endsAt}"></span></span><button class="btn xs ghost" data-act="closehack">✕</button></div>
     <div class="wall">
       <div class="icons">
-        <div class="icon"><div class="ic">📁</div>Dokumente</div>
-        <div class="icon"><div class="ic">🐾</div>Haustiere.txt</div>
-        <div class="icon lock"><div class="ic">🔒</div>GEHEIM</div>
-        <div class="icon"><div class="ic">🗑</div>Papierkorb</div>
+        <div class="icon"><div class="ic">📁</div>${L("Dokumente</div>", "Documents</div>")}
+        <div class="icon"><div class="ic">🐾</div>${L("Haustiere.txt", "Pets.txt")}</div>
+        <div class="icon lock"><div class="ic">🔒</div>${L("GEHEIM", "SECRET")}</div>
+        <div class="icon"><div class="ic">🗑</div>${L("Papierkorb", "Trash")}</div>
       </div>
       <div class="win">
-        <div class="wt"><span>Terminal von ${esc(meP()?.name)}</span><span>${h.progress}/${h.sequence.length}</span></div>
+        <div class="wt"><span>${L("Terminal von", "Terminal of")} ${esc(meP()?.name)}</span><span>${h.progress}/${h.sequence.length}</span></div>
         <div class="term mono">
-          <div><span class="y">&gt;</span> umgehe_firewall <span class="p">--mit-charme</span></div>
-          <div>  Firewall fühlt sich geschmeichelt… ✔</div>
-          ${HACK_TEXT[h.kind].lines.map((l) => `<div><span class="y">&gt;</span> ${l}</div>`).join("")}
+          <div><span class="y">&gt;</span> ${L(`umgehe_firewall <span class="p">--mit-charme</span>`, `bypass_firewall <span class="p">--with-charm</span>`)}</div>
+          <div>${L("  Firewall fühlt sich geschmeichelt… ✔", "  Firewall feels flattered… ✔")}</div>
+          ${hackText()[h.kind].lines.map((l) => `<div><span class="y">&gt;</span> ${l}</div>`).join("")}
         </div>
         <div class="seq k-${h.kind} ${h.hideAt && now() >= h.hideAt ? "secret" : ""}" ${h.hideAt ? `data-hide="${h.hideAt}"` : ""}>${h.sequence.map((code, i) => `<span class="${i < h.progress ? "done" : i === h.progress ? "next" : ""}">${code}</span>`).join("")}</div>
         <div class="hexgrid k-${h.kind}">${h.grid
@@ -785,69 +841,178 @@ function hackView() {
       </div>
       ${found}
     </div>
-    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">${HACK_TEXT[h.kind].hint} · Falsche Taste = −2 s · Reine Fantasie-Hackerei.</span></div>
+    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">${hackText()[h.kind].hint} · ${L("Falsche Taste = −2 s · Reine Fantasie-Hackerei.", "Wrong key = −2 s · Pure fantasy hacking.")}</span></div>
   </div>`;
 }
 
 function resultView(c: CallView) {
   const map: Record<string, [string, string]> = {
     paid: ["💸", `+${c.amount ?? 0} Bro-Bucks!`],
-    hangup: ["📴", "Aufgelegt!"],
-    timeout: ["⌛", "Keine Zeit mehr!"],
-    dropped: ["📴", "Du hast aufgelegt."],
+    hangup: ["📴", L("Aufgelegt!", "Hung up!")],
+    timeout: ["⌛", L("Keine Zeit mehr!", "Out of time!")],
+    dropped: ["📴", L("Du hast aufgelegt.", "You hung up.")],
     baited: ["🐱", "Scambaiter!"],
-    exposed: ["🕵️", `Enttarnt! +${c.amount ?? 0}`],
+    exposed: ["🕵️", `${L("Enttarnt!", "Exposed!")} +${c.amount ?? 0}`],
   };
   const [em, title] = map[c.outcome ?? "dropped"];
   const lastCaller = [...c.messages].reverse().find((m) => m.from === "caller");
   return `<div class="result"><div>
     <div style="font-size:80px">${em}</div>
     <h1>${esc(title)}</h1>
-    ${lastCaller ? `<p style="font-size:17px; margin:14px auto; max-width:460px">«${esc(lastCaller.text)}»<br><span class="sub">– ${esc(c.name)}</span></p>` : ""}
+    ${lastCaller ? `<p style="font-size:17px; margin:14px auto; max-width:460px">${qu(esc(lastCaller.text))}<br><span class="sub">– ${esc(c.name)}</span></p>` : ""}
     ${c.summary && (c.summary.good.length || c.summary.bad.length)
-      ? `<div class="debrief"><div><b>👍 Kam gut an</b>${c.summary.good.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div><div><b>👎 Kam schlecht an</b>${c.summary.bad.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div></div>`
+      ? `<div class="debrief"><div><b>${L("👍 Kam gut an", "👍 Went down well")}</b>${c.summary.good.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div><div><b>${L(`👎 Kam schlecht an`, `👎 Didn't work`)}</b>${c.summary.bad.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div></div>`
       : ""}
-    <button class="btn pink" data-act="dismiss" style="margin-top:10px">Zurück ins Büro <span class="sub-t">(<span data-ends="${(c.endedAt ?? now()) + RESULT_SECONDS * 1000}"></span>)</span></button>
+    ${S?.finale ? "" : `<button class="btn pink" data-act="dismiss" style="margin-top:10px">${L("Zurück ins Büro <span", "Back to the office <span")} class="sub-t">(<span data-ends="${(c.endedAt ?? now()) + RESULT_SECONDS * 1000}"></span>)</span></button>`}
   </div></div>`;
+}
+
+/* ---------------- finale ---------------- */
+
+function finaleBar(f: FinaleView) {
+  const c = S!.calls.find((x) => x.id === f.callId);
+  const share = c ? (c.proof[0] / Math.max(1, c.proof[1])) * 100 : 0;
+  return `<div class="clock"><b>🌩️ ${L("Das Finale", "The finale")}</b></div>
+    <div class="quota"><span class="display" style="font-size:18px">${L("Überzeugt", "Convinced")}</span><div class="bar"><i style="width:${share}%; background:var(--violet)"></i><span>${c?.proof[0] ?? 0} / ${c?.proof[1] ?? 0}</span></div></div>`;
+}
+
+function finalePanel(f: FinaleView) {
+  const c = S!.calls.find((x) => x.id === f.callId);
+  const talker = player(c?.playerId);
+  const next = player(f.nextId);
+  return `<div class="panel mood-card m-${f.mood.id}"><b><span>${f.mood.emoji}</span>${esc(f.mood.label)}</b><p>${esc(f.mood.hint)}</p>
+      <div class="dots3">${Array.from({ length: f.moods }, (_, i) => `<i class="${i < f.moodIndex ? "done" : i === f.moodIndex ? "now" : ""}"></i>`).join("")}<small>${L("Laune", "mood")} ${f.moodIndex + 1}/${f.moods}</small></div></div>
+    <div class="panel turn-card"><h3>📞 ${talker?.id === me ? L("Du bist dran!", "Your turn!") : esc(talker?.name ?? "?")} <span class="t" data-ends="${f.turnEndsAt}"></span></h3>${
+      next ? `<p class="disc">⏭️ ${L("Danach", "Next")}: <b>${next.id === me ? L("du", "you") : esc(next.name)}</b></p>` : `<p class="disc">${L("Schweigen kostet Vertrauen.", "Silence costs trust.")}</p>`
+    }</div>`;
+}
+
+/** This day of this game in this room: it gives experience once. */
+const dayKey = () => `${S!.code}:${S!.game}:${S!.day}`;
+
+function mountEnding(): Mounted {
+  stage.innerHTML = `<section class="screen ending" id="ending"></section>`;
+  return {
+    key: "ending",
+    update() {
+      const s = S!;
+      const e = s.ending!;
+      const reward = earn(`${dayKey()}:${e.won ? "won" : "lost"}`, e.won ? XP_FINALE.won : XP_FINALE.lost, e.won);
+      const stars = e.days.reduce((n, d) => n + d.stars, 0);
+      $("#ending")!.innerHTML = `
+        ${e.won ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%; background:${COLORS[i % COLORS.length]}; animation-delay:${(i % 12) * 0.25}s; animation-duration:${3 + (i % 5) * 0.5}s"></i>`).join("")}</div>` : ""}
+        <div class="end-l">
+          <h1 class="bigtitle small">${e.won ? L("Geschafft!<span>Legenden!</span>", "You did it!<span>Legends!</span>") : L("Aufgelegt…<span>Knapp daneben</span>", "He hung up…<span>So close</span>")}</h1>
+          <div class="panel speech">${qu(esc(e.line))}</div>
+          <div class="end-boss">${art.bossBig()}</div>
+        </div>
+        <div class="panel end-r">
+          <div class="resgrid">
+            <div><small>${L("Grosskunde", "Big client")}</small><b>${e.won ? `+${e.amount} BB` : "0 BB"}</b></div>
+            <div><small>${L("Insgesamt verdient", "Earned in total")}</small><b>${e.bucks} BB</b></div>
+            <div><small>${L("Deals · Sterne", "Deals · stars")}</small><b>${e.deals} · ${stars}/${e.days.length * 5}</b></div>
+          </div>
+          <div class="days">${e.days.map((d) => `<div><small>${L("Tag", "Day")} ${d.day}</small><span>${"★".repeat(d.stars)}<i>${"★".repeat(5 - d.stars)}</i></span></div>`).join("")}</div>
+          <div class="titles">${e.rows.map((r) => `<div>${art.bro(r.color, r.hair, 54, r.hat)}<div><b>${esc(r.name)}</b><span>${esc(r.title)}</span><small title="${L("Deals, Hacks, Tipps", "Deals, hacks, tips")}">☎️ ${r.stats.wins} · 💻 ${r.stats.hacks} · 🤫 ${r.stats.tips}</small></div></div>`).join("")}</div>
+          ${e.best ? `<div class="best"><small>🏅 ${L("Spruch des Spiels", "Line of the game")} (+${e.best.delta})</small>${qu(esc(e.best.text))}<br><span class="sub">– ${esc(e.best.name)} ${L("zu", "to")} ${esc(e.best.caller)}</span></div>` : ""}
+          ${careerStrip(reward)}
+          <div class="row" style="margin-top:auto; justify-content:flex-end; flex-wrap:wrap">
+            ${isHost()
+              ? `${e.won ? "" : `<button class="btn" data-act="after" data-v="retry">🔁 ${L("Nochmal versuchen", "Try again")}</button>`}<button class="btn ghost" data-act="after" data-v="new">🏠 ${L("Neues Spiel", "New game")}</button><button class="btn pink" data-act="after" data-v="endless">♾ ${L("Endlos weiter", "Keep playing")}</button>`
+              : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(s.hostId)?.name ?? "")}…</p><button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
+          </div>
+        </div>`;
+    },
+  };
+}
+
+/* ---------------- career ---------------- */
+
+/** What the day brought for my career (below the review and in the credits). */
+function careerStrip(r: Reward) {
+  const p = progress();
+  return `<div class="career-strip"><span class="badge">⭐ ${level()}</span><div style="flex:1; min-width:0"><b>${levelName(level())}</b>${r.xp ? ` <span class="xp">+${r.xp} XP</span>` : ""}
+    <div class="bar"><i style="width:${Math.round(p.share * 100)}%; background:var(--mustard)"></i><span>${career.xp}${p.next ? ` / ${p.next}` : ""} XP</span></div></div>
+    ${r.levelUp || r.hats.length ? `<span class="new">${r.levelUp ? `🎉 ${L("Neue Stufe!", "Level up!")}` : `🎁 ${L("Neu!", "New!")}`}${r.hats.map((h) => art.hatArt(h.id, 34)).join("")}</span>` : ""}
+    <button class="btn xs ghost" data-act="career">${L("Karriere", "Career")}</button></div>`;
+}
+
+function showCareer() {
+  const box = $("#overlay");
+  if (!box) return;
+  const p = progress();
+  const w = pack(uiLang());
+  const album = [...w.personas, w.bigClient];
+  const secrets = album.reduce((n, x) => n + x.intel.length, 0);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : h.deed === "expose" ? L("Enttarne einen Scambaiter", "Expose a scambaiter") : L("Gewinne das Finale", "Win the finale"));
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="careerclose"></div>
+    <div class="panel modal career" role="dialog" aria-label="${L("Karriere", "Career")}">
+      <button class="btn xs ghost tut-skip" data-act="careerclose">${L("Schliessen ✕", "Close ✕")}</button>
+      <div class="career-top">${art.bro(profile.color, profile.hair, 104, wornHat())}
+        <div style="flex:1"><small>${L("Stufe", "Level")} ${level()} ${L("von", "of")} ${LEVELS.length}</small><h2>${levelInfo()[uiLang()]}</h2>
+          <div class="bar"><i style="width:${Math.round(p.share * 100)}%; background:var(--mustard)"></i><span>${career.xp}${p.next ? ` / ${p.next}` : ""} XP</span></div>
+          <p class="disc">${p.next ? `${L("Als Nächstes", "Next")}: <b>${levelName(level() + 1)}</b>. ${L("Erfahrung gibt es für Deals, Hacks, Tipps und Sterne.", "Deals, hacks, tips and stars give experience.")}` : L("Höher geht's nicht. Chef Bruno hat Angst vor dir.", "You can't get higher. Boss Bruno is afraid of you.")}</p></div></div>
+      <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
+      <div class="hatgrid">${HATS.map((h) => {
+        const open = unlocked(h);
+        return `<button class="${open ? "" : "locked"} ${wornHat() === h.id ? "on" : ""}" ${open ? `data-act="hat" data-v="${h.id}"` : "disabled"} title="${open ? h[uiLang()] : how(h)}">${art.hatArt(h.id, 44)}<small>${open ? h[uiLang()] : `🔒 ${how(h)}`}</small></button>`;
+      }).join("")}</div>
+      <h3>📖 ${L("Album", "Album")} <small>${album.filter((x) => career.callers[x.id] || career.exposed[x.id]).length}/${album.length} ${L("Anrufer", "callers")} · ${career.intel.length}/${secrets} ${L("Geheimnisse", "secrets")}</small></h3>
+      <div class="album">${album
+        .map((x) => {
+          const n = career.callers[x.id] ?? 0;
+          const caught = career.exposed[x.id] ?? 0;
+          const seen = n || caught || career.intel.some((i) => i.startsWith(`${x.id}/`));
+          const found = x.intel.filter((i) => career.intel.includes(`${x.id}/${i.id}`));
+          return `<div class="${seen ? "" : "unknown"}" title="${esc(found.map((i) => i.label).join("\n"))}">${seen ? art.caller(x.avatar, 50, caught > 0) : art.unknown(50)}<div><b>${seen ? esc(caught && x.baiter ? x.baiter.realName : x.name) : "???"}</b><small>${
+            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : L("noch nie gehört", "never met")
+          }${seen ? ` · 🔓 ${found.length}/${x.intel.length}` : ""}</small></div></div>`;
+        })
+        .join("")}</div>
+    </div></div>`;
 }
 
 /* ---------------- review ---------------- */
 
 function mountReview(): Mounted {
   stage.innerHTML = `<section class="screen boss">
-    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div></div>
+    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div><div id="my-career"></div></div>
     <div class="panel report" id="report"></div>
   </section>`;
   return {
     key: "review",
     update() {
       const r = S!.review!;
-      if (scored !== `${S!.code}:${r.day}`) {
-        scored = `${S!.code}:${r.day}`;
+      const mine = r.rows.find((x) => x.playerId === me);
+      if (scored !== dayKey()) {
+        scored = dayKey();
         tokiScore(r.bucks);
       }
-      $("#speech")!.textContent = `«${r.line}»`;
+      $("#speech")!.textContent = qu(r.line);
+      $("#my-career")!.innerHTML = mine ? careerStrip(earn(dayKey(), xpForDay(mine.stats, r.stars, S!.mission?.done ?? false))) : "";
       $("#report")!.innerHTML = `
         <div class="row" style="gap:16px">
-          <div><div style="font-size:13px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:var(--teal)">Feierabend · Tag ${r.day}</div><h1>Chef-Bewertung</h1></div>
-          <div class="stars" style="margin-left:auto" aria-label="${r.stars} von 5 Sternen">${[1, 2, 3, 4, 5].map((i) => art.star(i <= r.stars)).join("")}</div>
+          <div><div style="font-size:13px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:var(--teal)">${L(`Feierabend · Tag ${r.day}`, `Closing time · Day ${r.day}`)}</div><h1>${L(`Chef-Bewertung`, `Boss' review`)}</h1></div>
+          <div class="stars" style="margin-left:auto" aria-label="${r.stars} ${L("von 5 Sternen", "of 5 stars")}">${[1, 2, 3, 4, 5].map((i) => art.star(i <= r.stars)).join("")}</div>
         </div>
         <div class="resgrid">
-          <div><small>Tagesquote</small><b>${r.bucks} / ${r.quota}</b> <span class="chip" style="background:${r.bucks >= r.quota ? "var(--mint)" : "#ffd4d4"}">${r.bucks >= r.quota ? "✔ geschafft" : "✘ verfehlt"}</span></div>
-          <div><small>Anrufe</small><b>${r.calls}</b> <span class="chip">${r.wins} erfolgreich</span></div>
-          <div><small>Aufgelegt</small><b>${r.hangups}</b> ${r.baited ? `<span class="chip" style="background:#ffd4d4">${r.baited} Scambaiter</span>` : ""}</div>
+          <div><small>${L("Tagesquote", "Daily quota")}</small><b>${r.bucks} / ${r.quota}</b> <span class="chip" style="background:${r.bucks >= r.quota ? "var(--mint)" : "#ffd4d4"}">${r.bucks >= r.quota ? L("✔ geschafft", "✔ reached") : L("✘ verfehlt", "✘ missed")}</span></div>
+          <div>${L("<small>Anrufe</small>", "<small>Calls</small>")}<b>${r.calls}</b> <span class="chip">${L(`${r.wins} erfolgreich`, `${r.wins} successful`)}</span></div>
+          <div>${L("<small>Aufgelegt</small>", "<small>Hung up</small>")}<b>${r.hangups}</b> ${r.baited ? `<span class="chip" style="background:#ffd4d4">${r.baited} Scambaiter</span>` : ""}</div>
         </div>
-        <table><tr><th>Bro</th><th>Anrufe</th><th>Erfolge</th><th>Hacks</th><th>Tipps</th><th>Bro-Bucks</th><th>Auszeichnung</th></tr>
-          ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.tips}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
+        <table class="${r.rows.length > 5 ? "dense" : ""}"><tr><th>Bro</th><th>${L("Anrufe", "Calls")}</th><th>${L("Erfolge", "Deals")}</th><th>Hacks</th><th>${L("Tipps", "Tips")}</th><th>Bro-Bucks</th><th>${L("Auszeichnung", "Award")}</th></tr>
+          ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28, row.hat)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.tips}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
         </table>
         <div class="notes">
-          <div><b class="display" style="font-size:17px">📝 Notizen vom Chef</b><br>${r.notes.map(esc).join("<br>")}</div>
-          <div><b class="display" style="font-size:17px">📅 Morgen: Tag ${r.day + 1}</b><br>Quote: <b>${r.nextQuota} BB</b><br>Team-Kasse: <b>${S!.wallet} BB</b> für den Shop</div>
+          <div><b class="display" style="font-size:17px">${L(`📝 Notizen vom Chef`, `📝 The boss' notes`)}</b><br>${r.notes.map(esc).join("<br>")}</div>
+          ${S!.finaleNext
+            ? `<div class="finale-note"><b class="display" style="font-size:17px">🌩️ ${L("Morgen: DAS FINALE", "Tomorrow: THE FINALE")}</b><br>${L("Der Grosskunde ruft an. Je mehr Sterne ihr habt, desto freundlicher ist er.", "The big client calls. The more stars you have, the friendlier he is.")}</div>`
+            : `<div><b class="display" style="font-size:17px">📅 ${L("Morgen: Tag", "Tomorrow: Day")} ${r.day + 1}</b><br>${L("Quote", "Quota")}: <b>${r.nextQuota} BB</b><br>${L("Team-Kasse", "Team wallet")}: <b>${S!.wallet} BB</b> ${L("für den Shop", "for the shop")}</div>`}
         </div>
-        <div class="row" style="margin-top:auto; justify-content:flex-end">
+        <div class="row next-row">
           ${isHost()
-            ? `<button class="btn ghost" data-act="nextday">▶ Tag ${r.day + 1} starten</button><button class="btn pink" data-act="toshop">🛒 Ab in den Shop</button>`
-            : `<p class="hint">Warte auf ${esc(player(S!.hostId)?.name ?? "den Host")}…</p><button class="btn ghost sm" data-act="leave">🚪 Verlassen</button>`}
+            ? `<button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
+            : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(S!.hostId)?.name ?? L("den Host", "the host"))}…</p><button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
         </div>`;
     },
   };
@@ -869,11 +1034,11 @@ function mountShop(): Mounted {
     update() {
       const s = S!;
       $("#shop-h")!.innerHTML = `<span>${art.item.vending}</span>
-        <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? "Kauf Upgrades und neue Maschen für die nächste Schicht." : "Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft."}</div></div>
+        <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? L("Kauf Upgrades und neue Maschen für die nächste Schicht.", "Buy upgrades and new schemes for the next shift.") : L("Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.", "The team buys together: everyone votes, the host pays.")}</div></div>
         <div class="wallet">💰 ${s.wallet} BB</div>
-        ${isHost() ? `<button class="btn pink" data-act="nextday">▶ Tag ${s.day + 1}</button>` : `<span class="hint">Warte auf den Host…</span>`}`;
-      const inTab = (tab: typeof shopTab) => SHOP.filter((it) => !!it.scheme === (tab === "schemes"));
-      const tabs = [["upgrades", "🛠 Upgrades"], ["schemes", "🎭 Neue Maschen"]] as const;
+        ${isHost() ? `<button class="btn pink" data-act="nextday">${s.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : `▶ ${L("Tag", "Day")} ${s.day + 1}`}</button>` : `<span class="hint">${L("Warte auf den Host…", "Waiting for the host…")}</span>`}`;
+      const inTab = (tab: typeof shopTab) => world().shop.filter((it) => !!it.scheme === (tab === "schemes"));
+      const tabs = [["upgrades", "🛠️ Upgrades"], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")]] as const;
       $("#shop-tabs")!.innerHTML = tabs
         .map(([id, label]) => {
           const list = inTab(id);
@@ -888,13 +1053,13 @@ function mountShop(): Mounted {
         const price = priceFor(it.price, s.priceFactor);
         const missing = price - s.wallet;
         return `<div class="panel item ${owned ? "owned" : ""}" data-item="${it.id}">
-          ${owned ? `<span class="tag" style="background:var(--teal)">Gekauft</span>` : voters.length >= 2 ? `<span class="tag">Beliebt</span>` : ""}
+          ${owned ? `<span class="tag" style="background:var(--teal)">${L("Gekauft</span>", "Bought</span>")}` : voters.length >= 2 ? `<span class="tag">${L("Beliebt</span>", "Popular</span>")}` : ""}
           <div class="art" style="background:${it.bg}">${art.item[it.art] ?? ""}</div>
-          <h3>${esc(it.title.replace(/^Masche: /, ""))}</h3><p>${esc((s.players.length === 1 && it.soloText) || it.text)}${it.scheme ? ` <b>${schemeById(it.scheme)?.amount} BB pro Deal.</b>` : ""}</p>
+          <h3>${esc(it.title.replace(/^(Masche|Scheme): /, ""))}</h3><p>${esc((s.players.length === 1 && it.soloText) || it.text)}${it.scheme ? ` <b>${world().scheme(it.scheme)?.amount} ${L("BB pro Deal.", "BB per deal.")}</b>` : ""}</p>
           <div class="votes" title="${esc(voters.map((v) => v.name).join(", "))}">${voters.slice(0, 3).map((v) => avatar(v, 26)).join("")}${voters.length > 3 ? `<b>+${voters.length - 3}</b>` : ""}</div>
-          <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="Es fehlen noch ${missing} Bro-Bucks"` : ""}>${owned ? "✔" : `${price} BB`}</span>
-            ${owned ? "" : `${s.players.length === 1 ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? "Stimme zurücknehmen" : "Dafür stimmen"}">👍</button>`}
-              ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>Kaufen</button>` : ""}`}
+          <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="${L(`Es fehlen noch ${missing} Bro-Bucks`, `${missing} Bro-Bucks missing`)}"` : ""}>${owned ? "✔" : `${price} BB`}</span>
+            ${owned ? "" : `${s.players.length === 1 ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? L("Stimme zurücknehmen", "Take back your vote") : L("Dafür stimmen", "Vote for it")}">👍</button>`}
+              ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>${L("Kaufen</button>", "Buy</button>")}` : ""}`}
           </div></div>`;
       }).join("");
     },
@@ -906,18 +1071,19 @@ function mountShop(): Mounted {
 function showTutorial(step = 0) {
   const box = $("#overlay");
   if (!box) return;
+  const TUTORIAL = tour();
   const t = TUTORIAL[step];
   const last = step === TUTORIAL.length - 1;
   box.innerHTML = `<div class="overlay"><div class="dim"></div>
-    <div class="panel modal tut" role="dialog" aria-label="Anleitung" data-step="${step}">
-      <button class="btn xs ghost tut-skip" data-act="tutskip">Überspringen ✕</button>
+    <div class="panel modal tut" role="dialog" aria-label="${L("Anleitung", "How to play")}" data-step="${step}">
+      <button class="btn xs ghost tut-skip" data-act="tutskip">${L("Überspringen ✕", "Skip ✕")}</button>
       <div class="tut-art" style="background:${t.bg}">${t.art}</div>
       <h2>${esc(t.title)}</h2>
       <p>${esc(t.text)}</p>
       <div class="tut-dots">${TUTORIAL.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>
       <div class="row" style="justify-content:space-between">
-        <button class="btn ghost sm" data-act="tutprev" ${step === 0 ? "disabled" : ""}>← Zurück</button>
-        <button class="btn ${last ? "pink" : ""} sm" data-act="tutnext" autofocus>${last ? "Los geht's! 📞" : "Weiter →"}</button>
+        <button class="btn ghost sm" data-act="tutprev" ${step === 0 ? "disabled" : ""}>${L("← Zurück", "← Back")}</button>
+        <button class="btn ${last ? "pink" : ""} sm" data-act="tutnext" autofocus>${last ? L("Los geht's! 📞", "Let's go! 📞") : L("Weiter →", "Next →")}</button>
       </div>
     </div></div>`;
 }
@@ -933,26 +1099,27 @@ function closeTutorial() {
 function showBaiter(name: string, penalty: number, victim: string) {
   const box = $("#overlay");
   if (!box) return;
-  const disguise = PERSONAS.find((p) => p.baiter?.realName === name);
+  const disguise = world().personas.find((p) => p.baiter?.realName === name);
+  const cats = L("🐱 Katzen.exe", "🐱 Cats.exe");
   const pops = [
-    ["🐱 Katzen.exe", "Glückwunsch! Sie haben 400 Katzen abonniert!", 70, 120, -6],
-    ["🐱 Katzen.exe", "Miau. Miau. Miau. (387 weitere)", 1010, 150, 5],
-    ["🎺 Panflöte.mp3", "Ihr Headset spielt jetzt nur noch Panflöte.", 90, 520, 3],
-    ["🐱 Katzen.exe", "Neue Katze! Sie heisst Kevin.", 1030, 510, -4],
-    ["🧦 Socken.zip", "Sie haben 12 Paar Fantasie-Socken bestellt.", 560, 620, 2],
+    [cats, L("Glückwunsch! Sie haben 400 Katzen abonniert!", "Congratulations! You have subscribed to 400 cats!"), 70, 120, -6],
+    [cats, L("Miau. Miau. Miau. (387 weitere)", "Meow. Meow. Meow. (387 more)"), 1010, 150, 5],
+    [L("🎺 Panflöte.mp3", "🎺 Panpipes.mp3"), L("Ihr Headset spielt jetzt nur noch Panflöte.", "Your headset will only play pan pipes from now on."), 90, 520, 3],
+    [cats, L("Neue Katze! Sie heisst Kevin.", "New cat! It's called Kevin."), 1030, 510, -4],
+    [L("🧦 Socken.zip", "🧦 Socks.zip"), L("Sie haben 12 Paar Fantasie-Socken bestellt.", "You have ordered 12 pairs of fantasy socks."), 560, 620, 2],
   ];
   box.innerHTML = `<div class="overlay">
     <div class="dim"></div>
     ${pops.map(([t, p, x, y, r]) => `<div class="popup" data-act="pop" style="left:${x}px; top:${y}px; transform:rotate(${r}deg)"><div class="wt"><span>${t}</span><span>✕</span></div><p>${p}</p></div>`).join("")}
     <div class="panel twist">
-      <div class="band">PLOT-TWIST! SCAMBAITER!</div>
+      <div class="band">${L("PLOT-TWIST! SCAMBAITER!", "PLOT TWIST! SCAMBAITER!")}</div>
       <div class="body">
         <div class="portrait">${art.caller(disguise?.avatar ?? "agent", 190, true)}</div>
         <div>
-          <h2 style="font-size:28px; line-height:1">«${esc(disguise?.name ?? "Herr Blümchen")}» ist in Wahrheit<br><span style="color:var(--pink)">${esc(name)}</span>!</h2>
-          <p style="font-size:16px; margin-top:8px">«Haha! Ich habe ${esc(victim)} die ganze Zeit hingehalten. Jetzt schlage ICH zurück!»</p>
-          <div class="effects"><div>💸 Team verliert bis zu <b>${penalty} Bro-Bucks</b></div><div>🐱 Katzen-Pop-ups auf allen Bildschirmen</div><div>🎺 Headsets spielen Panflöte</div></div>
-          <button class="btn mint" data-act="unbait">🧹 Pop-ups wegklicken</button>
+          <h2 style="font-size:28px; line-height:1">${qu(esc(disguise?.name ?? "?"))} ${L("ist in Wahrheit", "is really")}<br><span style="color:var(--pink)">${esc(name)}</span>!</h2>
+          <p style="font-size:16px; margin-top:8px">${L(`«Haha! Ich habe ${esc(victim)} die ganze Zeit hingehalten. Jetzt schlage ICH zurück!»`, `“Haha! I've been stringing ${esc(victim)} along the whole time. Now it's MY turn!”`)}</p>
+          <div class="effects"><div>${L(`💸 Team verliert bis zu <b>${penalty} Bro-Bucks</b>`, `💸 The team loses up to <b>${penalty} Bro-Bucks</b>`)}</div><div>${L("🐱 Katzen-Pop-ups auf allen Bildschirmen", "🐱 Cat pop-ups on every screen")}</div><div>${L("🎺 Headsets spielen Panflöte", "🎺 Headsets play pan pipes")}</div></div>
+          <button class="btn mint" data-act="unbait">${L("🧹 Pop-ups wegklicken", "🧹 Click the pop-ups away")}</button>
         </div>
       </div>
     </div>
@@ -979,6 +1146,32 @@ stage.addEventListener("click", async (e) => {
       saveProfile();
       screen?.update();
       break;
+    case "lang":
+    case "roomlang":
+      if (el.dataset.act === "roomlang") send({ t: "settings", lang: v === "en" ? "en" : "de" });
+      else {
+        setUiLang(v === "en" ? "en" : "de");
+        render(true);
+        frame();
+      }
+      break;
+    case "career":
+      showCareer();
+      break;
+    case "careerclose":
+      $("#overlay")!.innerHTML = "";
+      render(true);
+      break;
+    case "hat":
+      if (wear(v)) {
+        sfx.tap();
+        if (S) send({ t: "look", ...look() });
+        showCareer();
+      }
+      break;
+    case "after":
+      send({ t: "after", what: v === "retry" ? "retry" : v === "new" ? "new" : "endless" });
+      break;
     case "create":
       await createAndJoin();
       break;
@@ -989,10 +1182,10 @@ stage.addEventListener("click", async (e) => {
       link.searchParams.set("room", S!.code);
       const server = new URLSearchParams(location.search).get("server");
       if (server) link.searchParams.set("server", server);
-      const text = inToki ? S!.code : `Komm in meinen Raum bei «Scam with your Bros»: ${link.toString()} (Code ${S!.code})`;
+      const text = inToki ? S!.code : `${L("Komm in meinen Raum bei «Scam with your Bros»:", "Join my room in “Scam with your Bros”:")} ${link.toString()} (Code ${S!.code})`;
       try {
         await navigator.clipboard.writeText(text);
-        toast(inToki ? "Code kopiert!" : "Einladung mit Link kopiert!", "good");
+        toast(inToki ? L("Code kopiert!", "Code copied!") : L("Einladung mit Link kopiert!", "Invitation with link copied!"), "good");
       } catch {
         toast(`Code: ${S!.code}`);
       }
@@ -1008,7 +1201,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "start" });
       break;
     case "endday":
-      if (confirm("Schicht für alle beenden und zur Chef-Bewertung?")) send({ t: "endDay" });
+      if (confirm(L("Schicht für alle beenden und zur Chef-Bewertung?", "End the shift for everyone and go to the boss' review?"))) send({ t: "endDay" });
       break;
     case "answer":
       listenId = null;
@@ -1035,8 +1228,8 @@ stage.addEventListener("click", async (e) => {
       break;
     case "voice": {
       const on = toggleVoice();
-      el.textContent = on ? "🗣" : "🤐";
-      toast(on ? "🗣 Die Anrufer sprechen jetzt laut." : "🤐 Stimmen aus.");
+      el.textContent = on ? "🗣️" : "🤐";
+      toast(on ? L("🗣️ Die Anrufer sprechen jetzt laut.", "🗣️ The callers talk out loud now.") : L("🤐 Stimmen aus.", "🤐 Voices off."));
       break;
     }
     case "listen":
@@ -1101,7 +1294,7 @@ stage.addEventListener("click", async (e) => {
       break;
     case "tutnext": {
       const step = Number($(".tut")?.dataset.step ?? 0);
-      if (step >= TUTORIAL.length - 1) closeTutorial();
+      if (step >= tour().length - 1) closeTutorial();
       else showTutorial(step + 1);
       break;
     }
@@ -1124,7 +1317,7 @@ stage.addEventListener("submit", (e) => {
       saveProfile();
       const code = normalizeCode($<HTMLInputElement>("#code")!.value);
       if (!code) {
-        titleError = "Ein Raumcode hat 5 Zeichen (Buchstaben und Zahlen).";
+        titleError = L("Ein Raumcode hat 5 Zeichen (Buchstaben und Zahlen).", "A room code has 5 characters (letters and numbers).");
         renderTitleError(titleError);
         return;
       }
@@ -1149,7 +1342,16 @@ stage.addEventListener("submit", (e) => {
       const input = $<HTMLInputElement>("#say")!;
       const call = myCall();
       if (!call || call.thinking || !input.value.trim()) return;
-      send({ t: "say", callId: call.id, text: input.value });
+      const say = () => {
+        lastSay = Date.now();
+        send({ t: "say", callId: call.id, text });
+      };
+      // the server ignores messages that come too quickly: hold a fast one back for a moment
+      const text = input.value;
+      clearTimeout(sayTimer);
+      const wait = lastSay + RULES.sayCooldown * 1000 - Date.now();
+      if (wait > 0) sayTimer = window.setTimeout(say, wait);
+      else say();
       sfx.send();
       input.value = "";
       break;
@@ -1172,7 +1374,7 @@ function tickTimers() {
     const clock = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
     stage.querySelectorAll<HTMLElement>("[data-clock]").forEach((el) => {
       el.textContent = clock;
-      el.title = `noch ${mmss(S!.dayEndsAt - t)}`;
+      el.title = L(`noch ${mmss(S!.dayEndsAt - t)}`, `${mmss(S!.dayEndsAt - t)} left`);
     });
   }
 }
@@ -1180,15 +1382,17 @@ setInterval(tickTimers, 250);
 
 render();
 wakeServer();
-document.body.insertAdjacentHTML(
-  "beforeend",
-  `<div class="reconnect" id="reconnect" role="status">📡 Verbindung unterbrochen. Ich verbinde dich neu…</div>`,
-);
-document.body.insertAdjacentHTML(
-  "beforeend",
-  `<div class="rotate" id="rotate"><div><span class="ph">📱</span><b>Bitte dreh dein Handy quer</b>Das Callcenter braucht Platz für Anrufer, Chat und Team.<br><button type="button" id="rotate-skip">Trotzdem so spielen</button></div></div>`,
-);
-document.getElementById("rotate-skip")?.addEventListener("click", () => document.getElementById("rotate")?.classList.add("dismissed"));
+/** Notices outside the stage: a lost connection, and phones held upright. */
+function frame() {
+  document.getElementById("frame")?.remove();
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div id="frame"><div class="reconnect" id="reconnect" role="status">📡 ${L("Verbindung unterbrochen. Ich verbinde dich neu…", "Connection lost. Reconnecting you…")}</div>
+    <div class="rotate" id="rotate"><div><span class="ph">📱</span><b>${L("Bitte dreh dein Handy quer", "Please turn your phone sideways")}</b>${L("Das Callcenter braucht Platz für Anrufer, Chat und Team.", "The call center needs room for callers, chat and team.")}<br><button type="button" id="rotate-skip">${L("Trotzdem so spielen", "Play like this anyway")}</button></div></div></div>`,
+  );
+  document.getElementById("rotate-skip")?.addEventListener("click", () => document.getElementById("rotate")?.classList.add("dismissed"));
+}
+frame();
 // reloaded in the middle of a game: straight back to the same seat
 const before = lastRoom();
 if (before && (!linkCode() || linkCode() === before)) join(before);
@@ -1222,11 +1426,15 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $(".career")) {
+    $("#overlay")!.innerHTML = "";
+    return;
+  }
   const tut = $(".tut");
   if (!tut) return;
   const step = Number(tut.dataset.step ?? 0);
   if (e.key === "Escape") closeTutorial();
-  else if (e.key === "ArrowRight") step >= TUTORIAL.length - 1 ? closeTutorial() : showTutorial(step + 1);
+  else if (e.key === "ArrowRight") step >= tour().length - 1 ? closeTutorial() : showTutorial(step + 1);
   else if (e.key === "ArrowLeft" && step > 0) showTutorial(step - 1);
 });
 

@@ -51,6 +51,26 @@ export const RULES = {
   vipPenalty: 8,
 };
 
+/** The finale: after this day the big client calls, once per game. */
+export const FINALE = {
+  day: 5,
+  moods: 3,
+  /** Proof points per mood: small teams, bigger teams (from 3 players). */
+  perMood: 2,
+  perMoodTeam: 3,
+  /** Seconds for the whole call: basis, and extra for bigger teams. */
+  seconds: 270,
+  secondsTeam: 360,
+  /** Seconds one Bro has to say something before the phone moves on. */
+  turnSeconds: 45,
+  silencePenalty: 5,
+  /** Start trust: a basis plus this much per average star. */
+  trustBase: 10,
+  trustPerStar: 6,
+  /** Seconds the last words stay on screen before the credits. */
+  linger: 6,
+};
+
 /** Short office events during the shift. Durations in seconds. */
 export const HAPPENINGS = {
   boss: { emoji: "👔", title: "Chef hört mit!", text: "Erfolge zählen doppelt, aufgelegte Anrufe kosten 30 Bro-Bucks.", seconds: 30 },

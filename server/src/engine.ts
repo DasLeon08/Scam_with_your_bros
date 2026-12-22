@@ -1,37 +1,37 @@
 import {
   BIG_DEAL,
-  BOSS,
   COLORS,
-  HAIRS,
+  FINALE,
   HACK_ICONS,
-  HAPPENINGS,
-  INTERN,
-  MISSIONS,
-  PERSONAS,
+  HAIRS,
+  HATS,
+  LEVELS,
   RULES,
   SCHEMES,
   UPGRADES,
-  personaById,
+  isLang,
+  pack,
   priceFor,
   quotaFor,
   sanitizeName,
   sanitizeText,
-  schemeById,
-  shopItemById,
   shortName,
   starsFor,
   teamFactor,
+  tr,
   type CallMsg,
   type CallOutcome,
   type CallView,
   type ChatMsg,
   type ClientMsg,
+  type Ending,
   type FoundIntel,
   type GameEvent,
   type HackKind,
   type HackView,
   type Happening,
   type HappeningId,
+  type Lang,
   type MissionDef,
   type Persona,
   type Phase,
@@ -66,6 +66,8 @@ interface Player {
   name: string;
   color: string;
   hair: string;
+  hat: string;
+  level: number;
   connected: boolean;
   joinedAt: number;
   lastSay: number;
@@ -74,6 +76,8 @@ interface Player {
   goneAt: number;
   callId: string | null;
   stats: PlayerStats;
+  /** Everything since the first day, for the credits. */
+  total: PlayerStats;
 }
 
 interface Call {
@@ -116,6 +120,11 @@ const REGULAR_LINES = {
     happy: ["Bros Inc.! Meine Lieblingsnummer! Die {goal} war mega. Was gibt's heute?", "Yo, ihr wieder! Seit der {goal} läuft's. Was habt ihr diesmal?"],
     angry: ["Ihr schon WIEDER? Letztes Mal war richtig schwach. Wer bist du überhaupt?", "Bros Inc.? Uff. Letztes Mal war's ein Reinfall. Wer ist da?"],
     sold: ["Hä, das hatten wir doch schon! Die {goal} hab ich längst.", "Schon wieder? Die {goal} hab ich doch schon!"],
+  },
+  en: {
+    happy: ["Bros Inc.! How nice of you to call again. The {goal} was a dream! What is it today?", "Oh, you again! Everything has been better since the {goal}. What is it this time?"],
+    angry: ["You AGAIN? The last call was outrageous! Who are you, anyway?", "Bros Inc.? I haven't forgotten the last time. Who am I talking to?"],
+    sold: ["Hang on, we've done that one! I already have the {goal}.", "Again? I only just bought the {goal}!"],
   },
 };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -161,12 +170,28 @@ export class GameEngine {
   private soldToday = new Set<string>();
   /** The intern who helps a lone player: which call he works on, and when he is done. */
   private intern: { callId: string; doneAt: number } | null = null;
-  private internIdle = INTERN.idle[0];
+  private internIdle = 0;
+  private lang: Lang = "de";
+  /** The big client's call: which moods, how far, whose turn. */
+  private finale: { callId: string; order: string[]; index: number; turnEndsAt: number } | null = null;
+  private finaleDone = false;
+  private ending: Ending | null = null;
+  private history: Ending["days"] = [];
+  private best: Ending["best"] = null;
 
   constructor(code: string, io: EngineIO) {
     this.code = code;
     this.io = io;
-    this.bossLine = this.pick(BOSS.lobby);
+    this.bossLine = this.pick(this.world.boss.lobby);
+  }
+
+  /** All texts of the game world in the room's language. */
+  private get world() {
+    return pack(this.lang);
+  }
+
+  private L(de: string, en: string) {
+    return tr(this.lang, de, en);
   }
 
   isHost(id: string) {
@@ -187,7 +212,7 @@ export class GameEngine {
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
-  join(hello: { name: unknown; color: unknown; hair: unknown; token?: unknown }): { id: string; token: string } | null {
+  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; lang?: unknown; token?: unknown }): { id: string; token: string } | null {
     const back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
     if (back) {
       back.connected = true;
@@ -201,6 +226,8 @@ export class GameEngine {
     if (this.players.size >= RULES.maxPlayers) {
       for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     }
+    // the first player decides which language the callers speak
+    if (!this.players.size && this.phase === "lobby" && isLang(hello.lang)) this.setLang(hello.lang);
     const id = `p${++this.seq}`;
     const token = this.randomToken();
     const color = typeof hello.color === "string" && COLORS.includes(hello.color) ? hello.color : COLORS[this.players.size % COLORS.length];
@@ -211,6 +238,8 @@ export class GameEngine {
       name: this.uniqueName(sanitizeName(hello.name)),
       color,
       hair,
+      hat: hatOf(hello.hat),
+      level: levelOf(hello.level),
       connected: true,
       joinedAt: this.io.now(),
       lastSay: 0,
@@ -218,10 +247,11 @@ export class GameEngine {
       goneAt: 0,
       callId: null,
       stats: emptyStats(),
+      total: emptyStats(),
     });
     this.order.push(id);
     this.ensureHost();
-    this.systemChat(`${this.players.get(id)!.name} ist der Schicht beigetreten.`);
+    this.systemChat(`${this.players.get(id)!.name} ${this.L("ist der Schicht beigetreten.", "joined the shift.")}`);
     this.touch();
     this.flush();
     return { id, token };
@@ -266,18 +296,26 @@ export class GameEngine {
     const host = id === this.hostId;
     switch (msg.t) {
       case "settings":
-        if (host && this.phase === "lobby" && (RULES.dayOptions as readonly number[]).includes(msg.daySeconds)) {
-          this.daySeconds = msg.daySeconds;
-          this.touch();
-        }
+        if (!host || this.phase !== "lobby") break;
+        if (msg.daySeconds !== undefined && (RULES.dayOptions as readonly number[]).includes(msg.daySeconds)) this.daySeconds = msg.daySeconds;
+        if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
+        this.touch();
+        break;
+      case "look":
+        if (COLORS.includes(msg.color)) p.color = msg.color;
+        if (HAIRS.includes(msg.hair)) p.hair = msg.hair;
+        p.hat = hatOf(msg.hat);
+        p.level = levelOf(msg.level);
+        this.touch();
         break;
       case "start":
         if (!host || this.phase !== "lobby") break;
         this.day = 1;
+        this.game++;
         this.startDay();
         break;
       case "endDay":
-        if (host && this.phase === "day") this.endDay();
+        if (host && this.phase === "day" && !this.finale) this.endDay();
         break;
       case "chat":
         this.onChat(p, msg.text);
@@ -297,8 +335,9 @@ export class GameEngine {
         break;
       case "hangup": {
         const call = this.calls.find((c) => c.id === msg.callId && c.playerId === id && !c.ended);
-        if (call) {
-          call.messages.push(this.sys(`${p.name} hat aufgelegt.`));
+        // nobody hangs up on the big client
+        if (call && !this.finale) {
+          call.messages.push(this.sys(`${p.name} ${this.L("hat aufgelegt.", "hung up.")}`));
           this.endCall(call, "dropped");
         }
         break;
@@ -326,16 +365,27 @@ export class GameEngine {
         break;
       case "nextDay":
         if (host && (this.phase === "review" || this.phase === "shop") && this.review) {
-          this.day++;
-          this.startDay();
+          if (this.finaleNext) this.startFinale();
+          else {
+            this.day++;
+            this.startDay();
+          }
         }
+        break;
+      case "after":
+        if (host && this.phase === "ending") this.afterFinale(msg.what);
         break;
     }
     this.flush();
   }
 
+  private setLang(lang: Lang) {
+    this.lang = lang;
+    this.bossLine = this.pick(this.world.boss.lobby);
+  }
+
   private onChat(p: Player, raw: unknown) {
-    const { text, removed } = sanitizeText(raw, 200);
+    const { text, removed } = sanitizeText(raw, 200, this.lang);
     if (!text) return;
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     this.chat.push({ id: ++this.chatId, playerId: p.id, text, at: this.io.now() });
@@ -357,6 +407,8 @@ export class GameEngine {
   private startDay() {
     const now = this.io.now();
     this.phase = "day";
+    this.finale = null;
+    this.ending = null;
     this.quota = this.quotaOf(this.day);
     this.priceFactor = teamFactor(this.connectedCount);
     this.bucks = 0;
@@ -381,9 +433,9 @@ export class GameEngine {
     }
     this.spawnCaller();
     this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
-    this.setBoss(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`);
-    this.systemChat(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`);
-    if (this.alone) this.systemChat(INTERN.hello);
+    this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
+    this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
+    if (this.alone) this.systemChat(this.world.intern.hello);
     this.touch();
   }
 
@@ -396,6 +448,8 @@ export class GameEngine {
     const rows = this.order.map((id) => this.players.get(id)!).filter(Boolean);
     const total = (k: keyof PlayerStats) => rows.reduce((n, p) => n + p.stats[k], 0);
     const stars = starsFor(this.bucks, this.quota);
+    this.history.push({ day: this.day, stars, bucks: this.bucks, quota: this.quota });
+    for (const p of rows) addStats(p);
 
     const top = (k: keyof PlayerStats) => {
       let best: Player | null = null;
@@ -406,29 +460,29 @@ export class GameEngine {
     const give = (p: Player | null, award: string) => {
       if (p && !awards.has(p.id)) awards.set(p.id, award);
     };
-    give(top("bucks"), "🍞 Goldener Toaster");
-    give(top("hacks"), "💻 Hacker-Hamster");
-    give(top("tips"), "🤫 Souffleur des Tages");
-    for (const p of rows) if (p.stats.baited > 0) give(p, "🐱 Katzen-Abonnent");
-    give(top("hangups"), "😤 Meist aufgelegt");
+    give(top("bucks"), this.L("🍞 Goldener Toaster", "🍞 Golden Toaster"));
+    give(top("hacks"), this.L("💻 Hacker-Hamster", "💻 Hacker Hamster"));
+    give(top("tips"), this.L("🤫 Souffleur des Tages", "🤫 Whisperer of the Day"));
+    for (const p of rows) if (p.stats.baited > 0) give(p, this.L("🐱 Katzen-Abonnent", "🐱 Cat Subscriber"));
+    give(top("hangups"), this.L("😤 Meist aufgelegt", "😤 Most Hung Up On"));
 
     const notes: string[] = [];
     const earner = top("bucks");
-    if (earner) notes.push(`+ ${earner.name}: Echtes Telefon-Talent.`);
+    if (earner) notes.push(`+ ${earner.name}: ${this.L("Echtes Telefon-Talent.", "A real phone talent.")}`);
     const hacker = top("hacks");
-    if (hacker) notes.push(`+ ${hacker.name}: Die Hack-Infos waren Gold wert.`);
+    if (hacker) notes.push(`+ ${hacker.name}: ${this.L("Die Hack-Infos waren Gold wert.", "The hacked info was worth gold.")}`);
     const whisperer = top("tips");
-    if (whisperer && notes.length < 3) notes.push(`+ ${whisperer.name}: Super Flüster-Tipps!`);
-    if (this.mission) notes.unshift(this.mission.done ? `+ Tagesaufgabe geschafft: +${this.mission.reward} Bro-Bucks` : `− Tagesaufgabe verpasst: ${this.missionTitle()}`);
+    if (whisperer && notes.length < 3) notes.push(`+ ${whisperer.name}: ${this.L("Super Flüster-Tipps!", "Great whispered tips!")}`);
+    if (this.mission) notes.unshift(this.mission.done ? `+ ${this.L("Tagesaufgabe geschafft", "Daily task done")}: +${this.mission.reward} Bro-Bucks` : `− ${this.L("Tagesaufgabe verpasst", "Daily task missed")}: ${this.missionTitle()}`);
     const victim = rows.find((p) => p.stats.baited > 0);
-    if (victim) notes.push(`− ${victim.name}: Bitte keine Katzen mehr abonnieren.`);
+    if (victim) notes.push(`− ${victim.name}: ${this.L("Bitte keine Katzen mehr abonnieren.", "No more cat subscriptions, please.")}`);
     const hung = top("hangups");
-    if (hung && notes.length < 4) notes.push(`− ${hung.name}: Weniger auflegen lassen!`);
-    if (!notes.length) notes.push("− Alle: Mehr telefonieren, weniger Kaffee trinken!");
+    if (hung && notes.length < 4) notes.push(`− ${hung.name}: ${this.L("Weniger auflegen lassen!", "Fewer hang-ups, please!")}`);
+    if (!notes.length) notes.push(this.L("− Alle: Mehr telefonieren, weniger Kaffee trinken!", "− Everyone: more calls, less coffee!"));
 
-    let line = BOSS.review[stars];
+    let line = this.world.boss.review[stars];
     if (this.bucks >= this.quota) line = `${this.bucks} Bro-Bucks! ${line}`;
-    else line = `Nur ${this.bucks} von ${this.quota} Bro-Bucks?! ${line}`;
+    else line = `${this.L(`Nur ${this.bucks} von ${this.quota} Bro-Bucks?!`, `Only ${this.bucks} of ${this.quota} Bro-Bucks?!`)} ${line}`;
 
     this.review = {
       day: this.day,
@@ -440,14 +494,14 @@ export class GameEngine {
       wins: total("wins"),
       hangups: total("hangups"),
       baited: total("baited"),
-      rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, stats: { ...p.stats }, award: awards.get(p.id) ?? "☕ Solide Schicht" })),
+      rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.stats }, award: awards.get(p.id) ?? this.L("☕ Solide Schicht", "☕ Solid Shift") })),
       notes: notes.slice(0, 4),
       nextQuota: this.quotaOf(this.day + 1),
     };
     this.wallet += this.bucks;
     this.phase = "review";
     this.setBoss(line);
-    this.systemChat(`🔔 Feierabend! ${this.bucks} / ${this.quota} Bro-Bucks.`);
+    this.systemChat(`🔔 ${this.L("Feierabend!", "Closing time!")} ${this.bucks} / ${this.quota} Bro-Bucks.`);
     this.touch();
   }
 
@@ -455,7 +509,8 @@ export class GameEngine {
 
   tick() {
     const now = this.io.now();
-    if (this.phase === "day") {
+    if (this.phase === "day" && this.finale) this.tickFinale(now);
+    else if (this.phase === "day") {
       if (now >= this.dayEndsAt) {
         this.endDay();
         this.flush();
@@ -466,7 +521,7 @@ export class GameEngine {
         if (now >= q.expiresAt) {
           this.queue = this.queue.filter((x) => x !== q);
           this.event({ kind: "missed", name: q.name });
-          this.setBoss(this.pick(BOSS.missed));
+          this.setBoss(this.pick(this.world.boss.missed));
           this.touch();
         }
       }
@@ -478,7 +533,7 @@ export class GameEngine {
       for (const c of this.calls) {
         const talker = this.players.get(c.playerId);
         if (!c.ended && (!talker || (!talker.connected && now - talker.goneAt >= RULES.callGrace * 1000))) {
-          c.messages.push(this.sys(`${talker?.name ?? "Jemand"} ist aus der Leitung geflogen.`));
+          c.messages.push(this.sys(`${talker?.name ?? this.L("Jemand", "Someone")} ${this.L("ist aus der Leitung geflogen.", "dropped off the line.")}`));
           this.endCall(c, "dropped");
         } else if (!c.ended && !c.thinking && now >= c.endsAt) {
           c.messages.push({ from: "caller", text: this.pick(c.persona.lines.timeout), at: now });
@@ -489,16 +544,7 @@ export class GameEngine {
       this.calls = this.calls.filter((c) => !c.ended || now - c.endedAt < RULES.callLinger * 1000);
       if (this.calls.length !== before) this.touch();
 
-      for (const [pid, h] of this.hacks) {
-        if (h.result === null && now >= h.endsAt) {
-          h.result = "fail";
-          h.closeAt = now + 3000;
-          this.touch();
-        } else if (h.result !== null && now >= h.closeAt) {
-          this.hacks.delete(pid);
-          this.touch();
-        }
-      }
+      this.tickHacks(now);
       this.internWorks(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.happening = null;
@@ -508,24 +554,37 @@ export class GameEngine {
         const next = this.plan.shift()!;
         if (this.dayEndsAt - now > 15_000) this.trigger(next.id);
       }
-      if (now - this.bossAt > 20_000) this.setBoss(this.pick(BOSS.idle));
+      if (now - this.bossAt > 20_000) this.setBoss(this.pick(this.world.boss.idle));
     }
     this.flush();
+  }
+
+  private tickHacks(now: number) {
+    for (const [pid, h] of this.hacks) {
+      if (h.result === null && now >= h.endsAt) {
+        h.result = "fail";
+        h.closeAt = now + 3000;
+        this.touch();
+      } else if (h.result !== null && now >= h.closeAt) {
+        this.hacks.delete(pid);
+        this.touch();
+      }
+    }
   }
 
   private spawnCaller() {
     const now = this.io.now();
     const busy = new Set([...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
-    const regular = PERSONAS.filter((p) => !p.baiter && !busy.has(p.id));
+    const regular = this.world.personas.filter((p) => !p.baiter && !busy.has(p.id));
     // never the same disguise twice in a row
-    const baiters = PERSONAS.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
+    const baiters = this.world.personas.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
     const baiter = baiters.length ? this.pick(baiters) : undefined;
     let persona: Persona | undefined;
     if (baiter && !this.baiterSpawned && this.spawned >= 2 && (this.spawned >= 5 || this.io.random() < 0.35)) persona = baiter;
     else persona = regular.length ? this.pick(regular) : undefined;
     const wanted = this.io.firstCallers?.[0];
     if (wanted && !busy.has(wanted)) {
-      persona = personaById(wanted);
+      persona = this.world.persona(wanted);
       this.io.firstCallers!.shift();
     }
     if (!persona) return;
@@ -554,7 +613,7 @@ export class GameEngine {
   private onAnswer(p: Player, callId: string) {
     if (this.phase !== "day" || p.callId) return;
     const q = this.queue.find((x) => x.id === callId);
-    const persona = q && personaById(q.personaId);
+    const persona = q && this.world.persona(q.personaId);
     if (!q || !persona) return;
     this.queue = this.queue.filter((x) => x !== q);
     this.hacks.delete(p.id);
@@ -565,10 +624,11 @@ export class GameEngine {
     const regular = this.known.get(persona.id)?.mood ?? null;
     const memory = regular === "happy" ? RULES.regularBonus : regular === "angry" ? -RULES.regularBonus : 0;
     const mind = createMind();
+    mind.mood = this.L("misstrauisch 🧐", "suspicious 🧐");
     if (regular === "happy") {
       mind.done.who = true; // they know Bros Inc. already
-      mind.mood = "freut sich 😊";
-    } else if (regular === "angry") mind.mood = "noch sauer 😠";
+      mind.mood = this.L("freut sich 😊", "happy 😊");
+    } else if (regular === "angry") mind.mood = this.L("noch sauer 😠", "still angry 😠");
     this.calls.push({
       id: q.id,
       mind,
@@ -593,17 +653,17 @@ export class GameEngine {
 
   private onScheme(p: Player, callId: string, schemeId: string) {
     const call = this.activeCallOf(p, callId);
-    const scheme = schemeById(schemeId);
+    const scheme = this.world.scheme(schemeId);
     if (!call || call.schemeId || !scheme || !this.schemes.includes(scheme.id)) return;
     call.schemeId = scheme.id;
     const memory = this.known.get(call.persona.id);
     const again = !!memory?.sold.includes(scheme.id);
     call.trust = clamp(call.trust + (call.persona.schemeAffinity[scheme.id] ?? 0) - (again ? RULES.soldPenalty : 0), 5, 95);
-    call.messages.push(this.sys(`Masche gewählt: «${scheme.title}»`));
-    const lines = REGULAR_LINES[voiceOf(call.persona.id).du ? "du" : "sie"];
-    const last = schemeById(again ? scheme.id : (memory?.sold.at(-1) ?? ""));
+    call.messages.push(this.sys(this.L(`Masche gewählt: «${scheme.title}»`, `Scheme chosen: “${scheme.title}”`)));
+    const lines = REGULAR_LINES[this.lang === "en" ? "en" : voiceOf(call.persona.id).du ? "du" : "sie"];
+    const last = this.world.scheme(again ? scheme.id : (memory?.sold.at(-1) ?? ""));
     const greet = !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
-    call.messages.push({ from: "caller", text: this.pick(greet).replace("{goal}", last?.goal ?? "Beratung"), at: this.io.now() });
+    call.messages.push({ from: "caller", text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
     this.touch();
   }
 
@@ -611,12 +671,12 @@ export class GameEngine {
     const call = this.activeCallOf(p, callId);
     if (!call || !call.schemeId || call.thinking) return;
     const now = this.io.now();
-    if (now - p.lastSay < RULES.sayCooldown * 1000) return;
-    const { text, removed } = sanitizeText(raw, 220);
+    if (now - p.lastSay < RULES.sayCooldown * 1000 - 250) return; // the client waits too; a little slack for the network
+    const { text, removed } = sanitizeText(raw, 220, this.lang);
     if (!text) return;
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     p.lastSay = now;
-    const scheme = schemeById(call.schemeId)!;
+    const scheme = this.world.scheme(call.schemeId)!;
     const persona = call.persona;
     const history = call.messages
       .filter((m) => m.from !== "system")
@@ -648,7 +708,7 @@ export class GameEngine {
       this.bucks += bonus;
       p.stats.bucks += bonus;
       this.event({ kind: "exposed", callId: call.id, playerId: p.id, bonus });
-      this.setBoss(this.pick(BOSS.exposed));
+      this.setBoss(this.pick(this.world.boss.exposed));
       this.endCall(call, "exposed");
       return;
     }
@@ -685,17 +745,18 @@ export class GameEngine {
     if (delta < 0 && this.owned.includes("cactus")) delta = Math.round(delta * RULES.cactusFactor);
     delta += bonus;
     const extra: string[] = [];
-    if (intelHit) extra.push("+ Intel genutzt");
+    if (intelHit) extra.push(this.L("+ Intel genutzt", "+ used intel"));
     if (tip) {
       delta += this.owned.includes("radio") ? UPGRADES.radioTipBonus : RULES.tipBonus;
-      extra.push(`+ Tipp von ${tip.name}`);
+      extra.push(`+ ${this.L("Tipp von", "tip from")} ${tip.name}`);
     }
     if (this.happening?.id === "coffee") {
       delta += 3;
-      extra.push("+ Kaffee-Rush ☕");
+      extra.push(this.L("+ Kaffee-Rush ☕", "+ coffee rush ☕"));
     }
     mine.delta = delta;
     mine.notes = [...extra, ...reply.notes].slice(0, 3);
+    if (delta > (this.best?.delta ?? 0)) this.best = { name: p.name, caller: persona.name, text, delta };
     call.trust = clamp(call.trust + delta, 0, 100);
     const at = this.io.now();
     if (reply.reply) call.messages.push({ from: "caller", text: reply.reply, at });
@@ -706,7 +767,7 @@ export class GameEngine {
       this.bucks -= penalty;
       p.stats.bucks -= penalty;
       this.event({ kind: "baited", callId: call.id, playerId: p.id, penalty: persona.baiter.penalty, name: persona.baiter.realName });
-      this.setBoss(this.pick(BOSS.baited));
+      this.setBoss(this.pick(this.world.boss.baited));
       this.endCall(call, "baited");
     } else if (reply.pays) {
       // the agreed price, adjusted by how much money the caller has
@@ -716,11 +777,11 @@ export class GameEngine {
       call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
-      call.messages.push(this.sys(`💸 ${persona.name} zahlt ${amount} Bro-Bucks!${doubled ? " (Chef hört mit: doppelt!)" : ""}${call.vip ? " (VIP-Bonus!)" : ""}`));
+      call.messages.push(this.sys(`💸 ${persona.name} ${this.L("zahlt", "pays")} ${amount} Bro-Bucks!${doubled ? this.L(" (Chef hört mit: doppelt!)", " (Boss is listening: double!)") : ""}${call.vip ? this.L(" (VIP-Bonus!)", " (VIP bonus!)") : ""}`));
       this.bucks += amount;
-      p.stats.bucks += amount;
+      if (!this.finale) p.stats.bucks += amount; // the big client pays the whole team
       this.event({ kind: "paid", callId: call.id, playerId: p.id, amount, name: persona.name });
-      this.setBoss(this.pick(BOSS.paid));
+      this.setBoss(this.pick(this.world.boss.paid));
       this.endCall(call, "paid");
       this.soldToday.add(scheme.id);
       this.advance("deals");
@@ -729,12 +790,15 @@ export class GameEngine {
       if (amount >= BIG_DEAL) this.advance("bigdeal");
     } else if (call.trust <= 0 || reply.hangUp) {
       call.messages.push({ from: "caller", text: this.pick(persona.lines.hangup), at });
-      this.setBoss(this.pick(BOSS.lost));
+      this.setBoss(this.pick(this.world.boss.lost));
       this.endCall(call, "hangup");
     } else if (call.turns >= persona.patience) {
       call.messages.push({ from: "caller", text: this.pick(persona.lines.timeout), at });
-      this.setBoss(this.pick(BOSS.lost));
+      this.setBoss(this.pick(this.world.boss.lost));
       this.endCall(call, "timeout");
+    } else if (this.finale) {
+      this.moodSwing(call);
+      this.passPhone(call);
     }
     this.touch();
     this.flush();
@@ -761,8 +825,8 @@ export class GameEngine {
     if (!quiet && this.happening?.id === "boss" && (outcome === "hangup" || outcome === "timeout")) {
       const penalty = Math.min(this.bucks, BOSS_PENALTY);
       this.bucks -= penalty;
-      call.messages.push(this.sys(`👔 Der Chef hat mitgehört: −${penalty} Bro-Bucks.`));
-      this.setBoss("Das habe ich gehört! Das geht von eurer Quote ab!");
+      call.messages.push(this.sys(`👔 ${this.L("Der Chef hat mitgehört", "The boss was listening")}: −${penalty} Bro-Bucks.`));
+      this.setBoss(this.L("Das habe ich gehört! Das geht von eurer Quote ab!", "I heard that! That comes off your quota!"));
     }
     this.touch();
   }
@@ -780,7 +844,7 @@ export class GameEngine {
     if (!call || call.playerId === p.id) return;
     const now = this.io.now();
     if (now - p.lastWhisper < RULES.whisperCooldown * 1000) return;
-    const { text, removed } = sanitizeText(raw, 120);
+    const { text, removed } = sanitizeText(raw, 120, this.lang);
     if (!text) return;
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     p.lastWhisper = now;
@@ -802,7 +866,7 @@ export class GameEngine {
 
   private pickMission() {
     const last = this.mission?.def.id;
-    const def = this.pick(MISSIONS.filter((m) => m.fromDay <= this.day && m.id !== last && !(m.team && this.alone)));
+    const def = this.pick(this.world.missions.filter((m) => m.fromDay <= this.day && m.id !== last && !(m.team && this.alone)));
     const goal = def.goal + (this.connectedCount >= 5 ? def.more : 0);
     this.mission = { def, goal, reward: def.reward + (this.day - 1) * 50, progress: 0, done: false };
   }
@@ -820,8 +884,8 @@ export class GameEngine {
       m.done = true;
       this.bucks += m.reward;
       this.event({ kind: "mission", title: this.missionTitle(), reward: m.reward });
-      this.systemChat(`🎯 Tagesaufgabe geschafft! +${m.reward} Bro-Bucks.`);
-      this.setBoss("Tagesaufgabe erledigt! Ich weine fast. FAST!");
+      this.systemChat(`🎯 ${this.L("Tagesaufgabe geschafft!", "Daily task done!")} +${m.reward} Bro-Bucks.`);
+      this.setBoss(this.L("Tagesaufgabe erledigt! Ich weine fast. FAST!", "Daily task done! I'm almost crying. ALMOST!"));
     }
     this.touch();
   }
@@ -834,7 +898,7 @@ export class GameEngine {
 
   /** 2–3 events spread over the day, each kind at most once. */
   private planHappenings(now: number, seconds: number): { at: number; id: HappeningId }[] {
-    const kinds = Object.keys(HAPPENINGS) as HappeningId[];
+    const kinds = Object.keys(this.world.happenings) as HappeningId[];
     for (let i = kinds.length - 1; i > 0; i--) {
       const j = Math.floor(this.io.random() * (i + 1));
       [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
@@ -852,12 +916,12 @@ export class GameEngine {
   trigger(id: HappeningId) {
     if (this.phase !== "day") return;
     const now = this.io.now();
-    const h = HAPPENINGS[id];
+    const h = this.world.happenings[id];
     const seconds = id === "blackout" && this.owned.includes("generator") ? UPGRADES.generatorSeconds : h.seconds;
     this.happening = { id, emoji: h.emoji, title: h.title, text: h.text, startedAt: now, endsAt: now + seconds * 1000 };
     this.systemChat(`${h.emoji} ${h.title} ${h.text}`);
-    if (id === "boss") this.setBoss("Ich höre jetzt mit. Enttäuscht mich nicht!");
-    if (id === "coffee") this.setBoss("Frischer Kaffee für alle! Jetzt aber Tempo!");
+    if (id === "boss") this.setBoss(this.L("Ich höre jetzt mit. Enttäuscht mich nicht!", "I'm listening now. Don't disappoint me!"));
+    if (id === "coffee") this.setBoss(this.L("Frischer Kaffee für alle! Jetzt aber Tempo!", "Fresh coffee for everyone! Now pick up the pace!"));
     if (id === "blackout") {
       // everything waits while the lights are out
       const pause = seconds * 1000;
@@ -868,14 +932,227 @@ export class GameEngine {
         hk.endsAt += pause;
         if (hk.hideAt) hk.hideAt += pause;
       }
-      this.setBoss("Wer hat den Stecker gezogen?!");
+      this.setBoss(this.L("Wer hat den Stecker gezogen?!", "Who pulled the plug?!"));
     }
     if (id === "rush") {
-      this.setBoss("Alle Mann an die Telefone!");
+      this.setBoss(this.L("Alle Mann an die Telefone!", "All hands to the phones!"));
       for (let i = 0; i < 3 && this.queue.length < RULES.maxQueue + 2; i++) this.spawnCaller();
       this.nextSpawnAt = now + RULES.spawnEvery * 1000;
     }
     this.touch();
+  }
+
+  /* ---------------- the finale ---------------- */
+
+  /** The next shift is the big client's call. */
+  private game = 0;
+  private get finaleNext() {
+    return this.day === FINALE.day && !this.finaleDone;
+  }
+
+  /** One call for the whole team: the phone goes round, and the client's mood changes. */
+  private startFinale() {
+    const talker = this.nextTalker(null);
+    if (!talker) return;
+    const now = this.io.now();
+    const { bigClient: persona, bigScheme: scheme } = this.world;
+    const team = this.connectedCount >= 3;
+    this.phase = "day";
+    this.ending = null;
+    this.queue = [];
+    this.calls = [];
+    this.hacks.clear();
+    this.happening = null;
+    this.plan = [];
+    this.mission = null;
+    this.intern = null;
+    this.bucks = 0;
+    for (const p of this.players.values()) {
+      p.stats = emptyStats();
+      p.callId = null;
+    }
+    const order = persona.big!.moods.map((m) => m.id);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(this.io.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    // the better the days before, the better your reputation
+    const stars = this.history.reduce((n, d) => n + d.stars, 0) / Math.max(1, this.history.length);
+    const mind = createMind();
+    mind.voiceId = `${persona.id}-${order[0]}`;
+    mind.needed = FINALE.moods * (team ? FINALE.perMoodTeam : FINALE.perMood);
+    mind.mood = this.moodText(order[0]);
+    this.dayEndsAt = now + (team ? FINALE.secondsTeam : FINALE.seconds) * 1000;
+    const call: Call = {
+      id: `c${++this.seq}`,
+      mind,
+      persona,
+      playerId: talker.id,
+      schemeId: scheme.id,
+      trust: clamp(Math.round(FINALE.trustBase + stars * FINALE.trustPerStar) + (this.owned.includes("headset") ? RULES.headsetBonus : 0), 5, 95),
+      messages: [this.sys(this.L("🌩️ Der Grosskunde ist in der Leitung. Jetzt gilt's!", "🌩️ The big client is on the line. This is it!")), { from: "caller", text: this.pick(persona.lines.greet), at: now }],
+      intel: [],
+      endsAt: this.dayEndsAt,
+      ended: false,
+      endedAt: 0,
+      turns: 0,
+      thinking: false,
+      whispers: [],
+      vip: false,
+      regular: null,
+    };
+    this.calls.push(call);
+    talker.callId = call.id;
+    this.finale = { callId: call.id, order, index: 0, turnEndsAt: now + FINALE.turnSeconds * 1000 };
+    this.setBoss(this.L("Der GROSSKUNDE! Wenn ihr DEN überzeugt, tanze ich auf dem Tisch!", "The BIG CLIENT! Convince HIM and I'll dance on the table!"));
+    this.systemChat(this.L("🎬 Das Finale beginnt! Das Telefon wandert nach jedem Satz weiter.", "🎬 The finale begins! The phone moves on after every sentence."));
+    this.touch();
+  }
+
+  private moodOf(id: string) {
+    return this.world.bigClient.big!.moods.find((m) => m.id === id)!;
+  }
+  private moodText(id: string) {
+    const m = this.moodOf(id);
+    return `${m.label} ${m.emoji}`;
+  }
+
+  /** Enough proof for this mood: the client changes his mind about everything. */
+  private moodSwing(call: Call) {
+    const f = this.finale!;
+    const mind = call.mind;
+    const index = Math.min(f.order.length - 1, Math.floor((mind.proof / (mind.needed ?? 1)) * f.order.length));
+    if (mind.done.proof || index <= f.index) return;
+    f.index = index;
+    const id = f.order[index];
+    mind.voiceId = `${call.persona.id}-${id}`;
+    mind.flatter = mind.pressure = mind.polite = mind.annoy = 0;
+    mind.asked = null;
+    call.messages.push(this.sys(`🌩️ ${this.L("Stimmungswechsel! Jetzt ist er", "Mood swing! Now he is")} ${this.moodText(id)}`));
+    call.messages.push({ from: "caller", text: this.pick(this.moodOf(id).enter), at: this.io.now() });
+  }
+
+  /** Who is on the phone after this player; people who are hacking are left alone if possible. */
+  private nextTalker(after: string | null): Player | null {
+    const crew = this.order.map((id) => this.players.get(id)!).filter((p) => p.connected);
+    const at = crew.findIndex((p) => p.id === after);
+    const line = [...crew.slice(at + 1), ...crew.slice(0, at + 1)];
+    return line.find((p) => p.id !== after && this.hacks.get(p.id)?.result !== null) ?? line[0] ?? null;
+  }
+
+  private passPhone(call: Call) {
+    const f = this.finale!;
+    f.turnEndsAt = this.io.now() + FINALE.turnSeconds * 1000;
+    const next = this.nextTalker(call.playerId);
+    if (next && next.id !== call.playerId) {
+      const old = this.players.get(call.playerId);
+      if (old) old.callId = null;
+      next.callId = call.id;
+      call.playerId = next.id;
+      this.hacks.delete(next.id);
+    }
+    this.touch();
+  }
+
+  private tickFinale(now: number) {
+    const f = this.finale!;
+    const call = this.calls.find((c) => c.id === f.callId)!;
+    if (call.ended) {
+      if (now - call.endedAt >= FINALE.linger * 1000) this.showEnding(call);
+      return;
+    }
+    this.tickHacks(now);
+    this.internWorks(now);
+    if (call.thinking) return;
+    const talker = this.players.get(call.playerId);
+    if (now >= call.endsAt) {
+      call.messages.push({ from: "caller", text: this.pick(call.persona.lines.timeout), at: now });
+      this.endCall(call, "timeout");
+    } else if (!talker?.connected && this.connectedCount > 0) {
+      this.passPhone(call);
+    } else if (now >= f.turnEndsAt) {
+      call.trust = clamp(call.trust - FINALE.silencePenalty, 0, 100);
+      call.messages.push(this.sys(`🦗 ${this.L("Stille in der Leitung", "Silence on the line")} (−${FINALE.silencePenalty})`));
+      if (call.trust <= 0) {
+        call.messages.push({ from: "caller", text: this.pick(call.persona.lines.hangup), at: now });
+        this.endCall(call, "hangup");
+      } else this.passPhone(call);
+    }
+  }
+
+  private showEnding(call: Call) {
+    const won = call.outcome === "paid";
+    const rows = this.order.map((id) => this.players.get(id)!).filter(Boolean);
+    for (const p of rows) addStats(p);
+    this.finaleDone = true;
+    this.finale = null;
+    this.calls = [];
+    this.hacks.clear();
+    if (won) this.wallet += call.amount ?? 0;
+    const titles: [keyof PlayerStats, string][] = [
+      ["wins", this.L("☎️ Stimme aus Gold", "☎️ Voice of Gold")],
+      ["hacks", this.L("💻 Hacker-Hamster des Jahres", "💻 Hacker Hamster of the Year")],
+      ["tips", this.L("🤫 Die Stimme im Ohr", "🤫 The Voice in Your Ear")],
+      ["bucks", this.L("💰 Wandelnde Registrierkasse", "💰 Walking Cash Register")],
+      ["baited", this.L("🐱 Besitzt jetzt 400 Katzen", "🐱 Now Owns 400 Cats")],
+      ["hangups", this.L("📴 Kennt jedes Freizeichen", "📴 Knows Every Dial Tone")],
+    ];
+    const given = new Map<string, string>();
+    for (const [k, title] of titles) {
+      const best = rows.filter((p) => !given.has(p.id) && p.total[k] > 0).sort((a, b) => b.total[k] - a.total[k])[0];
+      if (best && best.total[k] === Math.max(...rows.map((p) => p.total[k]))) given.set(best.id, title);
+    }
+    this.ending = {
+      won,
+      amount: won ? (call.amount ?? 0) : 0,
+      line: won
+        ? this.L("4000 Toaster! VIERTAUSEND! Ich habe etwas im Auge. Das ist nur Kaffee. Bros, ihr seid LEGENDEN! Ab jetzt heisst die Firma «Eure Bros Inc.»!", "4000 toasters! FOUR THOUSAND! There's something in my eye. It's just coffee. Bros, you are LEGENDS! From now on the company is called “Your Bros Inc.”!")
+        : this.L("Er hat aufgelegt. Der Grosskunde. Hat. Aufgelegt. Ich gehe jetzt auf den Balkon und schreie kurz. Dann versuchen wir es nochmal.", "He hung up. The big client. Hung. Up. I'm going to the balcony for a quick scream. Then we try again."),
+      days: this.history,
+      bucks: this.history.reduce((n, d) => n + d.bucks, 0) + (won ? (call.amount ?? 0) : 0),
+      deals: rows.reduce((n, p) => n + p.total.wins, 0),
+      rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.total }, title: given.get(p.id) ?? this.L("🧦 Gute Seele des Büros", "🧦 Heart and Soul of the Office") })),
+      best: this.best,
+    };
+    this.phase = "ending";
+    this.touch();
+  }
+
+  private afterFinale(what: unknown) {
+    if (what === "retry" && !this.ending?.won) {
+      this.finaleDone = false;
+      this.startFinale();
+    } else if (what === "endless") {
+      this.phase = "shop";
+      this.touch();
+    } else if (what === "new") {
+      for (const p of [...this.players.values()]) {
+        if (!p.connected) this.removePlayer(p.id);
+        p.stats = emptyStats();
+        p.total = emptyStats();
+      }
+      this.phase = "lobby";
+      this.day = this.bucks = this.wallet = 0;
+      this.priceFactor = 1;
+      this.review = this.ending = this.mission = this.best = null;
+      this.history = [];
+      this.owned = [];
+      this.votes = {};
+      this.schemes = SCHEMES.filter((x) => !x.shop).map((x) => x.id);
+      this.known.clear();
+      this.finaleDone = false;
+      this.bossLine = this.pick(this.world.boss.lobby);
+      this.touch();
+    }
+  }
+
+  private finaleView(): RoomState["finale"] {
+    const f = this.finale;
+    const call = f && this.calls.find((c) => c.id === f.callId);
+    if (!f || !call) return null;
+    const { enter: _e, ...mood } = this.moodOf(f.order[f.index]);
+    const next = this.nextTalker(call.playerId);
+    return { callId: f.callId, mood, moodIndex: f.index, moods: f.order.length, turnEndsAt: f.turnEndsAt, nextId: next && next.id !== call.playerId ? next.id : "" };
   }
 
   /* ---------------- hacking minigame ---------------- */
@@ -921,7 +1198,7 @@ export class GameEngine {
           h.found = intel.label;
           p.stats.hacks++;
           this.advance("hacks");
-          call.messages.push(this.sys(`🔓 ${p.name} hat etwas gefunden: ${intel.label}`));
+          call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
           this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
         }
       }
@@ -955,16 +1232,16 @@ export class GameEngine {
     if (now < this.intern.doneAt) return;
     const call = job!;
     if (!this.owned.includes("radio") && this.io.random() < RULES.internFails) {
-      this.systemChat(`🧑‍🎓 ${this.pick(INTERN.fails)}`);
+      this.systemChat(`🧑‍🎓 ${this.pick(this.world.intern.fails)}`);
       return again(call);
     }
     const intel = this.hiddenIntel(call)[0];
     if (intel) {
-      call.intel.push({ id: intel.id, label: intel.label, by: INTERN.name, used: false });
-      call.messages.push(this.sys(`🔓 ${INTERN.name} hat etwas gefunden: ${intel.label}`));
+      call.intel.push({ id: intel.id, label: intel.label, by: this.world.intern.name, used: false });
+      call.messages.push(this.sys(`🔓 ${this.world.intern.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
       this.event({ kind: "intel", callId: call.id, playerId: call.playerId, label: intel.label, intern: true });
     }
-    this.internIdle = this.pick(INTERN.idle);
+    this.internIdle = Math.floor(this.io.random() * this.world.intern.idle.length);
     this.intern = null;
     this.touch();
     if (this.hiddenIntel(call).length) again(call);
@@ -977,7 +1254,7 @@ export class GameEngine {
   /* ---------------- shop ---------------- */
 
   private onVote(p: Player, itemId: string) {
-    if ((this.phase !== "shop" && this.phase !== "review") || !shopItemById(itemId) || this.owned.includes(itemId)) return;
+    if ((this.phase !== "shop" && this.phase !== "review") || !this.world.item(itemId) || this.owned.includes(itemId)) return;
     const list = (this.votes[itemId] ??= []);
     const i = list.indexOf(p.id);
     if (i >= 0) list.splice(i, 1);
@@ -986,23 +1263,28 @@ export class GameEngine {
   }
 
   private onBuy(itemId: string) {
-    const item = shopItemById(itemId);
+    const item = this.world.item(itemId);
     if (this.phase !== "shop" || !item || this.owned.includes(item.id) || this.wallet < priceFor(item.price, this.priceFactor)) return;
     this.wallet -= priceFor(item.price, this.priceFactor);
     this.owned.push(item.id);
     if (item.scheme && !this.schemes.includes(item.scheme)) this.schemes.push(item.scheme);
     delete this.votes[item.id];
     this.event({ kind: "bought", itemId: item.id });
-    this.systemChat(`🛒 Gekauft: ${item.title}`);
+    this.systemChat(`🛒 ${this.L("Gekauft", "Bought")}: ${item.title}`);
     this.touch();
   }
 
   /* ---------------- helpers ---------------- */
 
   private setBoss(line: string) {
-    this.bossLine = this.owned.includes("earmuffs") ? `(gedämpft) ${line.toLowerCase()}` : line;
+    this.bossLine = this.owned.includes("earmuffs") ? `${this.L("(gedämpft)", "(muffled)")} ${line.toLowerCase()}` : line;
     this.bossAt = this.io.now();
     this.touch();
+  }
+
+  private hackText(persona?: Persona) {
+    const name = persona ? shortName(persona.name) : "?";
+    return this.L(`Hackt ${name}s PC`, `Hacking ${name}'s PC`);
   }
 
   private sys(text: string): CallMsg {
@@ -1036,33 +1318,34 @@ export class GameEngine {
 
   snapshot(): RoomState {
     const status = (p: Player): string => {
-      if (!p.connected) return "📴 Offline";
-      if (this.phase !== "day") return p.id === this.hostId ? "Host" : "Bereit";
+      if (!p.connected) return this.L("📴 Offline", "📴 Offline");
+      if (this.phase !== "day") return p.id === this.hostId ? "Host" : this.L("Bereit", "Ready");
       const call = p.callId && this.calls.find((c) => c.id === p.callId);
-      if (call) return call.schemeId ? `☎️ Telefoniert mit ${call.persona.name}` : "🤔 Wählt eine Masche…";
+      if (call) return call.schemeId ? `☎️ ${this.L("Telefoniert mit", "On the phone with")} ${call.persona.name}` : this.L("🤔 Wählt eine Masche…", "🤔 Choosing a scheme…");
       const h = this.hacks.get(p.id);
       if (h && h.result === null) {
         const c = this.calls.find((x) => x.id === h.callId);
-        return `💻 Hackt ${c ? `${shortName(c.persona.name)}s` : "einen"} PC · ${Math.round((h.progress / h.sequence.length) * 100)} %`;
+        return `💻 ${this.hackText(c?.persona)} · ${Math.round((h.progress / h.sequence.length) * 100)} %`;
       }
-      return "☕ Wartet aufs nächste Telefon";
+      if (this.finale) return this.L("👂 Hört mit", "👂 Listening in");
+      return this.L("☕ Wartet aufs nächste Telefon", "☕ Waiting for the next call");
     };
     const players: PlayerView[] = this.order
       .map((id) => this.players.get(id)!)
       .filter(Boolean)
-      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,
       personaId: c.persona.id,
       name: c.persona.name,
       tagline: c.persona.tagline,
       traits: c.persona.traits,
-      avatar: c.persona.avatar,
+      avatar: c.persona.big && this.finale ? c.mind.voiceId! : c.persona.avatar,
       bg: c.persona.bg,
       playerId: c.playerId,
       schemeId: c.schemeId,
       trust: c.trust,
-      mood: c.mind.mood,
+      mood: c.persona.big && this.finale ? this.moodText(this.finale.order[this.finale.index]) : c.mind.mood,
       thinking: c.thinking,
       messages: c.messages.slice(-30),
       intel: c.intel,
@@ -1075,8 +1358,8 @@ export class GameEngine {
       turns: c.turns,
       patience: c.persona.patience,
       ...(() => {
-        const scheme = c.schemeId ? schemeById(c.schemeId) : undefined;
-        if (!scheme) return { stages: [], concern: "Wählt eine Masche…", proof: [0, 1] as [number, number], suggest: [], du: false };
+        const scheme = c.schemeId ? this.world.scheme(c.schemeId) : undefined;
+        if (!scheme) return { stages: [], concern: this.L("Wählt eine Masche…", "Choosing a scheme…"), proof: [0, 1] as [number, number], suggest: [], du: false };
         const view = viewOf(c.mind, c.persona, scheme, this.players.get(c.playerId)?.name ?? "");
         return { stages: view.stages, concern: view.concern, proof: view.proof, suggest: c.ended ? [] : view.suggest, du: view.du };
       })(),
@@ -1088,6 +1371,7 @@ export class GameEngine {
     }));
     return {
       code: this.code,
+      lang: this.lang,
       phase: this.phase,
       hostId: this.hostId,
       daySeconds: this.io.daySecondsOverride ?? this.daySeconds,
@@ -1108,12 +1392,24 @@ export class GameEngine {
       votes: this.votes,
       schemes: this.schemes,
       priceFactor: this.priceFactor,
-      intern: this.alone ? (this.intern ? `💻 Hackt ${shortName(this.calls.find((c) => c.id === this.intern!.callId)?.persona.name ?? "einen")}s PC` : this.internIdle) : null,
+      intern: this.alone ? (this.intern ? `💻 ${this.hackText(this.calls.find((c) => c.id === this.intern!.callId)?.persona)}` : this.world.intern.idle[this.internIdle]) : null,
       mission: this.mission && { emoji: this.mission.def.emoji, title: this.missionTitle(), progress: this.mission.progress, goal: this.mission.goal, reward: this.mission.reward, done: this.mission.done },
       happening: this.happening,
+      finale: this.finaleView(),
+      ending: this.ending,
+      finaleNext: this.finaleNext,
+      game: this.game,
     };
   }
 }
+
+/** The day's numbers go into the player's total. */
+function addStats(p: Player) {
+  for (const k of Object.keys(p.stats) as (keyof PlayerStats)[]) p.total[k] += p.stats[k];
+}
+
+const hatOf = (x: unknown) => (HATS.some((h) => h.id === x) ? (x as string) : "none");
+const levelOf = (x: unknown) => clamp(Math.floor(Number(x)) || 1, 1, LEVELS.length);
 
 /** Lowercase letters and digits only, for comparing a said sentence with a tip. */
 function normalizeTip(text: string): string {

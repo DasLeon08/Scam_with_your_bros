@@ -3,7 +3,24 @@ const INK = "#1b1530";
 const S = (w: number, inner: string, vb = "0 0 100 100") =>
   `<svg viewBox="${vb}" width="${w}" height="${w}" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${inner}</svg>`;
 
-export function bro(color: string, hair: string, w = 100): string {
+/** Things for the head, drawn over a Bro. */
+const hats: Record<string, string> = {
+  none: "",
+  party: `<path d="M34 24 L52 -14 L66 22 Q50 14 34 24Z" fill="#ff5d8f"/><path d="M40 12 L60 6 M36 20 L64 14" stroke="#ffc63b" stroke-width="4"/><circle cx="52" cy="-14" r="5" fill="#5be3b0"/>`,
+  shades: `<path d="M28 43 L48 43 L46 55 Q38 60 31 54Z M52 43 L72 43 L69 54 Q62 60 54 55Z" fill="${INK}"/><path d="M46 45 L54 45" stroke-width="4"/><path d="M33 47 L38 47 M57 47 L62 47" stroke="#fff" stroke-width="2"/>`,
+  flower: `<path d="M34 22 L66 22 L62 4 L38 4Z" fill="#c0703a"/><path d="M31 22 L69 22" stroke-width="5"/><path d="M50 4 L50 -8" stroke="#5bbf6a" stroke-width="4"/><g fill="#ff8ac6" stroke-width="2"><circle cx="43" cy="-12" r="5"/><circle cx="57" cy="-12" r="5"/><circle cx="50" cy="-18" r="5"/><circle cx="50" cy="-6" r="5"/></g><circle cx="50" cy="-12" r="4" fill="#ffc63b" stroke="none"/>`,
+  beanie: `<path d="M23 34 Q22 4 50 3 Q78 4 77 34 Z" fill="#2fb4e8"/><rect x="20" y="28" width="60" height="10" rx="5" fill="#fff"/><path d="M36 12 L36 24 M50 8 L50 24 M64 12 L64 24" stroke="#fff" stroke-width="3"/><circle cx="50" cy="0" r="7" fill="#fff"/>`,
+  chef: `<path d="M30 28 L30 12 Q18 8 24 -4 Q32 -12 40 -6 Q50 -18 60 -6 Q68 -12 76 -4 Q82 8 70 12 L70 28 Q50 20 30 28Z" fill="#fff"/><path d="M32 18 Q50 10 68 18" fill="none" stroke-width="2"/>`,
+  wizard: `<path d="M34 22 Q44 -4 62 -20 Q58 0 68 22Z" fill="#5b3fc4"/><path d="M16 26 Q50 10 84 26 Q50 32 16 26Z" fill="#5b3fc4"/><path d="M50 4 l2 4 4 .5 -3 3 .8 4.500 -3.800 -2 -3.800 2 .8 -4.500 -3 -3 4 -.5Z" fill="#ffc63b" stroke-width="1.500"/>`,
+  tophat: `<rect x="32" y="-16" width="36" height="38" rx="3" fill="#2a2440"/><rect x="32" y="10" width="36" height="8" fill="#ff5d8f"/><path d="M18 23 Q50 15 82 23" stroke-width="7" fill="none"/>`,
+  halo: `<ellipse cx="50" cy="4" rx="24" ry="7" fill="none" stroke-width="9"/><ellipse cx="50" cy="4" rx="24" ry="7" fill="none" stroke="#ffd76a" stroke-width="5"/>`,
+  toaster: `<path d="M38 -2 Q36 -16 48 -14 L52 -14 Q64 -16 62 -2Z" fill="#e8b04a"/><rect x="26" y="-3" width="48" height="26" rx="8" fill="#ffc63b"/><path d="M34 -1 L66 -1" stroke-width="4"/><path d="M74 6 L80 6" stroke-width="5"/><circle cx="44" cy="11" r="2.200" fill="${INK}" stroke="none"/><circle cx="56" cy="11" r="2.200" fill="${INK}" stroke="none"/><path d="M46 16 Q50 19 54 16" fill="none" stroke-width="2"/>`,
+  cat: `<path d="M27 26 L24 0 L44 16Z M73 26 L76 0 L56 16Z" fill="#ff9a3c"/><path d="M30 20 L29 9 L37 15Z M70 20 L71 9 L63 15Z" fill="#ff9aa8" stroke="none"/><path d="M14 54 L30 56 M14 62 L30 60 M86 54 L70 56 M86 62 L70 60" stroke-width="2"/>`,
+  storm: `<path d="M26 14 Q14 14 17 3 Q20 -7 32 -4 Q36 -18 51 -15 Q66 -14 68 -3 Q84 -5 83 6 Q82 15 70 14Z" fill="#8f86c9"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="${INK}" stroke-width="7"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="#ffc63b" stroke-width="3.500"/>`,
+};
+export const hatArt = (id: string, w: number) => S(w, `<g transform="translate(0,38)">${id === "shades" ? `<g transform="translate(0,-38)">${hats.shades}</g>` : hats[id] || `<path d="M34 -6 L66 26 M66 -6 L34 26" stroke="#b9a982" stroke-width="6"/>`}</g>`, "12 10 76 58");
+
+export function bro(color: string, hair: string, w = 100, hat = "none"): string {
   const hairs: Record<string, string> = {
     cap: `<path d="M24 40 Q26 16 50 15 Q74 16 76 40 Z" fill="${INK}"/><path d="M50 15 Q74 16 76 40 L90 42 Q92 36 80 33" fill="${INK}"/><circle cx="50" cy="16" r="3" fill="#fff"/>`,
     bun: `<path d="M24 44 Q22 18 50 18 Q78 18 76 44 Q66 30 50 30 Q34 30 24 44Z" fill="#6b3b2a"/><circle cx="50" cy="12" r="10" fill="#6b3b2a"/>`,
@@ -22,7 +39,9 @@ export function bro(color: string, hair: string, w = 100): string {
     <circle cx="33" cy="57" r="3" fill="#ff9aa8" stroke="none"/><circle cx="67" cy="57" r="3" fill="#ff9aa8" stroke="none"/>
     <path d="M22 46 Q22 22 50 21 Q78 22 78 46" fill="none" stroke-width="4"/>
     <rect x="16" y="42" width="10" height="16" rx="4" fill="${color}"/>
-    <path d="M21 58 Q24 68 38 66" fill="none"/><circle cx="39" cy="66" r="3" fill="${INK}"/>`,
+    <path d="M21 58 Q24 68 38 66" fill="none"/><circle cx="39" cy="66" r="3" fill="${INK}"/>${hats[hat] ?? ""}`,
+    // tall hats need room above the head
+    hats[hat] && hat !== "shades" ? "-13 -26 126 126" : "0 0 100 100",
   );
 }
 
@@ -146,6 +165,20 @@ const trudi = (w: number, reveal = false) =>
        <circle cx="33" cy="57" r="3.5" fill="#ff9aa8" stroke="none"/><circle cx="67" cy="57" r="3.5" fill="#ff9aa8" stroke="none"/>`}
   <g transform="translate(68,74)"><path d="M0 4 L18 4 Q18 18 9 18 Q0 18 0 4Z" fill="#fff"/><path d="M18 7 Q25 8 17 14" fill="none"/><path d="M5 -1 q3 -3 0 -6 M12 -1 q3 -3 0 -6" fill="none" stroke-width="2"/></g>`);
 
+/** The big client. His cloud of hair stays, his face follows the mood. */
+const donner = (w: number, mood = "") => {
+  const face: Record<string, string> = {
+    streng: `<path d="M32 40 L46 46 M68 40 L54 46" stroke-width="5"/><circle cx="41" cy="51" r="3" fill="${INK}" stroke="none"/><circle cx="59" cy="51" r="3" fill="${INK}" stroke="none"/><path d="M40 68 Q50 62 60 68" fill="none"/>`,
+    gelangweilt: `<path d="M33 44 L47 44 M53 44 L67 44" stroke-width="4"/><path d="M35 51 L46 51 M54 51 L65 51" stroke-width="4"/><ellipse cx="50" cy="68" rx="7" ry="6" fill="#7a1a2a"/>`,
+    geruehrt: `<path d="M34 46 L46 41 M66 46 L54 41" stroke-width="4"/><circle cx="41" cy="51" r="4.500" fill="${INK}" stroke="none"/><circle cx="59" cy="51" r="4.500" fill="${INK}" stroke="none"/><circle cx="42.500" cy="49.500" r="1.500" fill="#fff" stroke="none"/><circle cx="60.500" cy="49.500" r="1.500" fill="#fff" stroke="none"/><path d="M35 57 Q31 65 35 67 Q39 65 35 57Z" fill="#7cc8ff" stroke-width="1.500"/><path d="M41 68 Q46 64 50 67 Q54 64 59 68" fill="none"/>`,
+  };
+  return S(w, `<path d="M6 100 Q10 74 50 72 Q90 74 94 100Z" fill="#2a2440"/><path d="M40 72 L50 86 L60 72" fill="#fff"/><path d="M47 80 L53 80 L56 100 L44 100Z" fill="#ffc63b"/>
+  <circle cx="50" cy="52" r="25" fill="#f2b896"/>
+  <path d="M24 46 Q12 44 15 32 Q8 18 24 16 Q28 2 46 7 Q60 -1 70 11 Q88 10 85 26 Q93 38 77 46 Q72 36 62 37 Q50 31 38 37 Q28 36 24 46Z" fill="#8f86c9"/>
+  <path d="M78 30 L71 42 L79 42 L74 54" fill="none" stroke="${INK}" stroke-width="7"/><path d="M78 30 L71 42 L79 42 L74 54" fill="none" stroke="#ffc63b" stroke-width="3.500"/>
+  ${face[mood] ?? face.streng}`);
+};
+
 const unknown = (w: number) =>
   S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#4a4560"/>
   <circle cx="50" cy="46" r="25" fill="#3a3550"/>
@@ -162,6 +195,7 @@ export const intern = (w: number) =>
   <g transform="translate(70,74)"><rect x="0" y="4" width="16" height="18" rx="3" fill="#ff5d8f"/><path d="M16 8 Q24 12 16 17" fill="none"/><path d="M5 0 q3 -4 0 -8 M11 0 q3 -4 0 -8" fill="none" stroke-width="2"/></g>`);
 
 export function caller(avatar: string, w: number, reveal = false): string {
+  if (avatar.startsWith("donner")) return donner(w, avatar.split("-")[1]);
   switch (avatar) {
     case "gustav": return gustav(w);
     case "kiki": return kiki(w);
@@ -177,6 +211,8 @@ export function caller(avatar: string, w: number, reveal = false): string {
     default: return unknown(w);
   }
 }
+
+export { unknown };
 
 export const boss = (w = 64) =>
   S(w, `<path d="M6 100 Q10 70 50 68 Q90 70 94 100Z" fill="#3b3b4f"/>

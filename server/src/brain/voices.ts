@@ -4,11 +4,16 @@
  * {amount} the usual price · {price} the price the player named · {old} an earlier price ·
  * {player} the player's name · {q} an open question.
  */
+import type { Lang } from "@bros/shared";
 import type { Intent } from "./nlu";
+import { FALLBACK_EN, WORDS_EN } from "./voices.en";
 
 export type Stage = "who" | "what" | "proof" | "price" | "pay";
 export const STAGES: Stage[] = ["who", "what", "proof", "price", "pay"];
-export const STAGE_LABEL: Record<Stage, string> = { who: "Wer?", what: "Was?", proof: "Beweis", price: "Preis", pay: "Deal" };
+export const STAGE_LABEL: Record<Lang, Record<Stage, string>> = {
+  de: { who: "Wer?", what: "Was?", proof: "Beweis", price: "Preis", pay: "Deal" },
+  en: { who: "Who?", what: "What?", proof: "Proof", price: "Price", pay: "Deal" },
+};
 
 export type LineKey =
   | "proofPartial" | "tooEarly" | "priceHigh" | "priceCheap" | "priceVague" | "priceChanged" | "payNotReady"
@@ -149,7 +154,49 @@ const DU: Partial<Record<LineKey, string[]>> = {
   intel: ["Woher weisst du das?! Okay, jetzt bin ich neugierig.", "Wait, das weiss doch keiner! Respekt."],
 };
 
-export const FALLBACK = { sie: SIE, du: DU };
+/** Lines for callers who have none of their own. */
+export const fallbackLines = (v: Voice, lang: Lang = "de") => (lang === "en" ? FALLBACK_EN : v.du ? DU : SIE);
+
+/** The big client talks the same way in every mood; what convinces him changes. */
+const DONNER: Pick<Voice, "du" | "proofNeeded" | "annoyLimit" | "payTrust" | "ask" | "ok" | "facts"> & { lines: Voice["lines"] } = {
+  du: false,
+  proofNeeded: 6,
+  annoyLimit: 4,
+  payTrust: 65,
+  ask: {
+    who: ["WER SPRICHT DA?", "Name! Firma! Und zwar zackig!"],
+    what: ["Und was ist mit meinen Geräten?!", "Was wollen Sie von einem Mann mit 4000 Toastern?"],
+    proof: ["Und weiter? Überzeugen Sie mich!", "Das reicht mir noch lange nicht!"],
+    price: ["Und was kostet mich der ganze Zirkus?", "Zahlen auf den Tisch: Wie viel?"],
+    pay: ["Also gut! Wo unterschreibe ich?", "DONNERWETTER! Und wie bezahlt man so etwas?"],
+  },
+  ok: {
+    who: ["Bros Inc.? Nie gehört! Aber Sie trauen sich was.", "{player}? Merke ich mir. Vielleicht."],
+    what: ["WAS?! {Echo}?! ALLE 4000?!", "{Echo}? Und das erfahre ich erst JETZT?!"],
+    proof: ["Na schön! NA SCHÖN! Sie haben mich!", "Donnerwetter. Ich glaube Ihnen. Das ist mir seit 1994 nicht passiert."],
+    price: ["{price} Bro-Bucks. Das gebe ich sonst für Büroklammern aus.", "{price}? Mein Vulkan war teurer!"],
+  },
+  facts: [],
+  lines: {
+    tooEarly: ["Immer der Reihe nach! Sie überholen ja sogar MICH!", "LANGSAM! So weit sind wir noch lange nicht!"],
+    earlyPrice: ["Geld? GELD?! Erst müssen Sie mich überzeugen!", "Über Geld rede ich erst, wenn ich Ihnen glaube!"],
+    earlyDeal: ["Unterschreiben? Ich weiss ja nicht mal, was es kostet!"],
+    priceHigh: ["{price}?! Dafür kaufe ich mir einen zweiten Vulkan!", "{price} Bro-Bucks?! Sind Sie vom Blitz getroffen?"],
+    rude: ["WIE BITTE?! So hat seit 30 Jahren niemand mit mir geredet!", "Frechheit! Mein Blutdruck ist jetzt höher als mein Vulkan!"],
+    data: ["Meine Daten?! NIEMALS! Die sind im Tresor, neben den Keksen… äh, neben NICHTS!", "Persönliche Daten am Telefon? Nein! So wird man nicht reich!"],
+    repeat: ["Das hatten wir schon! Ich bezahle nicht für Wiederholungen!", "Haben Sie einen Sprung in der Platte?!"],
+    gibberish: ["WAS? Reden Sie deutlich!"],
+    warn: ["Ich zähle jetzt bis drei. ZWEI!", "Noch so ein Satz, und ich lege auf!"],
+    payNotReady: ["Hm. Mein Bauch sagt noch Nein. Und mein Bauch ist SEHR gross.", "Fast! Aber irgendetwas grummelt noch in mir."],
+    intel: ["WOHER WISSEN SIE DAS?! … Das bleibt unter uns, ja?", "Psst! Nicht so laut! Wer hat Ihnen das verraten?!"],
+    neutralLow: ["Hmpf.", "Das beeindruckt mich nicht!"],
+    neutralMid: ["Weiter! Ich höre!", "Na, na. Weiter!"],
+    neutralHigh: ["HA! Sie gefallen mir!", "Endlich mal jemand mit Mumm!"],
+    fact: ["Ich besitze 4000 Toaster. Ich esse gar kein Toast.", "Meinen Vulkan habe ich im Sonderangebot gekauft. Er war schon gebraucht.", "Ich habe 12 Sekretäre. Keiner traut sich, mir den Kaffee zu bringen."],
+    ignored: ["Ich habe Sie etwas gefragt! {q}", "HALLO?! {q}"],
+    name: ["DIREKTOR Donnerwetter, wenn ich bitten darf!"],
+  },
+};
 
 /** Things the caller mishears (Gustav). */
 const MISHEAR: Record<string, string> = {
@@ -684,6 +731,67 @@ export const VOICES: Record<string, Voice> = {
     quirk: (reply, _msg, rnd) =>
       rnd() < 0.45 ? `${reply} ${["Moment, das Teewasser pfeift.", "Eine Masche rechts, eine Masche links…", "Das schreibe ich mir auf.", "Hihi."][Math.floor(rnd() * 4)]}` : reply,
   },
+
+  "donner-streng": {
+    ...DONNER,
+    convincers: ["numbers", "reassure", "polite"],
+    weights: { numbers: 1.8, reassure: 1.6, polite: 1.2, joke: -1.5, flatter: 0.2, pressure: 1.4, slang: 2, gift: -0.8, empathy: 0.3, story: -0.5, long: 0.5, short: 1.2 },
+    lines: {
+      ...DONNER.lines,
+      joke: ["Sehe ich aus, als würde ich lachen?!", "Witze stehen nicht auf der Tagesordnung!"],
+      numbers: ["ZAHLEN! Endlich! Die schreibe ich mir auf!", "Das ist mal eine Ansage!"],
+      reassure: ["Garantiert? Das will ich schriftlich!", "Geprüft? Gut. SEHR gut."],
+      pressure: ["Hier bestimme ICH das Tempo!"],
+      story: ["Märchen erzählen Sie bitte Ihrer Grossmutter!"],
+      flatter: ["Schleimen hilft nicht. Fakten!"],
+      proofPartial: ["Hm! Das hat Hand und Fuss. Weiter!", "Notiert! Mein Vorstand nickt."],
+    },
+    proofTips: ["Unsere Statistik zeigt: 99 Prozent aller {things} werden wieder gesund.", "Das ist offiziell geprüft und zertifiziert, garantiert.", "Laut unserer Studie sinkt das Fieber in exakt 3 Tagen um 87 Prozent.", "Sie bekommen alles schriftlich, mit Garantie und Messwerten."],
+    sideQuestions: [],
+  },
+  "donner-gelangweilt": {
+    ...DONNER,
+    convincers: ["joke", "pressure", "gift"],
+    weights: { joke: 2, pressure: -1.4, gift: 1.6, slang: -0.4, numbers: -0.6, calm: -1.6, empathy: 0.2, flatter: 0.4, polite: 0.2, story: -0.6, reassure: 0.2, long: 2, short: 0.2 },
+    lines: {
+      ...DONNER.lines,
+      joke: ["HAHAHA! DONNERWETTER! Der war gut!", "HA! Endlich ist hier mal was los!"],
+      pressure: ["TEMPO! Genau so! Ich bin wach!", "Schnell? SCHNELL GEFÄLLT MIR!"],
+      gift: ["Geschenke?! Ich liebe Geschenke! Ich bekomme nie welche!", "GRATIS?! So wird man reich!"],
+      calm: ["In Ruhe? Ich schlafe gleich EIN!", "Gemütlich? GÄÄÄHN!"],
+      numbers: ["Zahlen… Zahlen… zzzZZZ…"],
+      reassure: ["Jaja, garantiert. Laaangweilig."],
+      proofPartial: ["Ha! Mehr davon!", "Jetzt werde ich wach!"],
+    },
+    proofTips: ["Haha, Ihre Toaster husten im Takt, das klingt wie eine Blaskapelle!", "Schnell, nur heute gibt es einen Feuerwehrschlauch voll Hustensaft dazu!", "Gratis dazu bekommt Ihr Vulkan eine Bommelmütze!", "Wissen Sie, was ein Toaster beim Arzt sagt? Ich fühl mich so verkrümelt, haha!"],
+    sideQuestions: [],
+  },
+  "donner-geruehrt": {
+    ...DONNER,
+    convincers: ["empathy", "story", "flatter", "calm"],
+    weights: { empathy: 2, story: 1.8, flatter: 1.4, calm: 1.6, polite: 1, pressure: 2, joke: -0.8, slang: 1.4, numbers: -0.8, gift: -0.4, reassure: 0.4, long: -1, short: 1.4 },
+    lines: {
+      ...DONNER.lines,
+      empathy: ["*schnief* Sie verstehen mich. Das passiert mir sonst nie.", "Ach… endlich hört mir mal jemand zu."],
+      story: ["Ja, früher! Da hatte ich einen Toaster und ganz viel Zeit… *schneuz*", "Damals… ach, damals!"],
+      flatter: ["Meinen Sie das ehrlich? *schnief*", "Das hat meine Mutter auch immer gesagt."],
+      calm: ["Ja… ganz in Ruhe. Das tut gut."],
+      pressure: ["Jetzt hetzen Sie mich nicht, ich bin gerade traurig!", "Kein Herz! Sie haben ja kein HERZ!"],
+      numbers: ["Zahlen? Jetzt? Ich weine hier!"],
+      joke: ["Lachen Sie etwa über mich?!"],
+      proofPartial: ["*schnief* Weiter, bitte.", "Das haben Sie schön gesagt."],
+    },
+    proofTips: ["Ich verstehe Sie gut, das muss sehr schwer für Sie sein.", "Früher hatte jeder Toaster noch einen Namen, erinnern Sie sich?", "Sie haben ein wunderbar grosses Herz, das merkt man.", "Lassen Sie sich Zeit, wir kümmern uns ganz in Ruhe um jeden einzelnen."],
+    sideQuestions: [],
+  },
 };
 
-export const voiceOf = (personaId: string): Voice => VOICES[personaId] ?? VOICES.gustav;
+/** English words on the same numbers. */
+export const VOICES_EN: Record<string, Voice> = Object.fromEntries(
+  Object.entries(WORDS_EN).map(([id, words]) => [id, { ...VOICES[id], quirk: undefined, sideQuestions: [], ...words }]),
+);
+
+/** How a caller talks, in the language of the room. */
+export function voiceOf(id: string, lang: Lang = "de"): Voice {
+  return (lang === "en" ? VOICES_EN : VOICES)[id] ?? (lang === "en" ? VOICES_EN : VOICES).gustav;
+}

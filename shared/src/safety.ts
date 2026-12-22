@@ -4,8 +4,11 @@
  * looks like a voucher or key code that could be redeemed outside the game.
  * Real brand / bank names are swapped for a fantasy name.
  */
+import type { Lang } from "./lang";
+
 export const BLOCKED = "[🚫]";
 export const FANTASY_COMPANY = "Fantasie-Firma";
+export const FANTASY_COMPANY_EN = "Fantasy Corp";
 
 const TLDS =
   "com|net|org|ch|de|at|li|io|gg|app|dev|me|ly|xyz|info|biz|co|uk|eu|tv|link|site|online|shop|store|ru|cn|be|fr|it|nl|us|to|cc|ws|gl|gd|su|top|club|live|pro|page|art|fun";
@@ -36,21 +39,29 @@ const BRANDS = [
   "postfinance", "raiffeisen", "erste bank", "bitcoin", "ethereum", "binance", "coinbase", "telekom",
   "swisscom", "vodafone", "dhl", "fedex", "zalando", "aldi", "lidl", "migros",
 ];
-const BRAND_RE = new RegExp(`\\b(?:${BRANDS.map((b) => b.replace(/ /g, "\\s+")).join("|")})\\b`, "gi");
+const brands = (names: string[]) => new RegExp(`\\b(?:${names.map((b) => b.replace(/ /g, "\\s+")).join("|")})\\b`, "gi");
+const BRAND_RE = brands(BRANDS);
+/** In English these are everyday words ("apple pie", "full steam"): only the brand is swapped. */
+const EVERYDAY_EN = ["apple", "steam", "visa"];
+const BRAND_EN_RE = brands(BRANDS.filter((b) => !EVERYDAY_EN.includes(b)));
+const BRAND_EVERYDAY_RE = new RegExp(`\\b(?:${EVERYDAY_EN.join("|")})(?=\\s+(?:support|store|account|card|cards|gift|pay|wallet|care|id|inc|company|key|keys)\\b)`, "gi");
 
 export interface Sanitized {
   text: string;
   removed: boolean;
 }
 
-export function sanitizeText(input: unknown, max = 200): Sanitized {
+export function sanitizeText(input: unknown, max = 200, lang: Lang = "de"): Sanitized {
   let text = typeof input === "string" ? input : "";
   // control characters and zero-width tricks out, whitespace collapsed
   text = text.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ");
   text = text.replace(/\s+/g, " ").trim().slice(0, max);
   const before = text;
   for (const [re, fn] of RULES) text = text.replace(re, fn);
-  text = text.replace(BRAND_RE, FANTASY_COMPANY);
+  text =
+    lang === "en"
+      ? text.replace(BRAND_EN_RE, FANTASY_COMPANY_EN).replace(BRAND_EVERYDAY_RE, FANTASY_COMPANY_EN)
+      : text.replace(BRAND_RE, FANTASY_COMPANY);
   return { text, removed: text !== before };
 }
 

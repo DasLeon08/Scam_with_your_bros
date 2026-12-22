@@ -1,6 +1,8 @@
 /** Messages between the game client and the room server (JSON over WebSocket). */
 
-export type Phase = "lobby" | "day" | "review" | "shop";
+import type { Lang } from "./lang";
+
+export type Phase = "lobby" | "day" | "review" | "shop" | "ending";
 
 export interface PlayerStats {
   calls: number;
@@ -18,6 +20,9 @@ export interface PlayerView {
   name: string;
   color: string;
   hair: string;
+  hat: string;
+  /** Career level, 1–10. */
+  level: number;
   host: boolean;
   connected: boolean;
   status: string;
@@ -80,7 +85,7 @@ export interface CallView {
   turns: number;
   patience: number;
   /** The caller's steps: Wer? → Was? → Beweis → Preis → Deal. */
-  stages: { label: string; done: boolean; current: boolean }[];
+  stages: { id: string; label: string; done: boolean; current: boolean }[];
   /** What the caller wants to know right now. */
   concern: string;
   /** Proof points collected / needed. */
@@ -108,6 +113,43 @@ export interface Whisper {
   text: string;
   /** The person on the phone said it. */
   used: boolean;
+}
+
+/** The big client's call, for the whole team. */
+export interface FinaleView {
+  callId: string;
+  mood: { id: string; emoji: string; label: string; hint: string };
+  /** 0, 1, 2 and how many there are. */
+  moodIndex: number;
+  moods: number;
+  /** The person on the phone has to say something until then. */
+  turnEndsAt: number;
+  /** Who gets the phone next ("" when playing alone). */
+  nextId: string;
+}
+
+export interface EndingRow {
+  playerId: string;
+  name: string;
+  color: string;
+  hair: string;
+  hat: string;
+  stats: PlayerStats;
+  title: string;
+}
+
+/** The credits after the finale. */
+export interface Ending {
+  won: boolean;
+  /** What the big client paid. */
+  amount: number;
+  line: string;
+  days: { day: number; stars: number; bucks: number; quota: number }[];
+  bucks: number;
+  deals: number;
+  rows: EndingRow[];
+  /** The sentence that moved a caller the most. */
+  best: { name: string; caller: string; text: string; delta: number } | null;
 }
 
 /** Today's bonus task for the team. */
@@ -164,6 +206,7 @@ export interface ReviewRow {
   name: string;
   color: string;
   hair: string;
+  hat: string;
   stats: PlayerStats;
   award: string;
 }
@@ -185,6 +228,8 @@ export interface Review {
 
 export interface RoomState {
   code: string;
+  /** The language the callers speak. */
+  lang: Lang;
   phase: Phase;
   hostId: string;
   daySeconds: number;
@@ -209,13 +254,20 @@ export interface RoomState {
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
+  finale: FinaleView | null;
+  ending: Ending | null;
+  /** The next shift is the finale. */
+  finaleNext: boolean;
+  /** Which game in this room this is (1, 2, …), so that every game counts for the career. */
+  game: number;
   /** What is going on in the office right now (boss listens in, blackout, …). */
   happening: Happening | null;
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; color: string; hair: string; token?: string }
-  | { t: "settings"; daySeconds: number }
+  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; token?: string }
+  | { t: "settings"; daySeconds?: number; lang?: Lang }
+  | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "start" }
   | { t: "endDay" }
   | { t: "chat"; text: string }
@@ -231,6 +283,8 @@ export type ClientMsg =
   | { t: "vote"; itemId: string }
   | { t: "buy"; itemId: string }
   | { t: "nextDay" }
+  /** After the finale: once more, on without end, or a new game. */
+  | { t: "after"; what: "retry" | "endless" | "new" }
   | { t: "ping"; c: number };
 
 export type GameEvent =

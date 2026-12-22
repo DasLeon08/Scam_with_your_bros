@@ -2,6 +2,7 @@
  * The callers read their lines aloud with the browser's own speech output (no AI, no service, no files).
  * Every caller gets their own pitch and speed. Can be switched off; the choice is remembered per device.
  */
+import type { Lang } from "@bros/shared";
 import { isMuted } from "./sound";
 
 const KEY = "bros.voice";
@@ -18,6 +19,7 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   zwirbel: { pitch: 0.95, rate: 0.78 },
   dezibel: { pitch: 0.7, rate: 1.35 },
   teekanne: { pitch: 1.4, rate: 0.8 },
+  donner: { pitch: 0.4, rate: 1.1 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
 };
 
@@ -51,8 +53,9 @@ export function toggleVoice(): boolean {
   return on;
 }
 
-function germanVoice(s: SpeechSynthesis): SpeechSynthesisVoice | null {
+function voiceIn(s: SpeechSynthesis, lang: Lang): SpeechSynthesisVoice | null {
   const all = s.getVoices();
+  if (lang === "en") return all.find((v) => v.lang === "en-GB") ?? all.find((v) => v.lang === "en-US") ?? all.find((v) => v.lang.startsWith("en")) ?? null;
   return all.find((v) => v.lang === "de-CH") ?? all.find((v) => v.lang === "de-DE") ?? all.find((v) => v.lang.startsWith("de")) ?? null;
 }
 
@@ -62,13 +65,13 @@ function speakable(text: string): string {
     .replace(/#\S+/g, "")
     .replace(/\*[^*]+\*/g, "")
     .replace(/\p{Extended_Pictographic}/gu, "")
-    .replace(/[«»]/g, "")
+    .replace(/[«»“”]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 /** Reads a caller's line; a new line cuts off the old one. */
-export function speak(personaId: string, text: string) {
+export function speak(personaId: string, text: string, lang: Lang = "de") {
   const s = synth();
   if (!s || !on || isMuted()) return;
   const words = speakable(text);
@@ -77,8 +80,8 @@ export function speak(personaId: string, text: string) {
     s.cancel();
     const u = new SpeechSynthesisUtterance(words);
     const v = VOICES[personaId] ?? { pitch: 1, rate: 1 };
-    u.lang = "de-DE";
-    const voice = germanVoice(s);
+    u.lang = lang === "en" ? "en-GB" : "de-DE";
+    const voice = voiceIn(s, lang);
     if (voice) u.voice = voice;
     u.pitch = v.pitch;
     u.rate = v.rate;

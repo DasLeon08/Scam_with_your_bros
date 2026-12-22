@@ -10,7 +10,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   workers: 2, // the long day and the short tests use separate rooms
   reporter: [["list"]],
-  use: { viewport: { width: 1280, height: 720 }, trace: "off" },
+  use: { viewport: { width: 1280, height: 720 }, trace: "off", screenshot: "only-on-failure", locale: "de-CH" },
   webServer: [
     {
       // no .env, callers think only briefly, a short day

@@ -2,6 +2,7 @@
  * All game content: fictional callers, absurd schemes ("Maschen") and shop items.
  * Everything here is invented and deliberately silly. No real companies, no real methods.
  */
+import type { Lang } from "./lang";
 
 export interface Intel {
   id: string;
@@ -14,8 +15,21 @@ export interface Intel {
   exposes?: boolean;
 }
 
+/** A mood of the big client: it decides what convinces him right now. */
+export interface BigMood {
+  id: string;
+  emoji: string;
+  label: string;
+  /** What the team should do about it. */
+  hint: string;
+  /** What he says when the mood starts. */
+  enter: string[];
+}
+
 export interface Persona {
   id: string;
+  /** Missing means German (the original). */
+  lang?: Lang;
   name: string;
   tagline: string;
   traits: string[];
@@ -31,8 +45,6 @@ export interface Persona {
   dislikes: string[];
   schemeAffinity: Record<string, number>;
   intel: Intel[];
-  /** Short personality summary (for writers; the voice itself lives in server/src/brain/voices.ts). */
-  prompt: string;
   lines: {
     greet: string[];
     up: string[];
@@ -51,6 +63,8 @@ export interface Persona {
     reveal: string[];
     exposed: string[];
   };
+  /** The big client of the finale. */
+  big?: { moods: BigMood[] };
 }
 
 export const PERSONAS: Persona[] = [
@@ -71,9 +85,6 @@ export const PERSONAS: Persona[] = [
       { id: "hamster", label: "Sein Hamster heisst «Sir Knabberton».", keywords: ["knabberton"], bonus: 15 },
       { id: "helga", label: "Seine Lieblingsmöwe heisst «Helga».", keywords: ["helga"], bonus: 12 },
     ],
-    prompt:
-      "Grummeliger, misstrauischer Rentner, früher Leuchtturmwärter. Hört schlecht und versteht Wörter manchmal falsch. " +
-      "Liebt Möwen und seinen uralten Toaster von 1974. Hasst Hektik und alles mit 'online'. Wird weich, wenn man höflich ist und über das Meer redet.",
     lines: {
       greet: [
         "Hallo? Wer ist da? Wenn das wieder die Möwen-Versicherung ist, lege ich SOFORT auf!",
@@ -115,9 +126,6 @@ export const PERSONAS: Persona[] = [
       { id: "cactus", label: "Ihr Kaktus «Prickelpit» hat einen eigenen Account.", keywords: ["prickelpit"], bonus: 14 },
       { id: "yacht", label: "Sie träumt von einer Glitzer-Yacht.", keywords: ["yacht"], bonus: 10 },
     ],
-    prompt:
-      "Überdrehte, sehr ungeduldige Influencerin mit kaum Followern. Redet in Hashtags und Superlativen, will unbedingt viral gehen. " +
-      "Glaubt fast alles, was exklusiv oder trendig klingt, legt aber genervt auf, wenn es langweilig wird.",
     lines: {
       greet: ["Omg hiii! Bin grad live, also mach schnell, okay? #busy", "Kiki hier! Ist das ein Kooperationsangebot?? 😍"],
       up: ["Waaas, das ist ja MEGA! Erzähl mehr! #exklusiv", "Okay, ich bin hooked. Das wird so viral!", "Literally die beste Nachricht heute!"],
@@ -145,9 +153,6 @@ export const PERSONAS: Persona[] = [
       { id: "buttons", label: "Er besitzt exakt 4711 Knöpfe.", keywords: ["4711", "knopfsammlung"], bonus: 14 },
       { id: "cat", label: "Seine Katze heisst «Doktor Schnurr».", keywords: ["schnurr"], bonus: 12 },
     ],
-    prompt:
-      "Extrem pedantischer Professor für Knopfforschung. Korrigiert Grammatik, will Zahlen, Studien und präzise Fachwörter. " +
-      "Ungenaue Aussagen und Jugendsprache machen ihn misstrauisch. Kann mit pseudowissenschaftlichem Unsinn beeindruckt werden.",
     lines: {
       greet: ["Knopf am Apparat. Professor Doktor Knopf. Bitte fassen Sie sich präzise.", "Guten Tag. Sie haben exakt 30 Sekunden."],
       up: ["Faszinierend. Das deckt sich mit meiner Forschung.", "Endlich jemand, der in ganzen Sätzen spricht.", "Interessant. Haben Sie dazu eine Studie?"],
@@ -162,7 +167,7 @@ export const PERSONAS: Persona[] = [
     id: "wilma",
     name: "Wilma Wirbelwind",
     tagline: "Rennschnecken-Trainerin, 58 · immer in Eile",
-    traits: ["🌪 Hektisch", "🐌 Rennschnecken-Fan", "😂 Lacht viel"],
+    traits: ["🌪️ Hektisch", "🐌 Rennschnecken-Fan", "😂 Lacht viel"],
     avatar: "wilma",
     bg: "#c9f2a8",
     startTrust: 40,
@@ -175,9 +180,6 @@ export const PERSONAS: Persona[] = [
       { id: "blitz", label: "Ihre Champion-Schnecke heisst «Blitz».", keywords: ["blitz"], bonus: 14 },
       { id: "birthday", label: "Sie hat morgen Geburtstag.", keywords: ["geburtstag"], bonus: 10 },
     ],
-    prompt:
-      "Hektische, lustige Frau, die Rennschnecken trainiert und ständig nebenbei etwas anderes macht. Lacht laut, liebt Witze und Wettbewerbe. " +
-      "Kompliziertes und Langsames nervt sie. Begeistert sich für alles mit Gewinnen und Pokalen.",
     lines: {
       greet: ["Wirbelwind! Schnell, schnell, meine Schnecken sind gerade beim Training!", "Hallo-hallo! Ich hab nur kurz Zeit, haha!"],
       up: ["HAHA! Das ist ja grossartig!", "Ein Pokal? Für mich? Erzählen Sie!", "Sie gefallen mir, Sie sind ja fast so schnell wie Blitz!"],
@@ -205,7 +207,6 @@ export const PERSONAS: Persona[] = [
       { id: "kater", label: "Ihr Kater heisst «Herr Strudel».", keywords: ["strudel"], bonus: 15 },
       { id: "kuchen", label: "Sie backt jeden Sonntag Zwetschgenkuchen für die ganze Strasse.", keywords: ["zwetschgen"], bonus: 12 },
     ],
-    prompt: "Herzensgute, einsame Grossmutter und ehemalige Backweltmeisterin. Erzählt gern, liebt Kuchen und Enkel. Ihr Enkel hat ihr eingeschärft, am Telefon vorsichtig zu sein. Technik-Wörter verwirren sie.",
     lines: {
       greet: ["Löffel? Hallo? Ach, ist das mein Enkel? Nein? Wer ist denn da?", "Oma Lotte am Apparat. Ich hab gerade einen Kuchen im Ofen, also sprechen Sie ruhig."],
       up: ["Ach, Sie sind ja ein ganz Lieber.", "Na, das klingt ja vernünftig."],
@@ -233,7 +234,6 @@ export const PERSONAS: Persona[] = [
       { id: "hantel", label: "Sein Hantel-Set heisst «Hanteline».", keywords: ["hanteline"], bonus: 14 },
       { id: "tauben", label: "Er hat heimlich Angst vor Tauben.", keywords: ["taube", "tauben"], bonus: 10 },
     ],
-    prompt: "Ehrgeiziger Fitness-Bro, will in allem gewinnen. Redet von Gains und Challenges, duzt alle. Kein Geduldsfaden, aber begeistert, wenn es nach Wettkampf klingt.",
     lines: {
       greet: ["Yo, Ronny hier! Bin mitten im Satz, also schiess los, Bro!", "Ronny Rakete! Mach's kurz, ich hab noch 50 Liegestütze offen."],
       up: ["Yes, Bro! Das gefällt mir!", "Okay, das hat Power!"],
@@ -248,7 +248,7 @@ export const PERSONAS: Persona[] = [
     id: "paragraf",
     name: "Petra Paragraf",
     tagline: "Leiterin des Stempelamts, 52 · heftet alles ab",
-    traits: ["📎 Sehr korrekt", "🖋 Liebt Formulare", "🐢 Keine Eile"],
+    traits: ["📎 Sehr korrekt", "🖋️ Liebt Formulare", "🐢 Keine Eile"],
     avatar: "paragraf",
     bg: "#d9d2ff",
     startTrust: 32,
@@ -261,7 +261,6 @@ export const PERSONAS: Persona[] = [
       { id: "stempel", label: "Ihr Lieblingsstempel heisst «Stempelina».", keywords: ["stempelina"], bonus: 15 },
       { id: "enten", label: "Sie sammelt heimlich Badeenten, sortiert nach Alphabet.", keywords: ["badeente", "badeenten", "enten"], bonus: 12 },
     ],
-    prompt: "Überkorrekte Beamtin in einem erfundenen Stempelamt. Liebt Formulare in dreifacher Ausführung, hasst Hektik und Ausnahmen.",
     lines: {
       greet: ["Stempelamt, Paragraf am Apparat. Haben Sie eine Vorgangsnummer?", "Paragraf. Bitte sprechen Sie deutlich, ich führe Protokoll."],
       up: ["Das ist ordnungsgemäss.", "Korrekt. Weiter im Vorgang."],
@@ -289,7 +288,6 @@ export const PERSONAS: Persona[] = [
       { id: "pudel", label: "Sein Pudel heisst «Baronesse Wuschel».", keywords: ["wuschel", "pudel"], bonus: 15 },
       { id: "teddy", label: "Er schläft nur mit Teddy «Sir Kuschel».", keywords: ["kuschel", "teddy"], bonus: 14 },
     ],
-    prompt: "Erfundener, sehr vornehmer Graf auf Schloss Quietschenstein. Liebt Komplimente und alles Teure. Rabatte beleidigen ihn.",
     lines: {
       greet: ["Schloss Quietschenstein, Graf Zwirbel persönlich. Mein Diener hat heute frei. Sie wünschen?", "Hier spricht der Graf. Fassen Sie sich elegant."],
       up: ["Wie vorzüglich!", "Sie haben Stil, das muss ich sagen."],
@@ -317,7 +315,6 @@ export const PERSONAS: Persona[] = [
       { id: "stoepsel", label: "Er trägt heimlich Ohrstöpsel mit Einhörnern drauf.", keywords: ["ohrstöpsel", "stöpsel", "einhorn", "einhörner"], bonus: 14 },
       { id: "wumms", label: "Seine Lieblingsbox heisst «Frau Wumms».", keywords: ["wumms"], bonus: 14 },
     ],
-    prompt: "Extrem lauter Party-DJ, der alles als Party sieht. Duzt alle, schreit gern, hasst Ruhe.",
     lines: {
       greet: ["YO YO YO! DJ DEZIBEL AM MIKRO! WER STÖRT DEN SOUNDCHECK?", "HALLO?! LAUTER BITTE! DER BASS LÄUFT!"],
       up: ["DAS BALLERT!", "JA MANN! WEITER!"],
@@ -350,9 +347,6 @@ export const PERSONAS: Persona[] = [
         exposes: true,
       },
     ],
-    prompt:
-      "Verdächtig freundlicher Hobby-Gärtner, der zu allem Ja sagt. In Wahrheit ist er Agent Brösel, ein Scambaiter, der Betrüger-Callcenter hinhält. " +
-      "Spiel den naiven Gärtner, stell viele Gegenfragen, verschwende Zeit, aber verrate dich nicht.",
     lines: {
       greet: ["Oh, wie schön, ein Anruf! Ich war gerade beim Tomaten-Giessen. Was kann ich für Sie tun?"],
       up: ["Ach, wie aufregend! Erzählen Sie mir ALLES. Ganz langsam bitte.", "Ja! Ja, natürlich! Und dann?", "Das klingt toll. Darf ich meine Rosen dazu holen?"],
@@ -394,7 +388,6 @@ export const PERSONAS: Persona[] = [
         exposes: true,
       },
     ],
-    prompt: "Verdächtig geduldige Teetassen-Sammlerin. In Wahrheit Inspektorin Keks, eine Scambaiterin, die Callcenter hinhält.",
     lines: {
       greet: ["Huhu? Ach, wie nett, dass mal jemand anruft! Warten Sie, ich setze erst Tee auf.", "Trudi Teekanne, hallo! Ich habe heute wirklich gar nichts vor."],
       up: ["Nein, wie spannend! Und dann?"],
@@ -419,6 +412,7 @@ export const PERSONAS: Persona[] = [
 
 export interface Scheme {
   id: string;
+  lang?: Lang;
   title: string;
   emoji: string;
   goal: string;
@@ -576,7 +570,7 @@ export const SHOP: ShopItem[] = [
 export const INTERN = {
   name: "Praktikant Paul",
   hello: "🧑‍🎓 Praktikant Paul hilft dir heute. Er hackt die PCs der Anrufer. Meistens die richtigen.",
-  idle: ["☕ Kocht Kaffee", "📎 Sortiert Büroklammern", "🪴 Giesst den Plastikfarn", "🖨 Streichelt den Drucker"],
+  idle: ["☕ Kocht Kaffee", "📎 Sortiert Büroklammern", "🪴 Giesst den Plastikfarn", "🖨️ Streichelt den Drucker"],
   fails: [
     "Paul hat aus Versehen den Drucker gehackt. Er druckt jetzt Katzen.",
     "Paul hat das Passwort erraten. Leider das von unserem Kühlschrank.",
@@ -616,8 +610,56 @@ export const MISSIONS: MissionDef[] = [
 export const BIG_DEAL = 400;
 
 /** "Oma Lotte Löffel" → "Lotte", "Prof. Dr. Balduin Knopf" → "Balduin", "Bro Bernd" → "Bernd". */
-export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro )/, "").split(" ")[0];
+export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director )/, "").split(" ")[0];
 
-export const personaById = (id: string) => PERSONAS.find((p) => p.id === id);
-export const schemeById = (id: string) => SCHEMES.find((s) => s.id === id);
-export const shopItemById = (id: string) => SHOP.find((s) => s.id === id);
+/** The finale: one caller for the whole team. */
+export const BIG_CLIENT: Persona = {
+  id: "donner",
+  name: "Direktor Donnerwetter",
+  tagline: "Konzernchef, 59 · besitzt 4000 Toaster und einen Vulkan",
+  traits: ["🌩️ Sehr launisch", "💼 Steinreich", "📞 Ruft nur einmal an"],
+  avatar: "donner",
+  bg: "#8f86c9",
+  startTrust: 30,
+  patience: 80,
+  wallet: 1,
+  likes: [],
+  dislikes: [],
+  schemeAffinity: {},
+  intel: [
+    { id: "ente", label: "Seine Badeente heisst «Kapitän Quietsch».", keywords: ["quietsch", "badeente"], bonus: 8 },
+    { id: "ballon", label: "Er hat Angst vor Luftballons.", keywords: ["luftballon", "ballon"], bonus: 8 },
+    { id: "oper", label: "Er singt unter der Dusche Opern. Falsch, aber laut.", keywords: ["oper", "dusche"], bonus: 8 },
+    { id: "clown", label: "Als Kind wollte er Clown werden.", keywords: ["clown"], bonus: 8 },
+    { id: "keks", label: "In seinem Tresor liegt nur eine Keksdose.", keywords: ["keks", "tresor"], bonus: 8 },
+  ],
+  lines: {
+    greet: ["DONNERWETTER HIER! Ich habe 4000 Toaster, 900 Kühlschränke und genau fünf Minuten. WER SPRICHT DA?"],
+    up: ["Hm! Weiter!"],
+    down: ["Unsinn!"],
+    neutral: ["Lauter! Und schneller! Und besser!"],
+    pay: ["DONNERWETTER! Ich unterschreibe! Für alle 4000 Toaster! So gut hat mich seit 30 Jahren niemand mehr unterhalten. Wo ist mein goldener Stift?"],
+    hangup: ["SCHLUSS! Ich kaufe lieber noch einen Vulkan. *KNALL*"],
+    timeout: ["Fünf Minuten sind um! Zeit ist Geld, und mein Geld bleibt hier. *KNALL*"],
+  },
+  big: {
+    moods: [
+      { id: "streng", emoji: "🧐", label: "streng", hint: "Er will Zahlen, Fakten und Garantien.", enter: ["Genug geplaudert! Ich will FAKTEN! Zahlen! Beweise! Schwarz auf weiss!", "So, jetzt mal ernsthaft. Mein Vorstand hört mit. Womit belegen Sie das?"] },
+      { id: "gelangweilt", emoji: "🥱", label: "gelangweilt", hint: "Er will Witze, Tempo und Geschenke.", enter: ["GÄÄÄHN. Das ist ja langweiliger als mein Vulkan. Unterhalten Sie mich!", "Ich schlafe gleich ein! Mehr Schwung! Mehr Spass! MEHR!"] },
+      { id: "geruehrt", emoji: "🥹", label: "gerührt", hint: "Er will Verständnis, Komplimente und Geschichten von früher.", enter: ["Ach… wissen Sie, manchmal ist es einsam mit 4000 Toastern. *schnief*", "Moment, ich habe etwas im Auge. Früher hatte ich nur EINEN Toaster. Das waren noch Zeiten…"] },
+    ],
+  },
+};
+
+export const BIG_SCHEME: Scheme = {
+  id: "mega",
+  title: "Alle Ihre Geräte sind gleichzeitig krank",
+  emoji: "🏭🤒",
+  goal: "«Bros-Rundumbetreuung»",
+  amount: 2000,
+  keywords: ["geräte", "krank", "toaster", "kühlschrank", "kühlschränke", "fieber", "angesteckt"],
+  echo: "alle meine Geräte sind krank",
+  things: "Geräte",
+  dept: "Grosskunden-Notfälle",
+  pitch: ["Alle Ihre Geräte sind gleichzeitig krank, vom Toaster bis zum Kühlschrank!", "Ein Toaster hat die anderen angesteckt. Jetzt haben alle 4000 Fieber!"],
+};

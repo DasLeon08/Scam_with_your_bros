@@ -137,6 +137,15 @@ test("two browser windows play a complete day in one room", async ({ browser }) 
   expect(log.some((l) => l.includes("sees event"))).toBe(true);
   await A.screenshot({ path: "test-results/review.png" });
 
+  // the career of both players grew: what the team achieved is in everybody's album
+  const deals = log.filter((l) => /\+\d+ Bro-Bucks!/.test(l)).length;
+  for (const p of [A, B]) {
+    const career = await p.evaluate(() => JSON.parse(localStorage.getItem("bros.career")!));
+    expect(career.xp).toBeGreaterThan(0);
+    expect(career.intel.length).toBeGreaterThan(0);
+    if (deals) expect(Object.keys(career.callers).length).toBeGreaterThan(0);
+  }
+
   // shop and the next day
   await A.click("[data-act=toshop]");
   await expect(B.locator(".wallet")).toBeVisible();

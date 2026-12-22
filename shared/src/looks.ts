@@ -1,0 +1,47 @@
+/** Career levels and the things a Bro can put on the head. Purely for looks. */
+export interface Level {
+  xp: number;
+  de: string;
+  en: string;
+}
+
+export const LEVELS: Level[] = [
+  { xp: 0, de: "Kabelträger", en: "Cable Carrier" },
+  { xp: 100, de: "Kaffeeholer", en: "Coffee Fetcher" },
+  { xp: 250, de: "Hörerhalter", en: "Receiver Holder" },
+  { xp: 450, de: "Klingel-Profi", en: "Ringtone Pro" },
+  { xp: 700, de: "Quatsch-Experte", en: "Nonsense Expert" },
+  { xp: 1000, de: "Maschen-Meister", en: "Scheme Master" },
+  { xp: 1400, de: "Toaster-Flüsterer", en: "Toaster Whisperer" },
+  { xp: 1900, de: "Unsinns-Direktor", en: "Head of Nonsense" },
+  { xp: 2500, de: "Vize-Bruno", en: "Vice Bruno" },
+  { xp: 3200, de: "Telefon-Legende", en: "Phone Legend" },
+];
+
+/** 1–10 for an amount of experience. */
+export const levelFor = (xp: number) => LEVELS.filter((l) => xp >= l.xp).length;
+
+export interface Hat {
+  id: string;
+  /** Unlocked at this level … */
+  level?: number;
+  /** … or by a deed. */
+  deed?: "expose" | "finale";
+  de: string;
+  en: string;
+}
+
+export const HATS: Hat[] = [
+  { id: "none", level: 1, de: "Nichts", en: "Nothing" },
+  { id: "party", level: 2, de: "Partyhut", en: "Party hat" },
+  { id: "shades", level: 3, de: "Sonnenbrille", en: "Sunglasses" },
+  { id: "flower", level: 4, de: "Blumentopf", en: "Flower pot" },
+  { id: "beanie", level: 5, de: "Bommelmütze", en: "Bobble hat" },
+  { id: "chef", level: 6, de: "Kochmütze", en: "Chef's hat" },
+  { id: "wizard", level: 7, de: "Zauberhut", en: "Wizard hat" },
+  { id: "tophat", level: 8, de: "Zylinder", en: "Top hat" },
+  { id: "halo", level: 9, de: "Heiligenschein", en: "Halo" },
+  { id: "toaster", level: 10, de: "Goldener Toaster", en: "Golden toaster" },
+  { id: "cat", deed: "expose", de: "Katzenohren", en: "Cat ears" },
+  { id: "storm", deed: "finale", de: "Gewitterwolke", en: "Thundercloud" },
+];

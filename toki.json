@@ -1,18 +1,19 @@
 {
   "title": "Scam with your Bros",
   "slug": "scam-with-your-bros",
-  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. Then spend your Bro-Bucks in the shop. Rooms are private: create one and share the 5-character code.",
-  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Danach geht's mit den Bro-Bucks in den Shop. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
+  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. Earn experience, climb the career ladder and unlock hats. In English and German. Rooms are private: create one and share the 5-character code.",
+  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.4",
-  "update_title": "Solo-Schicht mit Praktikant Paul",
+  "version": "1.5",
+  "update_title": "Das Finale, deine Karriere und Englisch",
   "notes": [
-    "Neu: Solo-Schicht! Alleine spielen geht jetzt auch, Praktikant Paul hilft dir (meistens)",
-    "Freunde können jederzeit mitten in der Schicht dazukommen",
-    "Quote und Shop-Preise passen sich der Teamgrösse an",
-    "Behoben: Nach einem abgelehnten Preis gab es manchmal keine Vorschläge mehr"
+    "Neu: Das Finale! Nach Tag 5 ruft Direktor Donnerwetter an. Das ganze Team muss ihn überzeugen, und das Telefon wandert nach jedem Satz weiter",
+    "Neu: Karriere mit 10 Stufen, 11 Hüten und einem Album für Anrufer und Geheimnisse",
+    "New: play in English! Menus and callers, they understand English too",
+    "Abspann mit Titeln, Statistik und dem Spruch des Spiels, danach geht es endlos weiter",
+    "Behoben: Sehr schnell geschickte Nachrichten gingen verloren"
   ],
   "cover_image": "cover.png",
   "screenshots": [

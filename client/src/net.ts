@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type RoomState, type ServerMsg } from "@bros/shared";
+import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type ServerMsg } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -30,6 +30,10 @@ export interface Profile {
   name: string;
   color: string;
   hair: string;
+  hat?: string;
+  level?: number;
+  /** The language the callers of a new room speak. */
+  lang?: Lang;
 }
 
 export interface ConnHandlers {
