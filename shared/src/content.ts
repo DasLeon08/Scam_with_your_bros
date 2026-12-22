@@ -544,6 +544,8 @@ export interface ShopItem {
   id: string;
   title: string;
   text: string;
+  /** What it does for someone who plays alone, if that's different. */
+  soloText?: string;
   price: number;
   art: string;
   bg: string;
@@ -557,10 +559,10 @@ export const UPGRADES = { radioTipBonus: 8, generatorSeconds: 3, orchestraWait: 
 export const SHOP: ShopItem[] = [
   { id: "headset", title: "Headset Deluxe", text: "Klingt so seriös, dass jeder Anrufer mit +5 Vertrauen startet.", price: 300, art: "headset", bg: "#7cc8ff" },
   { id: "scheme_cloud", title: "Masche: «Ihre Wolke ist voll»", text: "Neue Masche! Überzeug Anrufer, dass ihre Fantasie-Wolke geleert werden muss.", price: 450, art: "cloud", bg: "#5be3b0", scheme: "cloud" },
-  { id: "coffee", title: "Kaffeemaschine 3000", text: "Koffein-Turbo: +5 Sekunden in jedem Minigame.", price: 250, art: "coffee", bg: "#ffc63b" },
+  { id: "coffee", title: "Kaffeemaschine 3000", text: "Koffein-Turbo: +5 Sekunden in jedem Minigame.", soloText: "Koffein-Turbo für Praktikant Paul: Er hackt 5 Sekunden schneller.", price: 250, art: "coffee", bg: "#ffc63b" },
   { id: "scheme_goldfish", title: "Masche: «Ihr Goldfisch hat gewonnen»", text: "Der Goldfisch des Anrufers hat angeblich einen Wettbewerb gewonnen. Gebühren fallen an.", price: 600, art: "fish", bg: "#ff5d8f", scheme: "goldfish" },
   { id: "cactus", title: "Bürokaktus Kurt", text: "Beruhigt misstrauische Anrufer: Vertrauen sinkt 25 % langsamer.", price: 350, art: "cactus", bg: "#d8f0c0" },
-  { id: "radio", title: "Flüster-Funkgerät", text: "Geflüsterte Tipps wirken stärker: +8 statt +3 Vertrauen.", price: 300, art: "radio", bg: "#e6dcff" },
+  { id: "radio", title: "Flüster-Funkgerät", text: "Geflüsterte Tipps wirken stärker: +8 statt +3 Vertrauen.", soloText: "Damit erreichst du Praktikant Paul immer: Seine Hacks gehen nie mehr schief.", price: 300, art: "radio", bg: "#e6dcff" },
   { id: "generator", title: "Notstrom-Hamster", text: "Hamster Volt rennt im Rad: Ein Stromausfall dauert nur noch 3 Sekunden.", price: 200, art: "hamster", bg: "#ffe0b8" },
   { id: "orchestra", title: "Warteschleifen-Orchester", text: "So schöne Musik, dass Anrufer 20 Sekunden länger in der Leitung warten.", price: 250, art: "orchestra", bg: "#7cc8ff" },
   { id: "goldphone", title: "Goldenes Telefon", text: "Glänzt durch die Leitung: Jeder Deal bringt 10 % mehr Bro-Bucks.", price: 750, art: "goldphone", bg: "#ffc63b" },
@@ -569,6 +571,20 @@ export const SHOP: ShopItem[] = [
   { id: "scheme_shadow", title: "Masche: «Ihr Schatten parkt falsch»", text: "Die teuerste Masche: Auch Schatten brauchen eine Parkerlaubnis.", price: 700, art: "shadow", bg: "#c9c3e0", scheme: "shadow" },
   { id: "earmuffs", title: "Chef-Ohrenschützer", text: "Chef Bruno brüllt nur noch halb so laut. Rein kosmetisch, aber herrlich.", price: 150, art: "earmuffs", bg: "#e6dcff" },
 ];
+
+/** Helps players who are alone in the shift. */
+export const INTERN = {
+  name: "Praktikant Paul",
+  hello: "🧑‍🎓 Praktikant Paul hilft dir heute. Er hackt die PCs der Anrufer. Meistens die richtigen.",
+  idle: ["☕ Kocht Kaffee", "📎 Sortiert Büroklammern", "🪴 Giesst den Plastikfarn", "🖨 Streichelt den Drucker"],
+  fails: [
+    "Paul hat aus Versehen den Drucker gehackt. Er druckt jetzt Katzen.",
+    "Paul hat das Passwort erraten. Leider das von unserem Kühlschrank.",
+    "Paul ist drin! Ach nein, das ist der Taschenrechner.",
+    "Paul hat Kaffee über die Tastatur geschüttet. Er versucht es nochmal.",
+    "Paul hat sich selbst gehackt. Respekt.",
+  ],
+};
 
 /** Symbols for the icon hack; neighbours look alike on purpose. */
 export const HACK_ICONS = ["🧀", "🍕", "🥐", "🥨", "🦆", "🐧", "🐔", "🦉", "🐟", "🐠", "🐡", "🦐", "🌵", "🌴", "🌲", "🥦", "🧦", "🧤", "🧣", "👒", "🎩", "🍩", "🍪", "🥯"];
@@ -584,13 +600,15 @@ export interface MissionDef {
   reward: number;
   /** First day it can come up. */
   fromDay: number;
+  /** Needs a colleague. */
+  team?: boolean;
 }
 
 export const MISSIONS: MissionDef[] = [
   { id: "deals", emoji: "🤝", title: "Schliesst {n} Deals ab", goal: 3, more: 2, reward: 150, fromDay: 1 },
-  { id: "hacks", emoji: "💻", title: "Hackt {n} Dateien", goal: 3, more: 2, reward: 120, fromDay: 1 },
+  { id: "hacks", emoji: "💻", title: "Hackt {n} Dateien", goal: 3, more: 2, reward: 120, fromDay: 1, team: true },
   { id: "intel", emoji: "🔓", title: "Erwähnt {n}× Intel im Gespräch", goal: 2, more: 2, reward: 150, fromDay: 1 },
-  { id: "tips", emoji: "🤫", title: "{n} Flüster-Tipps, die gesagt werden", goal: 2, more: 1, reward: 150, fromDay: 1 },
+  { id: "tips", emoji: "🤫", title: "{n} Flüster-Tipps, die gesagt werden", goal: 2, more: 1, reward: 150, fromDay: 1, team: true },
   { id: "variety", emoji: "🎭", title: "Verkauft {n} verschiedene Maschen", goal: 2, more: 1, reward: 150, fromDay: 1 },
   { id: "vip", emoji: "👑", title: "Überzeugt den VIP-Anrufer", goal: 1, more: 0, reward: 200, fromDay: 2 },
   { id: "bigdeal", emoji: "💰", title: "Ein einzelner Deal über 400 Bro-Bucks", goal: 1, more: 0, reward: 200, fromDay: 2 },

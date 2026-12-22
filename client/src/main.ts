@@ -2,6 +2,7 @@ import "./style.css";
 import {
   COLORS,
   HAIRS,
+  INTERN,
   PERSONAS,
   RULES,
   SCHEMES,
@@ -131,9 +132,6 @@ function join(code: string) {
       document.getElementById("reconnect")?.classList.toggle("on", on);
     },
     onEvent: onEvent,
-    onError(code) {
-      if (code === "need_players") toast(`Mindestens ${RULES.minPlayers} Bros nötig, um zu starten.`, "bad");
-    },
     onClosed(reason) {
       busy = false;
       document.getElementById("reconnect")?.classList.remove("on");
@@ -244,7 +242,7 @@ function onEvent(e: GameEvent) {
       break;
     case "intel":
       sfx.intel();
-      toast(`🔓 ${mine ? "Du hast" : `${who} hat`} Intel gefunden!`, "good");
+      toast(e.intern ? `🔓 ${INTERN.name} hat Intel gefunden!` : `🔓 ${mine ? "Du hast" : `${who} hat`} Intel gefunden!`, "good");
       break;
     case "missed":
       toast(`☎️ ${first(e.name)} hat zu lange gewartet und aufgelegt.`, "bad");
@@ -305,7 +303,7 @@ function mountTitle(): Mounted {
       <h1 class="bigtitle">Scam with<span>your Bros</span></h1>
       <p class="tagline">Willkommen bei <b style="color:var(--mustard)">Bros Inc.</b> – dem absurdesten Callcenter der Welt. Erfinde Maschen, quatsch Fantasie-Anrufer weich und überlebe die Bewertung vom Chef.</p>
       <div style="margin-top:22px; display:flex; gap:10px; flex-wrap:wrap">
-        <span class="chip">👥 2–8 Spieler</span><span class="chip">🔑 Nur mit Raumcode</span><span class="chip">🧠 Schlaue Anrufer</span><span class="chip">🍞 100 % fiktiv</span>
+        <span class="chip">👥 1–8 Spieler</span><span class="chip">🔑 Nur mit Raumcode</span><span class="chip">🧠 Schlaue Anrufer</span><span class="chip">🍞 100 % fiktiv</span>
       </div>
       <div class="building">${art.building()}</div>
     </div>
@@ -401,11 +399,12 @@ function mountLobby(): Mounted {
         (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, 76)}<b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b>
           <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : "Bereit"}</span></div>`,
       );
+      if (online.length === 1) cards.push(`<div class="pcard intern">${art.intern(76)}<b>${INTERN.name}</b><span class="chip">Hilft, solange du alleine bist</span></div>`);
       while (cards.length < RULES.maxPlayers) cards.push(`<div class="pcard empty">Platz frei</div>`);
       $("#pgrid")!.innerHTML = cards.join("");
       $("#bossbox")!.innerHTML = `<span style="flex:none">${art.boss(64)}</span><p style="font-size:16px; font-weight:800"><b>CHEF BRUNO BRÜLLMANN:</b>«${esc(s.bossLine)}»</p>`;
       const host = player(s.hostId);
-      const enough = online.length >= RULES.minPlayers;
+      const alone = online.length === 1;
       $("#lobby-start")!.innerHTML = `
         <div class="row" style="flex-wrap:wrap">${RULES.dayOptions
           .map((d) =>
@@ -415,8 +414,8 @@ function mountLobby(): Mounted {
           )
           .join("")}<span class="chip">🎯 ${s.quota} BB</span></div>
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${enough ? "" : "disabled"}>▶ Schicht starten</button>
-             <p class="hint" style="text-align:center">${enough ? `${online.length} von ${RULES.maxPlayers} Bros da` : `Warte auf mindestens ${RULES.minPlayers} Bros. Teile den Code!`}</p>`
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start">▶ ${alone ? "Solo-Schicht" : "Schicht"} starten</button>
+             <p class="hint" style="text-align:center">${alone ? "Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen." : `${online.length} von ${RULES.maxPlayers} Bros da`}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">Warte, bis ${esc(host?.name ?? "der Host")} die Schicht startet…</p>`}`;
       updateChat();
     },
@@ -523,7 +522,7 @@ function mountDay(): Mounted {
         ${missionPanel()}
         <div class="panel ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
           .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${esc(p.name)}${p.id === me ? " (du)" : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
-          .join("")}</div>
+          .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${INTERN.name}</b><span class="st">${esc(s.intern)}</span></div></div>` : ""}</div>
         ${key !== "office" && (s.queue.length > 4 || (s.happening && (s.players.length > 4 || s.queue.length > 3))) ? "" : bossTick()}`;
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
@@ -582,7 +581,7 @@ function deskCard() {
       <div><b>${p.stats.calls}</b>Anrufe</div><div><b>${p.stats.wins}</b>Erfolge</div>
       <div><b>${p.stats.bucks}</b>Bro-Bucks</div><div><b>${p.stats.hacks}</b>Hacks</div>
     </div>
-    <p class="hint" style="font-size:13px">Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen.</p>
+    <p class="hint" style="font-size:13px">${S!.intern ? `Nimm ein klingelndes Telefon ab. ${INTERN.name} hackt solange den PC des Anrufers.` : "Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen."}</p>
   </div>`;
 }
 
@@ -611,7 +610,9 @@ function officeView() {
                 : `<span class="chip">🔒 Alles gefunden</span>`}</div></div>`;
           })
           .join("")
-      : `<div class="empty-note">Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier mithören, ihm Tipps flüstern oder den PC seines Anrufers hacken.</div>`}
+      : s.intern
+        ? `<div class="empty-note">Du bist alleine im Büro (fast: ${INTERN.name} ist da). Freunde können jederzeit mit dem Code <b>${esc(s.code)}</b> dazukommen und dir helfen.</div>`
+        : `<div class="empty-note">Niemand telefoniert gerade. Sobald ein Kollege telefoniert, kannst du hier mithören, ihm Tipps flüstern oder den PC seines Anrufers hacken.</div>`}
   </div>`;
 }
 
@@ -868,7 +869,7 @@ function mountShop(): Mounted {
     update() {
       const s = S!;
       $("#shop-h")!.innerHTML = `<span>${art.item.vending}</span>
-        <div><h1>Bro-Shop</h1><div style="font-size:14px">Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.</div></div>
+        <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? "Kauf Upgrades und neue Maschen für die nächste Schicht." : "Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft."}</div></div>
         <div class="wallet">💰 ${s.wallet} BB</div>
         ${isHost() ? `<button class="btn pink" data-act="nextday">▶ Tag ${s.day + 1}</button>` : `<span class="hint">Warte auf den Host…</span>`}`;
       const inTab = (tab: typeof shopTab) => SHOP.filter((it) => !!it.scheme === (tab === "schemes"));
@@ -889,10 +890,10 @@ function mountShop(): Mounted {
         return `<div class="panel item ${owned ? "owned" : ""}" data-item="${it.id}">
           ${owned ? `<span class="tag" style="background:var(--teal)">Gekauft</span>` : voters.length >= 2 ? `<span class="tag">Beliebt</span>` : ""}
           <div class="art" style="background:${it.bg}">${art.item[it.art] ?? ""}</div>
-          <h3>${esc(it.title.replace(/^Masche: /, ""))}</h3><p>${esc(it.text)}${it.scheme ? ` <b>${schemeById(it.scheme)?.amount} BB pro Deal.</b>` : ""}</p>
+          <h3>${esc(it.title.replace(/^Masche: /, ""))}</h3><p>${esc((s.players.length === 1 && it.soloText) || it.text)}${it.scheme ? ` <b>${schemeById(it.scheme)?.amount} BB pro Deal.</b>` : ""}</p>
           <div class="votes" title="${esc(voters.map((v) => v.name).join(", "))}">${voters.slice(0, 3).map((v) => avatar(v, 26)).join("")}${voters.length > 3 ? `<b>+${voters.length - 3}</b>` : ""}</div>
           <div class="buy"><span class="price" ${!owned && missing > 0 ? `title="Es fehlen noch ${missing} Bro-Bucks"` : ""}>${owned ? "✔" : `${price} BB`}</span>
-            ${owned ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? "Stimme zurücknehmen" : "Dafür stimmen"}">👍</button>
+            ${owned ? "" : `${s.players.length === 1 ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? "Stimme zurücknehmen" : "Dafür stimmen"}">👍</button>`}
               ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>Kaufen</button>` : ""}`}
           </div></div>`;
       }).join("");

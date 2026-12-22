@@ -260,6 +260,8 @@ button.chip.on { background: var(--mustard); }
 .team-mini .mate-row b { flex: 0 1 auto; font-size: 13px; }
 .team-mini .mate-row .st { flex: none; font-size: 14px; }
 .team-mini .mate-row svg { width: 26px; height: 26px; }
+.pcard.intern { background: var(--paper2); border-style: dashed; }
+.pcard.intern .chip { white-space: normal; font-size: 11px; line-height: 1.2; text-align: center; }
 .votes b { font-size: 13px; }
 .item .buy .btn { white-space: nowrap; }
 .side h3 { font-size: 18px; margin-bottom: 8px; }

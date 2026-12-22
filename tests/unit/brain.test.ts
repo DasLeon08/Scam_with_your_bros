@@ -26,7 +26,7 @@ const toaster = scheme("toaster");
 function talk(p: Persona, sc: Scheme = toaster, seed = 0.5) {
   let x = seed;
   const brain = new SmartBrain({ random: () => (x = (x * 9301 + 0.49297) % 1) });
-  const mind: CallerMind = createMind();
+  const mind: CallerMind = createMind(seed);
   const history: BrainContext["history"] = [];
   let trust = p.startTrust + (p.schemeAffinity[sc.id] ?? 0);
   let turn = 0;
@@ -193,6 +193,52 @@ describe("SmartBrain", () => {
     const loud = "DEIN TOASTER HAT EINEN VIRUS UND HUSTET!";
     expect(talk(persona("dezibel")).say(loud).notes).toContain("+ schön laut");
     expect(talk(persona("gustav")).say(loud).notes).toContain("− schreit");
+  });
+
+  it("always has a sentence to suggest, and never punishes its own suggestions as repetition", () => {
+    let x = 0.37;
+    const random = () => (x = (x * 9301 + 0.49297) % 1);
+    for (const p of PERSONAS) for (const sc of SCHEMES) for (let game = 0; game < 3; game++) {
+      const brain = new SmartBrain({ random });
+      const mind = createMind(random());
+      let trust = p.startTrust;
+      for (let turn = 1; turn <= p.patience; turn++) {
+        const tips = viewOf(mind, p, sc, "Leon").suggest;
+        expect(tips.length, `${p.id}/${sc.id}, turn ${turn}, ${currentStage(mind)}`).toBeGreaterThan(0);
+        const message = tips[Math.floor(random() * tips.length)];
+        const r = brain.respondSync({ persona: p, scheme: sc, trust, turn, history: [], message, intelHit: null, mind, playerName: "Leon" });
+        expect(r.notes, message).not.toContain("− wiederholt sich");
+        trust = Math.max(0, Math.min(100, trust + r.delta));
+        if (r.pays || r.hangUp || trust <= 0) break;
+      }
+    }
+  });
+
+  it("the sentence that fits is not always in the same place", () => {
+    const places = [0, 0, 0];
+    const p = persona("balduin");
+    for (let i = 0; i < 300; i++) {
+      const mind = { ...createMind(i / 300), done: { who: true, what: true, proof: false, price: false, pay: false } };
+      const at = viewOf(mind, p, toaster, "Leon").suggest.findIndex((x) => VOICES.balduin.proofTips.some((tip) => tip.replace("{things}", "Toaster") === x));
+      places[at]++;
+    }
+    for (const n of places) expect(n).toBeGreaterThan(70); // of 300, about 100 each
+  });
+
+  it("offers a fair price again after the greedy one was refused", () => {
+    const c = talk(persona("gustav"), scheme("goldfish"));
+    const tips = () => viewOf(c.mind, persona("gustav"), scheme("goldfish"), "Leon").suggest;
+    c.say("Ich bin Leon von Bros Inc. Ihr Goldfisch hat den Pokal gewonnen!");
+    c.say("Ich verstehe Ihre Sorge, wir machen das ganz in Ruhe.");
+    c.say("Wie früher auf dem Leuchtturm bei den Möwen.");
+    expect(currentStage(c.mind)).toBe("price");
+    const greedy = tips().find((t) => t.includes("Glitzer"))!;
+    expect(c.say(greedy).notes).toContain("− Preis viel zu hoch");
+    const next = tips().filter((t) => /\b(380|270|420) Bro/.test(t));
+    expect(next.length).toBeGreaterThan(0);
+    const r = c.say(next[0]);
+    expect(r.notes).toContain("+ verhandelt");
+    expect(c.mind.done.price).toBe(true);
   });
 
   it("every caller has a voice, two pieces of intel and an opinion on every scheme", () => {

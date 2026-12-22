@@ -18,7 +18,7 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 
 ## Beschreibung (Deutsch)
 
-Koop-Comedy-Spiel für 2–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen)
+Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen)
 Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an.
 Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren
 Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote
@@ -27,7 +27,7 @@ Räume sind privat: Erstelle einen und teile den 5-stelligen Code.
 
 ## Description (English)
 
-A co-op comedy game for 2–8 players. You work at Bros Inc., the most absurd (and completely fictional)
+A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional)
 call center in the world. Smart fictional callers phone in with their own personalities and a trust bar.
 Talk them into the silliest stories ("Your toaster has a virus!"), hack their cartoon desktop as a team to dig up
 useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review.
@@ -37,6 +37,13 @@ Then spend your Bro-Bucks in the shop. Rooms are private: create one and share t
 
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
+
+## Update-Notizen 1.4
+
+- Neu: Solo-Schicht! Alleine spielen geht jetzt auch, Praktikant Paul hilft dir (meistens)
+- Freunde können jederzeit mitten in der Schicht dazukommen
+- Quote und Shop-Preise passen sich der Teamgrösse an
+- Behoben: Nach einem abgelehnten Preis gab es manchmal keine Vorschläge mehr
 
 ## Update-Notizen 1.3
 

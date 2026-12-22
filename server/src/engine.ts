@@ -5,6 +5,7 @@ import {
   HAIRS,
   HACK_ICONS,
   HAPPENINGS,
+  INTERN,
   MISSIONS,
   PERSONAS,
   RULES,
@@ -158,6 +159,9 @@ export class GameEngine {
   private lastBaiter = "";
   private mission: { def: MissionDef; goal: number; reward: number; progress: number; done: boolean } | null = null;
   private soldToday = new Set<string>();
+  /** The intern who helps a lone player: which call he works on, and when he is done. */
+  private intern: { callId: string; doneAt: number } | null = null;
+  private internIdle = INTERN.idle[0];
 
   constructor(code: string, io: EngineIO) {
     this.code = code;
@@ -170,6 +174,11 @@ export class GameEngine {
   }
 
   /* ---------------- players ---------------- */
+
+  /** One player only: the intern helps out. */
+  private get alone() {
+    return this.connectedCount <= 1;
+  }
 
   get connectedCount() {
     let n = 0;
@@ -264,10 +273,6 @@ export class GameEngine {
         break;
       case "start":
         if (!host || this.phase !== "lobby") break;
-        if (this.connectedCount < RULES.minPlayers) {
-          this.io.send(id, { t: "error", code: "need_players" });
-          break;
-        }
         this.day = 1;
         this.startDay();
         break;
@@ -364,6 +369,7 @@ export class GameEngine {
     this.baiterSpawned = false;
     this.vipSpawned = false;
     this.soldToday.clear();
+    this.intern = null;
     this.pickMission();
     const seconds = this.io.daySecondsOverride ?? this.daySeconds;
     this.dayEndsAt = now + seconds * 1000;
@@ -374,9 +380,10 @@ export class GameEngine {
       p.callId = null;
     }
     this.spawnCaller();
-    this.nextSpawnAt = now + 3000;
+    this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
     this.setBoss(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`);
     this.systemChat(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`);
+    if (this.alone) this.systemChat(INTERN.hello);
     this.touch();
   }
 
@@ -463,9 +470,9 @@ export class GameEngine {
           this.touch();
         }
       }
-      if (now >= this.nextSpawnAt && this.queue.length < RULES.maxQueue) {
+      if (now >= this.nextSpawnAt && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue)) {
         this.spawnCaller();
-        const players = Math.max(2, this.connectedCount);
+        const players = Math.max(1, this.connectedCount);
         this.nextSpawnAt = now + (RULES.spawnEvery * 1000 * 2) / players;
       }
       for (const c of this.calls) {
@@ -492,6 +499,7 @@ export class GameEngine {
           this.touch();
         }
       }
+      this.internWorks(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.happening = null;
         this.touch();
@@ -534,7 +542,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + (RULES.queueWait + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * 1000,
       vip,
       regular: this.known.get(persona.id)?.mood ?? null,
     });
@@ -794,7 +802,7 @@ export class GameEngine {
 
   private pickMission() {
     const last = this.mission?.def.id;
-    const def = this.pick(MISSIONS.filter((m) => m.fromDay <= this.day && m.id !== last));
+    const def = this.pick(MISSIONS.filter((m) => m.fromDay <= this.day && m.id !== last && !(m.team && this.alone)));
     const goal = def.goal + (this.connectedCount >= 5 ? def.more : 0);
     this.mission = { def, goal, reward: def.reward + (this.day - 1) * 50, progress: 0, done: false };
   }
@@ -922,6 +930,44 @@ export class GameEngine {
       if (h.kind === "memory") h.hideAt = Math.max(h.hideAt ?? 0, now + RULES.memoryPeek * 1000);
     }
     this.touch();
+  }
+
+  /** Plays the hacker for someone who is alone; sometimes it goes wrong. */
+  private internWorks(now: number) {
+    const job = this.intern && this.calls.find((c) => c.id === this.intern!.callId && !c.ended);
+    if (!this.alone || (this.intern && !job)) {
+      if (this.intern) this.touch();
+      this.intern = null;
+      if (!this.alone) return;
+    }
+    const again = (call: Call) => {
+      const [min, max] = RULES.internSeconds;
+      const boost = this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0;
+      this.intern = { callId: call.id, doneAt: now + (min + this.io.random() * (max - min) - boost) * 1000 };
+      this.touch();
+    };
+    if (!this.intern) {
+      const call = this.calls.find((c) => !c.ended && c.schemeId && this.hiddenIntel(c).length > 0);
+      if (call) again(call);
+      return;
+    }
+    if (this.blackout) this.intern.doneAt += 1000; // no power, no hacking
+    if (now < this.intern.doneAt) return;
+    const call = job!;
+    if (!this.owned.includes("radio") && this.io.random() < RULES.internFails) {
+      this.systemChat(`🧑‍🎓 ${this.pick(INTERN.fails)}`);
+      return again(call);
+    }
+    const intel = this.hiddenIntel(call)[0];
+    if (intel) {
+      call.intel.push({ id: intel.id, label: intel.label, by: INTERN.name, used: false });
+      call.messages.push(this.sys(`🔓 ${INTERN.name} hat etwas gefunden: ${intel.label}`));
+      this.event({ kind: "intel", callId: call.id, playerId: call.playerId, label: intel.label, intern: true });
+    }
+    this.internIdle = this.pick(INTERN.idle);
+    this.intern = null;
+    this.touch();
+    if (this.hiddenIntel(call).length) again(call);
   }
 
   private hiddenIntel(call: Call) {
@@ -1062,6 +1108,7 @@ export class GameEngine {
       votes: this.votes,
       schemes: this.schemes,
       priceFactor: this.priceFactor,
+      intern: this.alone ? (this.intern ? `💻 Hackt ${shortName(this.calls.find((c) => c.id === this.intern!.callId)?.persona.name ?? "einen")}s PC` : this.internIdle) : null,
       mission: this.mission && { emoji: this.mission.def.emoji, title: this.missionTitle(), progress: this.mission.progress, goal: this.mission.goal, reward: this.mission.reward, done: this.mission.done },
       happening: this.happening,
     };

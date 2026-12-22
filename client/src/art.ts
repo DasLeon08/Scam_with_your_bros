@@ -151,6 +151,16 @@ const unknown = (w: number) =>
   <circle cx="50" cy="46" r="25" fill="#3a3550"/>
   <text x="50" y="58" font-family="Lilita" font-size="34" text-anchor="middle" fill="#ffc63b" stroke="none">?</text>`);
 
+/** Paul: the intern with a crooked tie, a cowlick and far too much coffee. */
+export const intern = (w: number) =>
+  S(w, `<path d="M14 100 Q16 78 50 76 Q84 78 86 100Z" fill="#fff"/><path d="M47 78 L54 78 L58 98 L50 100 L45 96Z" fill="#7cc8ff" transform="rotate(8 50 88)"/>
+  <circle cx="50" cy="48" r="25" fill="#ffd9b0"/>
+  <path d="M25 44 Q24 20 50 20 Q76 20 75 44 Q64 30 48 32 Q34 32 25 44Z" fill="#c0703a"/><path d="M54 22 Q58 8 68 12" fill="none" stroke="#c0703a" stroke-width="5"/>
+  <circle cx="40" cy="50" r="8" fill="#fff"/><circle cx="60" cy="50" r="8" fill="#fff"/><path d="M48 50 L52 50"/>
+  <circle cx="41" cy="51" r="3" fill="${INK}" stroke="none"/><circle cx="59" cy="49" r="3" fill="${INK}" stroke="none"/>
+  <path d="M40 64 Q50 72 60 64Z" fill="#fff"/>
+  <g transform="translate(70,74)"><rect x="0" y="4" width="16" height="18" rx="3" fill="#ff5d8f"/><path d="M16 8 Q24 12 16 17" fill="none"/><path d="M5 0 q3 -4 0 -8 M11 0 q3 -4 0 -8" fill="none" stroke-width="2"/></g>`);
+
 export function caller(avatar: string, w: number, reveal = false): string {
   switch (avatar) {
     case "gustav": return gustav(w);

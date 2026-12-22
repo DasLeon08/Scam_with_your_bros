@@ -47,13 +47,8 @@ describe("GameEngine", () => {
     b = g.eng.join({ name: "Mia", color: "#ff5d8f", hair: "bun" })!.id;
   });
 
-  it("first player is host; host needs 2 players to start", async () => {
+  it("first player is host, only the host starts", async () => {
     expect(g.state().hostId).toBe(a);
-    const solo = setup();
-    const s = solo.eng.join({ name: "X", color: "", hair: "" })!.id;
-    await solo.eng.handle(s, { t: "start" });
-    expect(solo.state().phase).toBe("lobby");
-    expect(solo.sent.at(-1)?.msg).toEqual({ t: "error", code: "need_players" });
     await g.eng.handle(b, { t: "start" }); // not host
     expect(g.state().phase).toBe("lobby");
     await g.eng.handle(a, { t: "start" });
@@ -434,6 +429,46 @@ describe("GameEngine", () => {
     expect(g.state().quota).toBe(1800);
     expect(g.state().priceFactor).toBeCloseTo(1.8);
     expect(priceFor(150, g.state().priceFactor)).toBe(270);
+  });
+
+  it("alone: the intern finds the intel, until a friend joins", async () => {
+    const h = setup(600, false, ["gustav", "wilma"]);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    expect(h.state().quota).toBe(600);
+    await h.eng.handle(x, { t: "start" });
+    expect(h.state().phase).toBe("day");
+    expect(h.state().intern).toBeTruthy();
+    const q = h.state().queue[0];
+    h.advance(50_000); // alone, callers have more patience …
+    expect(h.state().queue.some((c) => c.id === q.id)).toBe(true);
+    expect(h.state().queue.length).toBeLessThanOrEqual(2); // … and fewer phones ring
+    await h.eng.handle(x, { t: "answer", callId: q.id });
+    await h.eng.handle(x, { t: "scheme", callId: q.id, schemeId: "toaster" });
+    const call = () => h.state().calls.find((c) => c.id === q.id)!;
+    h.advance(3000);
+    expect(h.state().intern).toBe("💻 Hackt Gustavs PC");
+    expect(call().intel).toEqual([]);
+    for (let i = 0; i < 120 && !call().intel.length; i++) h.advance(1000);
+    expect(call().intel[0].by).toBe("Praktikant Paul");
+    expect(h.state().players[0].stats.hacks).toBe(0); // it's not the player's hack
+    // a friend joins in the middle of the shift: the intern has a break
+    const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
+    h.advance(2000);
+    expect(h.state().intern).toBeNull();
+    h.eng.disconnect(y);
+    h.advance(2000);
+    expect(h.state().intern).toBeTruthy();
+  });
+
+  it("alone: no daily task that needs a colleague", async () => {
+    const h = setup(600);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    await h.eng.handle(x, { t: "start" });
+    for (let d = 0; d < 25; d++) {
+      expect(h.state().mission!.title).not.toMatch(/Hackt|Flüster/);
+      await h.eng.handle(x, { t: "endDay" });
+      await h.eng.handle(x, { t: "nextDay" });
+    }
   });
 
   it("a short disconnect keeps the call, a long one ends it", async () => {

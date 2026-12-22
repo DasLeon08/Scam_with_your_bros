@@ -38,7 +38,7 @@ const banner = page(1600, 800, `
     <p style="margin-top:34px;font-size:40px;color:#fff;text-shadow:4px 4px 0 #1b1530;max-width:660px;line-height:1.2">
       Das absurdeste Callcenter der Welt. Quatscht schlaue Anrufer weich und überlebt den Chef!</p>
     <div style="margin-top:34px;display:flex;gap:16px;font-size:28px">
-      <span class="chip">👥 2–8 Bros</span><span class="chip">🔑 Raumcode</span><span class="chip">🍞 100 % fiktiv</span>
+      <span class="chip">👥 1–8 Bros</span><span class="chip">🔑 Raumcode</span><span class="chip">🍞 100 % fiktiv</span>
     </div>
   </div>
   <div class="bubble l" style="left:840px;top:60px">Ihr Toaster hat einen Virus!</div>

@@ -1,6 +1,6 @@
 # Scam with your Bros
 
-Koop-Comedy-Browsergame für 2–8 Spieler, gebaut für [Toki](https://toki-ashy.vercel.app).
+Koop-Comedy-Browsergame für 1–8 Spieler, gebaut für [Toki](https://toki-ashy.vercel.app).
 Ihr arbeitet bei **Bros Inc.**, einem absurden, komplett erfundenen Callcenter, und quatscht fiktive Anrufer
 mit lächerlichen Maschen weich («Ihr Toaster hat einen Virus»). Alles ist überzeichnet und Fantasie:
 keine echten Firmen, keine echten Methoden, kein Echtgeld.
@@ -43,6 +43,10 @@ Ronny Rakete (Fitness-Coach), Petra Paragraf (Leiterin des Stempelamts), Graf Zw
 Goldfisch-Pokal, auswandernder Gartenzwerg, verliebter Staubsauger und falsch parkender Schatten kommen aus dem Shop.
 Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt.
 
+**Alleine spielen:** Wer keine Freunde da hat, startet eine Solo-Schicht. Praktikant Paul hackt dann die PCs der
+Anrufer (meistens klappt es), es klingeln weniger Telefone, die Anrufer warten länger, und Quote und Preise sind
+kleiner. Freunde können jederzeit per Code dazukommen, dann macht Paul Pause.
+
 **Stammkunden:** Anrufer erinnern sich das ganze Spiel lang an euch. Wer gekauft hat, meldet sich freundlich zurück
 (+8 Vertrauen, die Vorstellung entfällt). Wer aufgelegt hat, ist noch sauer (−8). Dieselbe Masche zweimal zu
 verkaufen ist schwer (−15).
@@ -52,8 +56,8 @@ verkaufen ist schwer (−15).
 **Tagesaufgabe:** Jeden Tag gibt es eine Zusatzaufgabe fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
 verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 
-**Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 1000 Bro-Bucks zu zweit in
-6 Minuten, 3400 zu acht. Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
+**Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 600 Bro-Bucks alleine, 1000 zu zweit
+und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Verbindung:** Wer die Seite neu lädt oder kurz das Netz verliert, landet wieder auf seinem Platz. Ein laufender
 Anruf wartet 20 Sekunden.

@@ -77,13 +77,20 @@ export interface CallerMind {
   /** Messages in a row that brought nothing. */
   annoy: number;
   playerName: string | null;
+  /** Shuffles the suggestions differently in every call. */
+  salt: number;
+  /** What the player said lately, and how many messages there were in all. */
   lastPlayer: string[];
+  messages: number;
+  /** The caller said no to the deal because the trust is too low. */
+  refused: boolean;
   /** Feedback so far, for the summary at the end. */
   log: string[];
   mood: string;
 }
 
-export const createMind = (): CallerMind => ({
+export const createMind = (salt = Math.random()): CallerMind => ({
+  salt,
   done: { who: false, what: false, proof: false, price: false, pay: false },
   proof: 0,
   price: null,
@@ -102,6 +109,8 @@ export const createMind = (): CallerMind => ({
   annoy: 0,
   playerName: null,
   lastPlayer: [],
+  messages: 0,
+  refused: false,
   log: [],
   mood: "misstrauisch 🧐",
 });
@@ -184,6 +193,14 @@ function dudsFor(persona: Persona, scheme: Scheme): string[] {
   return list;
 }
 
+/** Spreads neighbouring numbers over the whole range (so "always the first one" is no strategy). */
+function shuffle(n: number): number {
+  let h = n >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, playerName: string): string[] {
   const v = voiceOf(persona.id);
   const me = mind.playerName ?? playerName ?? "Leon";
@@ -192,29 +209,41 @@ function suggestionsFor(mind: CallerMind, persona: Persona, scheme: Scheme, play
   const cheap = Math.max(10, Math.round((scheme.amount * 0.7) / 10) * 10);
   const goal = scheme.goal;
   // stable while nothing changes, different from call to call and turn to turn
-  const seed = [...`${persona.id}${scheme.id}${mind.lastPlayer.length}${mind.proof}${mind.quoted.length}`].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const seed = shuffle(Math.floor(mind.salt * 2 ** 31) + mind.messages * 7919 + mind.proof * 104729 + mind.quoted.length * 1299709);
   const say = (x: string) => (v.du ? duify(x) : x).replace(/\{things\}/g, scheme.things);
-  const tips = v.proofTips.map((t) => t.replace(/\{things\}/g, scheme.things));
-  const tip = tips[seed % tips.length];
-  const wrong = dudsFor(persona, scheme);
-  const traps = [wrong[(seed >>> 3) % wrong.length], wrong[((seed >>> 3) + 1 + ((seed >>> 7) % (wrong.length - 1))) % wrong.length]];
-  const greedy = Math.round((scheme.amount * 2.2) / 10) * 10;
-  const pair = (a: string, b: string) => (seed % 2 ? [a, b] : [b, a]);
+  const fresh = (xs: string[]) => xs.filter((x) => !mind.lastPlayer.some((p) => sameSentence(p, normalize(x))));
+  const from = (xs: string[], n: number) => xs[n % xs.length];
+
+  // proof: one of three sentences fits this caller (read the traits), the others don't
+  const duds = dudsFor(persona, scheme);
+  const tips = fresh(v.proofTips.map((t) => t.replace(/\{things\}/g, scheme.things)));
+  const fitting = tips.length ? tips : fresh(TACTICS.map(say).filter((t) => !duds.includes(t)));
+  const wrong = fresh(duds);
+  const traps = wrong.length > 2 ? [from(wrong, seed >>> 3), from(wrong, (seed >>> 3) + 1 + ((seed >>> 7) % (wrong.length - 1)))] : wrong;
+  const tip = fitting.length ? [from(fitting, seed)] : [];
+  const proof = seed % 3 === 0 ? [...tip, ...traps] : seed % 3 === 1 ? [...traps.slice(0, 1), ...tip, ...traps.slice(1)] : [...traps, ...tip];
+
+  // price: a fair one and a greedy one; after a "no" the next offers
+  const amount = scheme.amount;
+  const near = Math.round((amount * 1.1) / 10) * 10;
+  const fair = [`Die ${goal} kostet nur ${amount} Bro-Bucks.`, say(`Für Sie heute nur ${cheap} Bro-Bucks, ein Sonderangebot.`)];
+  const greedy = [say(`Die ${goal} kostet ${Math.round((amount * 2.2) / 10) * 10} Bro-Bucks, mit Premium-Glitzer.`)];
+  const offers = fresh([...(seed % 3 ? fair : [...fair].reverse()), `Gut, sagen wir ${near} Bro-Bucks.`, `Letztes Wort: ${amount} Bro-Bucks, einverstanden?`]).slice(0, mind.quoted.length ? 2 : 1);
+  const prices = seed % 2 ? [...offers, ...fresh(greedy)] : [...fresh(greedy), ...offers];
+
+  const deals = v.du
+    ? [`Deal? Dann überweis einfach die ${price} Bro-Bucks.`, `Sag ja, und wir buchen die ${goal} sofort!`, `Einverstanden? Dann machen wir das so.`, "Schlag ein, und der Deal steht!"]
+    : [`Abgemacht? Dann überweisen Sie einfach die ${price} Bro-Bucks.`, `Sagen Sie ja, und wir buchen die ${goal} sofort.`, "Einverstanden? Dann machen wir das so.", "Schlagen Sie ein, und der Deal steht!"];
   const byStage: Record<Stage, string[]> = {
     who: v.du
-      ? [`Hey, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}!`, `Ich bin ${me} vom Kundendienst von Bros Inc.`]
-      : [`Guten Tag, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}.`, `Ich bin ${me} vom Kundendienst von Bros Inc.`],
+      ? [`Hey, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}!`, `Ich bin ${me} vom Kundendienst von Bros Inc.`, `Mein Name ist ${me}, ich rufe von Bros Inc. an.`]
+      : [`Guten Tag, hier ist ${me} von Bros Inc., Abteilung ${scheme.dept}.`, `Ich bin ${me} vom Kundendienst von Bros Inc.`, `Mein Name ist ${me}, ich rufe von Bros Inc. an.`],
     what: scheme.pitch.map(say),
-    // one of three fits this caller: read the traits
-    proof: seed % 3 === 0 ? [tip, ...traps] : seed % 3 === 1 ? [traps[0], tip, traps[1]] : [...traps, tip],
-    price: pair(
-      seed % 3 ? `Die ${goal} kostet nur ${scheme.amount} Bro-Bucks.` : say(`Für Sie heute nur ${cheap} Bro-Bucks, ein Sonderangebot.`),
-      say(`Die ${goal} kostet ${greedy} Bro-Bucks, mit Premium-Glitzer.`),
-    ),
-    pay: v.du ? [`Deal? Dann überweis einfach die ${price} Bro-Bucks.`, `Sag ja, und wir buchen die ${goal} sofort!`] : [`Abgemacht? Dann überweisen Sie einfach die ${price} Bro-Bucks.`, `Sagen Sie ja, und wir buchen die ${goal} sofort.`],
+    proof,
+    price: prices,
+    // still too suspicious for the deal: first something that builds trust
+    pay: [...(mind.refused ? tip : []), ...fresh(deals)],
   };
-  const said = mind.lastPlayer.join(" ");
-  const fresh = (xs: string[]) => xs.filter((x) => !said.includes(normalize(x).slice(0, 30)));
   const out: string[] = [];
   // answer an open yes/no question first
   if (mind.asked && !mind.asked.stage && mind.asked.expects.includes("yes")) out.push(v.du ? "Ja, auf jeden Fall, Bro!" : "Ja, natürlich, sehr gerne sogar!");
@@ -255,6 +284,14 @@ export function summarize(mind: CallerMind): { good: string[]; bad: string[] } {
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const cap = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
+
+/** The same sentence again, give or take a typo. Another number makes it a new offer. */
+function sameSentence(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length <= 12 || b.length <= 12) return false;
+  if ((a.match(/\d+/g) ?? []).join() !== (b.match(/\d+/g) ?? []).join()) return false;
+  return levenshtein(a, b) <= Math.min(4, Math.floor(a.length / 10));
+}
 
 /** Facts that match the question ("Wie heisst Ihr Kater?" → the one about the cat), else all of them. */
 function factsAbout(facts: string[], question: string): string[] {
@@ -311,7 +348,7 @@ export class SmartBrain implements CallerBrain {
 
     /* ---- repetition ---- */
     const msgNorm = normalize(ctx.message);
-    const repeated = mind.lastPlayer.some((p) => p === msgNorm || (p.length > 12 && levenshtein(p.slice(0, 40), msgNorm.slice(0, 40)) <= 3));
+    const repeated = mind.lastPlayer.some((p) => sameSentence(p, msgNorm));
     if (repeated) {
       delta -= 8;
       react("repeat", 90);
@@ -481,6 +518,7 @@ export class SmartBrain implements CallerBrain {
         note("+ Deal abgeschlossen");
       } else {
         delta -= 2;
+        mind.refused = true;
         react("payNotReady", 75);
         note("− noch zu misstrauisch");
       }
@@ -678,8 +716,9 @@ export class SmartBrain implements CallerBrain {
                         ? "angetan 🙂"
                         : "begeistert 🤩";
 
+    mind.messages++;
     mind.lastPlayer.push(msgNorm);
-    if (mind.lastPlayer.length > 6) mind.lastPlayer.shift();
+    if (mind.lastPlayer.length > 14) mind.lastPlayer.shift();
     const shown = notes.filter((n) => !n.startsWith("·") || notes.length === 1).slice(0, 3);
     mind.log.push(...notes.filter((n) => n.startsWith("+") || n.startsWith("−")));
     return {

@@ -1,7 +1,6 @@
 /** Tunable numbers of the game. */
 export const RULES = {
   maxPlayers: 8,
-  minPlayers: 2,
   dayOptions: [180, 360, 600] as const,
   defaultDaySeconds: 360,
   quotaStart: 1000,
@@ -17,6 +16,12 @@ export const RULES = {
   /** A new caller every N seconds (when the queue has room). */
   spawnEvery: 9,
   maxQueue: 4,
+  /** Playing alone: fewer phones at once, and callers wait longer. */
+  soloQueue: 2,
+  soloQueueWait: 75,
+  /** The intern finds something after this many seconds (min, max), if it works at all. */
+  internSeconds: [12, 22] as const,
+  internFails: 0.25,
   /** Minimum seconds between two messages of one player to a caller. */
   sayCooldown: 1.5,
   hackSeconds: 25,
@@ -63,8 +68,8 @@ export function starsFor(bucks: number, quota: number): number {
   return 5;
 }
 
-/** Bigger teams earn more: 2 Bros → 1, 4 → 1.8, 8 → 3.4. */
-export const teamFactor = (players: number) => 1 + 0.4 * (Math.max(RULES.minPlayers, Math.min(RULES.maxPlayers, players)) - 2);
+/** Bigger teams earn more: alone → 0.6, 2 Bros → 1, 4 → 1.8, 8 → 3.4. */
+export const teamFactor = (players: number) => 1 + 0.4 * (Math.max(1, Math.min(RULES.maxPlayers, players)) - 2);
 
 /** The day's quota: grows every day, with the team and with the length of the shift. */
 export function quotaFor(day: number, players: number, daySeconds: number): number {

@@ -204,6 +204,8 @@ export interface RoomState {
   owned: string[];
   votes: Record<string, string[]>;
   schemes: string[];
+  /** What the intern is doing; only there while someone plays alone. */
+  intern: string | null;
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
@@ -236,7 +238,7 @@ export type GameEvent =
   | { kind: "lost"; callId: string; playerId: string; name: string; outcome: CallOutcome }
   | { kind: "baited"; callId: string; playerId: string; penalty: number; name: string }
   | { kind: "exposed"; callId: string; playerId: string; bonus: number }
-  | { kind: "intel"; callId: string; playerId: string; label: string }
+  | { kind: "intel"; callId: string; playerId: string; label: string; /** The intern found it. */ intern?: boolean }
   | { kind: "missed"; name: string }
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
@@ -246,7 +248,6 @@ export type ServerMsg =
   | { t: "welcome"; you: string; token: string; state: RoomState }
   | { t: "state"; state: RoomState }
   | { t: "event"; event: GameEvent }
-  | { t: "error"; code: string }
   | { t: "pong"; c: number; now: number };
 
 /** WebSocket close codes the server uses. */

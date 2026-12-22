@@ -19,7 +19,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "1 · Raum per Code",
-    text: "Einer klickt «Raum erstellen» und bekommt einen 5-stelligen Code. Die anderen treten mit diesem Code bei (2 bis 8 Bros). Auf Toki geht das auch über «Freunde einladen». Der Host startet die Schicht.",
+    text: "Einer klickt «Raum erstellen» und bekommt einen 5-stelligen Code. Die anderen treten mit diesem Code bei (bis zu 8 Bros). Auf Toki geht das auch über «Freunde einladen». Der Host startet die Schicht. Alleine geht auch: Dann hilft dir Praktikant Paul.",
     art: `<div class="tut-code">K7QX2</div>`,
     bg: "#7cc8ff",
   },

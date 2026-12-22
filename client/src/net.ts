@@ -36,7 +36,6 @@ export interface ConnHandlers {
   onWelcome(you: string, state: RoomState): void;
   onState(state: RoomState): void;
   onEvent(event: GameEvent): void;
-  onError(code: string): void;
   onClosed(reason: "not_found" | "full" | "offline" | "replaced" | "restarted"): void;
   /** The connection dropped and is being restored (true), or is back (false). */
   onReconnecting(on: boolean): void;
@@ -110,9 +109,6 @@ export class Connection {
           break;
         case "event":
           this.h.onEvent(msg.event);
-          break;
-        case "error":
-          this.h.onError(msg.code);
           break;
         case "pong":
           this.offset = msg.now - (msg.c + Date.now()) / 2;
