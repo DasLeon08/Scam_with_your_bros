@@ -60,7 +60,12 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
     return reply(res, 404, { error: "not_found" }, cors);
   });
 
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 4096,
+    // game states are repetitive JSON: compressing them saves most of the traffic
+    perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 8 },
+  });
   http.on("upgrade", (req, socket, head) => {
     const path = (req.url ?? "").split("?")[0];
     const m = path.match(/^\/ws\/([^/]+)$/);

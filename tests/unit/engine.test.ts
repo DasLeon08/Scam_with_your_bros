@@ -391,6 +391,53 @@ describe("GameEngine", () => {
     expect(h.state().review!.notes[0]).toContain("Tagesaufgabe geschafft");
   });
 
+  it("the first hack is simple; later ones vary, and the memory one shows its order again after a mistake", async () => {
+    const h = setup(600);
+    const x = h.eng.join({ name: "Leon", color: "", hair: "" })!.id;
+    const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
+    await h.eng.handle(x, { t: "start" });
+    const kinds: string[] = [];
+    for (let i = 0; i < 80 && new Set(kinds).size < 3; i++) {
+      h.advance(5000);
+      const q = h.state().queue[0];
+      if (!q) continue;
+      await h.eng.handle(x, { t: "answer", callId: q.id });
+      await h.eng.handle(y, { t: "hack", callId: q.id });
+      const hk = h.state().hacks.find((k) => k.playerId === y);
+      if (hk) {
+        kinds.push(hk.kind);
+        expect(new Set(hk.grid).size).toBe(18);
+        expect(hk.sequence.every((c) => hk.grid.includes(c))).toBe(true);
+        if (hk.kind === "memory") {
+          expect(hk.sequence).toHaveLength(4);
+          h.skip(6000);
+          await h.eng.handle(y, { t: "tap", index: hk.grid.findIndex((c) => c !== hk.sequence[0]) });
+          expect(h.state().hacks.find((k) => k.playerId === y)!.hideAt).toBeGreaterThan(hk.hideAt!);
+        }
+        for (const code of hk.sequence) await h.eng.handle(y, { t: "tap", index: hk.grid.indexOf(code) });
+      }
+      await h.eng.handle(x, { t: "hangup", callId: q.id });
+    }
+    expect(kinds[0]).toBe("codes");
+    expect(new Set(kinds)).toEqual(new Set(["codes", "icons", "memory"]));
+  });
+
+  it("a short disconnect keeps the call, a long one ends it", async () => {
+    await g.eng.handle(a, { t: "start" });
+    const token = g.eng.join({ name: "Tim", color: "", hair: "" })!;
+    const q = g.state().queue[0];
+    await g.eng.handle(token.id, { t: "answer", callId: q.id });
+    g.eng.disconnect(token.id);
+    g.advance(10_000);
+    expect(g.state().calls.find((c) => c.id === q.id)!.ended).toBe(false);
+    expect(g.eng.join({ name: "Tim", color: "", hair: "", token: token.token })!.id).toBe(token.id);
+    g.advance(15_000);
+    expect(g.state().calls.find((c) => c.id === q.id)!.ended).toBe(false);
+    g.eng.disconnect(token.id);
+    g.advance(21_000);
+    expect(g.state().calls.find((c) => c.id === q.id)?.ended ?? true).toBe(true);
+  });
+
   it("host leaves: the next player becomes host", async () => {
     await g.eng.handle(a, { t: "start" });
     g.eng.disconnect(a);

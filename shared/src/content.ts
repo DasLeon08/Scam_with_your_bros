@@ -570,6 +570,9 @@ export const SHOP: ShopItem[] = [
   { id: "earmuffs", title: "Chef-Ohrenschützer", text: "Chef Bruno brüllt nur noch halb so laut. Rein kosmetisch, aber herrlich.", price: 150, art: "earmuffs", bg: "#e6dcff" },
 ];
 
+/** Symbols for the icon hack; neighbours look alike on purpose. */
+export const HACK_ICONS = ["🧀", "🍕", "🥐", "🥨", "🦆", "🐧", "🐔", "🦉", "🐟", "🐠", "🐡", "🦐", "🌵", "🌴", "🌲", "🥦", "🧦", "🧤", "🧣", "👒", "🎩", "🍩", "🍪", "🥯"];
+
 /** One bonus task per day for the whole team. {n} is the target. */
 export interface MissionDef {
   id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal";
@@ -593,6 +596,9 @@ export const MISSIONS: MissionDef[] = [
   { id: "bigdeal", emoji: "💰", title: "Ein einzelner Deal über 400 Bro-Bucks", goal: 1, more: 0, reward: 200, fromDay: 2 },
 ];
 export const BIG_DEAL = 400;
+
+/** "Oma Lotte Löffel" → "Lotte", "Prof. Dr. Balduin Knopf" → "Balduin", "Bro Bernd" → "Bernd". */
+export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro )/, "").split(" ")[0];
 
 export const personaById = (id: string) => PERSONAS.find((p) => p.id === id);
 export const schemeById = (id: string) => SCHEMES.find((s) => s.id === id);

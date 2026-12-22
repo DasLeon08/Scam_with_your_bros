@@ -135,6 +135,9 @@ export interface Happening {
   endsAt: number;
 }
 
+/** codes: tap them in order · icons: the same with look-alike symbols · memory: the order disappears. */
+export type HackKind = "codes" | "icons" | "memory";
+
 export interface HackView {
   callId: string;
   playerId: string;
@@ -144,6 +147,9 @@ export interface HackView {
   endsAt: number;
   result: "win" | "fail" | null;
   found?: string;
+  kind: HackKind;
+  /** memory: from this moment on the order is hidden. */
+  hideAt?: number;
 }
 
 export interface ChatMsg {

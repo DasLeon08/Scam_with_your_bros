@@ -184,6 +184,8 @@ button.chip.on { background: var(--mustard); }
 .fit.bad { background: #ffd7d7; }
 .scard { position: relative; }
 .kbd { font-family: "JetBrains Mono", monospace; font-size: 11px; border: 2px solid currentColor; border-radius: 5px; padding: 0 4px; }
+.reconnect { display: none; position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 900; background: #ff4d4d; color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 18px; font: 800 15px "Nunito", system-ui, sans-serif; box-shadow: 4px 4px 0 var(--ink); }
+.reconnect.on { display: block; }
 .rotate { display: none; }
 @media (orientation: portrait) and (max-width: 760px) {
   .rotate:not(.dismissed) { display: grid; position: fixed; inset: 0; z-index: 1000; place-items: center; background: #1f6f6a; color: #fff; text-align: center; padding: 24px; font-family: "Nunito", system-ui, sans-serif; }
@@ -290,6 +292,11 @@ button.chip.on { background: var(--mustard); }
 .seq span { font-family: "JetBrains Mono", monospace; font-weight: 800; border: 2px dashed #5b5480; border-radius: 6px; padding: 2px 8px; color: #b8b0e0; }
 .seq span.done { background: var(--mint); color: var(--ink); border: 2px solid var(--ink); }
 .seq span.next { border-color: var(--mustard); color: var(--mustard); }
+.seq.k-icons span, .hexgrid.k-icons button { font-family: "Nunito", system-ui, sans-serif; }
+.seq.k-icons span { font-size: 22px; padding: 0 8px; }
+.hexgrid.k-icons button { font-size: 24px; padding: 1px 0; }
+.seq.secret span:not(.done) { font-size: 0; }
+.seq.secret span:not(.done)::after { content: "?"; font-size: 16px; padding: 0 5px; }
 .hexgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 12px; background: #13101f; }
 .hexgrid button { font-family: "JetBrains Mono", monospace; font-weight: 800; color: #9fe9cf; background: #1d1830; border: 2px solid #3d3660; border-radius: 6px; text-align: center; padding: 7px 0; font-size: 16px; cursor: pointer; }
 .hexgrid button:hover { border-color: var(--mustard); }

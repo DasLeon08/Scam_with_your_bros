@@ -6,13 +6,13 @@
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.2",
-  "update_title": "Teamwork und Büro-Chaos",
+  "version": "1.3",
+  "update_title": "Neue Anrufer, neue Maschen",
   "notes": [
-    "Mithören und Flüstern: Kollegen hören bei Anrufen mit und flüstern Tipps",
-    "Die Anrufer sprechen mit eigener Stimme (abschaltbar mit 🗣)",
-    "Büro-Chaos: Der Chef hört mit, Stromausfall, Kaffee-Rush und Ansturm",
-    "Neu seit 1.1: schlauere Anrufer in Schritten, Oma Lotte und Ronny Rakete"
+    "4 neue Anrufer: Petra Paragraf, Graf Zwirbel, DJ Dezibel und noch jemand, der verdächtig nett ist",
+    "4 neue Maschen und 4 neue Upgrades im Bro-Shop",
+    "Anrufer erinnern sich an euch, VIP-Anrufe zahlen doppelt, jeden Tag eine Tagesaufgabe",
+    "Zwei neue Hack-Minispiele, und nach dem Neuladen bist du wieder auf deinem Platz"
   ],
   "cover_image": "cover.png",
   "screenshots": [

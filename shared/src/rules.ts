@@ -10,6 +10,8 @@ export const RULES = {
   queueWait: 45,
   /** Max seconds of one call. */
   callSeconds: 150,
+  /** Seconds a call waits for a player who lost the connection. */
+  callGrace: 20,
   /** Seconds a finished call stays visible. */
   callLinger: 6,
   /** A new caller every N seconds (when the queue has room). */
@@ -22,6 +24,10 @@ export const RULES = {
   hackGrid: 18,
   hackSequence: 5,
   hackMissPenalty: 2,
+  /** Memory hack: seconds the order is shown at the start, and again after a mistake. */
+  memoryShow: 5,
+  memoryPeek: 1.5,
+  memorySequence: 4,
   headsetBonus: 5,
   cactusFactor: 0.75,
   maxDelta: 20,

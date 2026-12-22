@@ -43,13 +43,13 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "5 · Vorsicht, Scambaiter!",
-    text: "«Herr Blümchen» ist verdächtig nett: In Wahrheit ist er Agent Brösel und schlägt zurück. Wer seinen PC hackt, findet seinen Dienstausweis. Sprich ihn darauf an, und er ist enttarnt.",
+    text: "Manche Anrufer sind verdächtig nett und haben alle Zeit der Welt: Das sind verkleidete Scambaiter, und sie schlagen zurück! Hackt ihren PC, dann findet ihr den Beweis. Sprecht sie darauf an, und sie sind enttarnt. Oder legt einfach auf.",
     art: big(art.caller("agent", 150, true)),
     bg: "#ff5d8f",
   },
   {
     title: "6 · Quote, Chef und Shop",
-    text: "Knackt die Tagesquote! Aber Achtung, im Büro passiert immer was: Der Chef hört mit, der Strom fällt aus, ein Ansturm kommt. Am Feierabend bewertet Chef Bruno euren Tag mit Sternen, danach kauft ihr im Bro-Shop Upgrades und neue Maschen. Viel Spass!",
+    text: "Knackt die Tagesquote und die Tagesaufgabe! Im Büro ist immer etwas los: Der Chef hört mit, der Strom fällt aus, ein VIP ruft an. Anrufer merken sich euch, und niemand kauft gern zweimal dasselbe. Am Feierabend gibt es Sterne vom Chef, danach Upgrades und neue Maschen im Bro-Shop. Viel Spass!",
     art: big(art.boss(150)),
     bg: "#ffc63b",
   },

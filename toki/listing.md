@@ -38,6 +38,14 @@ Then spend your Bro-Bucks in the shop. Rooms are private: create one and share t
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
 
+## Update-Notizen 1.3
+
+- 4 neue Anrufer: Petra Paragraf, Graf Zwirbel, DJ Dezibel und noch jemand, der verdächtig nett ist
+- 4 neue Maschen und 4 neue Upgrades im Bro-Shop
+- Anrufer erinnern sich an euch, VIP-Anrufe zahlen doppelt, dazu jeden Tag eine Tagesaufgabe
+- Zwei neue Hack-Minispiele
+- Neu laden oder kurz kein Netz? Du landest wieder auf deinem Platz
+
 ## Update-Notizen 1.2
 
 - Mithören und Flüstern: Kollegen hören bei Anrufen mit und flüstern Tipps

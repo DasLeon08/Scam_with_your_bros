@@ -9,13 +9,14 @@ import {
   normalizeCode,
   personaById,
   schemeById,
+  shortName,
   type CallView,
   type GameEvent,
   type PlayerView,
   type RoomState,
 } from "@bros/shared";
 import * as art from "./art";
-import { Connection, createRoom, inToki, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
+import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { TUTORIAL, markTutorialDone, tutorialDone } from "./tutorial";
 import { isMuted, sfx, toggleMute } from "./sound";
 import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
@@ -79,7 +80,7 @@ const meP = () => player(me);
 const isHost = () => S?.hostId === me;
 const myCall = () => S?.calls.find((c) => c.playerId === me && !c.ended);
 const myHack = () => S?.hacks.find((h) => h.playerId === me);
-const first = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro )/, "").split(" ")[0];
+const first = shortName;
 const avatar = (p: Pick<PlayerView, "color" | "hair">, w: number) => `<span>${art.bro(p.color, p.hair, w)}</span>`;
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -125,17 +126,22 @@ function join(code: string) {
       S = state;
       render();
     },
+    onReconnecting(on) {
+      document.getElementById("reconnect")?.classList.toggle("on", on);
+    },
     onEvent: onEvent,
     onError(code) {
       if (code === "need_players") toast(`Mindestens ${RULES.minPlayers} Bros nötig, um zu starten.`, "bad");
     },
     onClosed(reason) {
       busy = false;
+      document.getElementById("reconnect")?.classList.remove("on");
       const msg = {
         not_found: "Diesen Raum gibt es nicht (mehr). Prüf den Code.",
         full: `Der Raum ist voll (${RULES.maxPlayers} von ${RULES.maxPlayers}).`,
         offline: "Keine Verbindung zum Spielserver. Versuch es gleich nochmal.",
         replaced: "Du hast den Raum in einem anderen Fenster geöffnet.",
+        restarted: "Der Raum ist nicht mehr da: Der Spielserver wurde neu gestartet. Erstellt einfach einen neuen.",
       }[reason];
       leave(msg);
     },
@@ -733,6 +739,12 @@ function msgHtml(c: CallView, m: CallView["messages"][number]) {
   return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · Bros Inc.</span>${esc(m.text)}${d}${notes}</div></div>`;
 }
 
+const HACK_TEXT = {
+  codes: { lines: ["entschlüssle Krümel-Verschlüsselung", "tippe die Codes in dieser Reihenfolge:"], hint: "⌨️ Du kannst die Codes auch tippen" },
+  icons: { lines: ["öffne Haustier-Passwort (sehr sicher)", "klicke die Symbole in dieser Reihenfolge:"], hint: "🔎 Genau hinschauen, manche sehen sich ähnlich" },
+  memory: { lines: ["Selbstzerstörender Notizzettel gefunden", "merk dir die Codes, gleich sind sie weg:"], hint: "🧠 Ein Fehler zeigt den Zettel kurz nochmal" },
+};
+
 function hackView() {
   const s = S!;
   const h = myHack()!;
@@ -762,17 +774,16 @@ function hackView() {
         <div class="term mono">
           <div><span class="y">&gt;</span> umgehe_firewall <span class="p">--mit-charme</span></div>
           <div>  Firewall fühlt sich geschmeichelt… ✔</div>
-          <div><span class="y">&gt;</span> entschlüssle Krümel-Verschlüsselung</div>
-          <div><span class="y">&gt;</span> tippe die Codes in dieser Reihenfolge:</div>
+          ${HACK_TEXT[h.kind].lines.map((l) => `<div><span class="y">&gt;</span> ${l}</div>`).join("")}
         </div>
-        <div class="seq">${h.sequence.map((code, i) => `<span class="${i < h.progress ? "done" : i === h.progress ? "next" : ""}">${code}</span>`).join("")}</div>
-        <div class="hexgrid">${h.grid
+        <div class="seq k-${h.kind} ${h.hideAt && now() >= h.hideAt ? "secret" : ""}" ${h.hideAt ? `data-hide="${h.hideAt}"` : ""}>${h.sequence.map((code, i) => `<span class="${i < h.progress ? "done" : i === h.progress ? "next" : ""}">${code}</span>`).join("")}</div>
+        <div class="hexgrid k-${h.kind}">${h.grid
           .map((code, i) => `<button data-act="tap" data-v="${i}" class="${h.sequence.indexOf(code) > -1 && h.sequence.indexOf(code) < h.progress ? "ok" : ""}" ${h.result ? "disabled" : ""}>${code}</button>`)
           .join("")}</div>
       </div>
       ${found}
     </div>
-    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">⌨️ Du kannst die Codes auch tippen · Falsche Taste = −2 s · Reine Fantasie-Hackerei.</span></div>
+    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">${HACK_TEXT[h.kind].hint} · Falsche Taste = −2 s · Reine Fantasie-Hackerei.</span></div>
   </div>`;
 }
 
@@ -1149,6 +1160,7 @@ stage.addEventListener("submit", (e) => {
 
 function tickTimers() {
   const t = now();
+  stage.querySelectorAll<HTMLElement>("[data-hide]").forEach((el) => el.classList.toggle("secret", t >= Number(el.dataset.hide)));
   stage.querySelectorAll<HTMLElement>("[data-ends]").forEach((el) => (el.textContent = mmss(Number(el.dataset.ends) - t)));
   if (S?.phase === "day") {
     const total = S.daySeconds * 1000;
@@ -1167,11 +1179,18 @@ render();
 wakeServer();
 document.body.insertAdjacentHTML(
   "beforeend",
+  `<div class="reconnect" id="reconnect" role="status">📡 Verbindung unterbrochen. Ich verbinde dich neu…</div>`,
+);
+document.body.insertAdjacentHTML(
+  "beforeend",
   `<div class="rotate" id="rotate"><div><span class="ph">📱</span><b>Bitte dreh dein Handy quer</b>Das Callcenter braucht Platz für Anrufer, Chat und Team.<br><button type="button" id="rotate-skip">Trotzdem so spielen</button></div></div>`,
 );
 document.getElementById("rotate-skip")?.addEventListener("click", () => document.getElementById("rotate")?.classList.add("dismissed"));
+// reloaded in the middle of a game: straight back to the same seat
+const before = lastRoom();
+if (before && (!linkCode() || linkCode() === before)) join(before);
 // first visit: the short tour (skippable, never forced again)
-if (!tutorialDone()) showTutorial(0);
+else if (!tutorialDone()) showTutorial(0);
 /** Shows a one-time hint (remembered per device). */
 function hinted(key: string): boolean {
   try {

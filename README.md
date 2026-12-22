@@ -20,8 +20,9 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Gespräch und was der Anrufer gerade wissen will, und flüstert Tipps. Der Tipp erscheint beim Kollegen als
    Vorschlag. Sagt er ihn, gibt es +3 Vertrauen, und der Flüsterer bekommt den Punkt (Auszeichnung
    «🤫 Souffleur des Tages»).
-4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers, indem sie Codes in der richtigen
-   Reihenfolge antippen (falsche Taste = −2 s). Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
+4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt drei Varianten: Codes der
+   Reihe nach antippen (oder auf der Tastatur tippen), ähnliche Symbole finden und einen Zettel auswendig lernen,
+   der nach 5 Sekunden verschwindet. Eine falsche Taste kostet 2 Sekunden. Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
    im Gespräch einen Vertrauensbonus.
 5. **Scambaiter:** «Herr Blümchen» ist in Wahrheit Agent Brösel. Wer ihm vertraut, verliert Bro-Bucks und
    bekommt Katzen-Pop-ups. Wer seinen Dienstausweis hackt und ihn enttarnt, bekommt einen Bonus.
@@ -35,7 +36,24 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
 
 **Anrufer:** Gustav Grummelbart (Leuchtturmwärter), Kiki Sternschnuppe (Influencerin), Prof. Dr. Balduin Knopf
 (Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin), Oma Lotte Löffel (Backweltmeisterin a. D.),
-Ronny Rakete (Fitness-Coach) und Herr Blümchen (Scambaiter).
+Ronny Rakete (Fitness-Coach), Petra Paragraf (Leiterin des Stempelamts), Graf Zwirbel von Quietschenstein
+(Schlossherr, beleidigt bei Rabatten), DJ Dezibel (mag es laut), Herr Blümchen (Scambaiter) und Tante Trudi Teekanne (noch eine Scambaiterin).
+
+**Maschen:** Toaster-Virus, Kühlschrank-Heimweh und abgelaufene Socken gibt es von Anfang an. Volle Wolke,
+Goldfisch-Pokal, auswandernder Gartenzwerg, verliebter Staubsauger und falsch parkender Schatten kommen aus dem Shop.
+Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt.
+
+**Stammkunden:** Anrufer erinnern sich das ganze Spiel lang an euch. Wer gekauft hat, meldet sich freundlich zurück
+(+8 Vertrauen, die Vorstellung entfällt). Wer aufgelegt hat, ist noch sauer (−8). Dieselbe Masche zweimal zu
+verkaufen ist schwer (−15).
+
+**VIP:** Ab Tag 2 ruft einmal pro Schicht ein VIP an 👑: schwerer zu überzeugen, zahlt aber doppelt.
+
+**Tagesaufgabe:** Jeden Tag gibt es eine Zusatzaufgabe fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
+verschiedene Maschen». Der Bonus zählt zur Tagesquote.
+
+**Verbindung:** Wer die Seite neu lädt oder kurz das Netz verliert, landet wieder auf seinem Platz. Ein laufender
+Anruf wartet 20 Sekunden.
 
 **Ton:** Kleine Soundeffekte (Klingeln, Kasse, Auflegen, Intel, Flüstern, Alarm) entstehen per WebAudio, ganz ohne
 Audiodateien. Der 🔊-Knopf oben schaltet sie aus.
@@ -81,8 +99,8 @@ Spielserver (`server/src/brain/`) sorgt dafür, dass sie sich wie echte Gespräc
 - **Er sagt, was ankam:** Unter jeder Nachricht steht, was sie bewirkt hat (z. B. «+ Problem erklärt»,
   «− Druck kommt nicht an»). Nach dem Anruf gibt es ein kurzes Fazit «Kam gut an / Kam schlecht an».
 - **Vorschläge mit Köpfchen:** Über dem Eingabefeld steht, was der Anrufer gerade wissen will, dazu passende ganze
-  Sätze. Die Vorschläge sind eine Wahl, keine Lösung: Mancher Beweis passt nicht zu jedem Anrufer, und einer der
-  Preise ist gierig.
+  Sätze. Die Vorschläge sind eine Wahl, keine Lösung: Nur einer von drei Beweisen passt zum Anrufer, und einer der
+  Preise ist gierig (was Graf Zwirbel übrigens gefällt). Wer blind klickt, verliert rund jeden dritten Anruf.
 - **Er wiederholt sich nicht** und denkt kurz nach (0,5 bis 1,4 Sekunden, einstellbar mit `THINK_MS`).
 - **Später wird es schwerer:** Ab Tag 2 sind die Anrufer zu Beginn etwas misstrauischer.
 - **Sicherheit:** Fragt jemand nach echten Daten (Passwort, IBAN, Karte, PIN …), lehnt der Anrufer das immer ab

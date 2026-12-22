@@ -37,12 +37,25 @@ export interface ConnHandlers {
   onState(state: RoomState): void;
   onEvent(event: GameEvent): void;
   onError(code: string): void;
-  onClosed(reason: "not_found" | "full" | "offline" | "replaced"): void;
+  onClosed(reason: "not_found" | "full" | "offline" | "replaced" | "restarted"): void;
+  /** The connection dropped and is being restored (true), or is back (false). */
+  onReconnecting(on: boolean): void;
 }
 
 const tokenKey = (code: string) => `bros.token.${code}`;
 
 /** One WebSocket to one room, with automatic reconnects that keep the player's seat. */
+/** The room this tab was in before a reload (the seat is still ours), or "". */
+export function lastRoom(): string {
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i) ?? "";
+      if (k.startsWith(tokenKey(""))) return k.slice(tokenKey("").length);
+    }
+  } catch {}
+  return "";
+}
+
 export class Connection {
   private ws: WebSocket | null = null;
   private closedByUs = false;
@@ -84,6 +97,7 @@ export class Connection {
         case "welcome":
           this.welcomed = true;
           this.retries = 0;
+          this.h.onReconnecting(false);
           try {
             sessionStorage.setItem(tokenKey(this.code), msg.token);
           } catch {}
@@ -109,12 +123,16 @@ export class Connection {
       if (this.pingTimer) clearInterval(this.pingTimer);
       this.pingTimer = null;
       if (this.closedByUs) return;
-      if (e.code === CLOSE.notFound) return this.h.onClosed("not_found");
+      if (e.code === CLOSE.notFound) {
+        this.forgetSeat();
+        return this.h.onClosed(this.welcomed ? "restarted" : "not_found");
+      }
       if (e.code === CLOSE.full) return this.h.onClosed("full");
       if (e.reason === "replaced") return this.h.onClosed("replaced");
       // keep the seat: try again a few times
-      if (this.welcomed && this.retries < 6) {
+      if (this.welcomed && this.retries < 8) {
         this.retries++;
+        this.h.onReconnecting(true);
         setTimeout(() => !this.closedByUs && this.open(), 600 * this.retries);
         return;
       }
@@ -130,11 +148,15 @@ export class Connection {
     return Date.now() + this.offset;
   }
 
-  close() {
-    this.closedByUs = true;
+  private forgetSeat() {
     try {
       sessionStorage.removeItem(tokenKey(this.code));
     } catch {}
+  }
+
+  close() {
+    this.closedByUs = true;
+    this.forgetSeat();
     try {
       this.ws?.close(1000, "bye");
     } catch {}

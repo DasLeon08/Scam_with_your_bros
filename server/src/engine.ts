@@ -3,6 +3,7 @@ import {
   BOSS,
   COLORS,
   HAIRS,
+  HACK_ICONS,
   HAPPENINGS,
   MISSIONS,
   PERSONAS,
@@ -15,6 +16,7 @@ import {
   sanitizeText,
   schemeById,
   shopItemById,
+  shortName,
   starsFor,
   type CallMsg,
   type CallOutcome,
@@ -23,6 +25,7 @@ import {
   type ClientMsg,
   type FoundIntel,
   type GameEvent,
+  type HackKind,
   type HackView,
   type Happening,
   type HappeningId,
@@ -64,6 +67,8 @@ interface Player {
   joinedAt: number;
   lastSay: number;
   lastWhisper: number;
+  /** When the connection was lost (only means something while not connected). */
+  goneAt: number;
   callId: string | null;
   stats: PlayerStats;
 }
@@ -198,6 +203,7 @@ export class GameEngine {
       joinedAt: this.io.now(),
       lastSay: 0,
       lastWhisper: 0,
+      goneAt: 0,
       callId: null,
       stats: emptyStats(),
     });
@@ -213,11 +219,7 @@ export class GameEngine {
     const p = this.players.get(id);
     if (!p) return;
     p.connected = false;
-    if (p.callId) {
-      const call = this.calls.find((c) => c.id === p.callId);
-      if (call && !call.ended) this.endCall(call, "dropped");
-    }
-    this.hacks.delete(id);
+    p.goneAt = this.io.now(); // the call waits a moment: a reload shouldn't cost it
     if (this.phase === "lobby") this.removePlayer(id);
     this.ensureHost();
     this.touch();
@@ -460,7 +462,11 @@ export class GameEngine {
         this.nextSpawnAt = now + (RULES.spawnEvery * 1000 * 2) / players;
       }
       for (const c of this.calls) {
-        if (!c.ended && !c.thinking && now >= c.endsAt) {
+        const talker = this.players.get(c.playerId);
+        if (!c.ended && (!talker || (!talker.connected && now - talker.goneAt >= RULES.callGrace * 1000))) {
+          c.messages.push(this.sys(`${talker?.name ?? "Jemand"} ist aus der Leitung geflogen.`));
+          this.endCall(c, "dropped");
+        } else if (!c.ended && !c.thinking && now >= c.endsAt) {
           c.messages.push({ from: "caller", text: this.pick(c.persona.lines.timeout), at: now });
           this.endCall(c, "timeout");
         }
@@ -842,7 +848,11 @@ export class GameEngine {
       const pause = seconds * 1000;
       for (const c of this.calls) if (!c.ended) c.endsAt += pause;
       for (const q of this.queue) q.expiresAt += pause;
-      for (const hk of this.hacks.values()) if (hk.result === null) hk.endsAt += pause;
+      for (const hk of this.hacks.values()) {
+        if (hk.result !== null) continue;
+        hk.endsAt += pause;
+        if (hk.hideAt) hk.hideAt += pause;
+      }
       this.setBoss("Wer hat den Stecker gezogen?!");
     }
     if (id === "rush") {
@@ -861,16 +871,21 @@ export class GameEngine {
     if (!call || this.hiddenIntel(call).length === 0) return;
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
+    // the first one is always the simple one
+    const kind: HackKind = p.stats.hacks === 0 ? "codes" : this.pick<HackKind>(["codes", "icons", "memory"]);
     const codes = new Set<string>();
     while (codes.size < RULES.hackGrid) {
-      codes.add(Math.floor(this.io.random() * 256).toString(16).toUpperCase().padStart(2, "0"));
+      if (kind === "icons") codes.add(this.pick(HACK_ICONS));
+      else codes.add(Math.floor(this.io.random() * 256).toString(16).toUpperCase().padStart(2, "0"));
     }
     const grid = [...codes];
     const pool = [...grid];
     const sequence: string[] = [];
-    for (let i = 0; i < RULES.hackSequence; i++) sequence.push(pool.splice(Math.floor(this.io.random() * pool.length), 1)[0]);
+    const steps = kind === "memory" ? RULES.memorySequence : RULES.hackSequence;
+    for (let i = 0; i < steps; i++) sequence.push(pool.splice(Math.floor(this.io.random() * pool.length), 1)[0]);
     const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0);
-    this.hacks.set(p.id, { callId, playerId: p.id, grid, sequence, progress: 0, endsAt: this.io.now() + secs * 1000, result: null, closeAt: 0 });
+    const hideAt = kind === "memory" ? this.io.now() + RULES.memoryShow * 1000 : undefined;
+    this.hacks.set(p.id, { callId, playerId: p.id, kind, hideAt, grid, sequence, progress: 0, endsAt: this.io.now() + secs * 1000, result: null, closeAt: 0 });
     this.touch();
   }
 
@@ -897,6 +912,7 @@ export class GameEngine {
       }
     } else {
       h.endsAt -= RULES.hackMissPenalty * 1000;
+      if (h.kind === "memory") h.hideAt = Math.max(h.hideAt ?? 0, now + RULES.memoryPeek * 1000);
     }
     this.touch();
   }
@@ -974,7 +990,7 @@ export class GameEngine {
       const h = this.hacks.get(p.id);
       if (h && h.result === null) {
         const c = this.calls.find((x) => x.id === h.callId);
-        return `💻 Hackt ${c ? c.persona.name.split(" ")[0] : "einen"}s PC · ${Math.round((h.progress / h.sequence.length) * 100)} %`;
+        return `💻 Hackt ${c ? `${shortName(c.persona.name)}s` : "einen"} PC · ${Math.round((h.progress / h.sequence.length) * 100)} %`;
       }
       return "☕ Wartet aufs nächste Telefon";
     };

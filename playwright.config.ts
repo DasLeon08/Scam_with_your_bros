@@ -17,7 +17,7 @@ export default defineConfig({
       command: "npx tsx src/main.ts",
       cwd: "server",
       url: `${SERVER}/api/health`,
-      env: { PORT: "8788", HOST: "127.0.0.1", TEST_DAY_SECONDS: "60", NO_DOTENV: "1", THINK_MS: "150" },
+      env: { PORT: "8788", HOST: "127.0.0.1", TEST_DAY_SECONDS: "75", NO_DOTENV: "1", THINK_MS: "150" },
       reuseExistingServer: false,
       timeout: 60_000,
     },
