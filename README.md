@@ -79,7 +79,7 @@ Spielserver (`server/src/brain/`) sorgt dafür, dass sie sich wie echte Gespräc
   4711 Knöpfe …) und etwas Sympathie.
 - **Geduld statt Rundenlimit:** Nachrichten, die nichts bringen, kosten Geduld. Vor dem Auflegen warnt er.
 - **Er sagt, was ankam:** Unter jeder Nachricht steht, was sie bewirkt hat (z. B. «+ Problem erklärt»,
-  «− Druck mag er nicht»). Nach dem Anruf gibt es ein kurzes Fazit «Kam gut an / Kam schlecht an».
+  «− Druck kommt nicht an»). Nach dem Anruf gibt es ein kurzes Fazit «Kam gut an / Kam schlecht an».
 - **Vorschläge mit Köpfchen:** Über dem Eingabefeld steht, was der Anrufer gerade wissen will, dazu passende ganze
   Sätze. Die Vorschläge sind eine Wahl, keine Lösung: Mancher Beweis passt nicht zu jedem Anrufer, und einer der
   Preise ist gierig.

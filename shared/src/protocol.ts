@@ -38,7 +38,7 @@ export interface CallMsg {
   playerId?: string;
   text: string;
   delta?: number;
-  /** What the caller made of the player's message: "+ Problem erklärt", "− Druck mag er nicht". */
+  /** What the caller made of the player's message: "+ Problem erklärt", "− Druck kommt nicht an". */
   notes?: string[];
   at: number;
 }
@@ -71,6 +71,8 @@ export interface CallView {
   hiddenIntel: number;
   endsAt: number;
   ended: boolean;
+  /** When the call ended (server time). */
+  endedAt?: number;
   outcome?: CallOutcome;
   amount?: number;
   turns: number;

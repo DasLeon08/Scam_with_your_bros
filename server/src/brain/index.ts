@@ -44,7 +44,7 @@ export interface BrainReply {
   pays: boolean;
   /** What the caller pays (the agreed price). */
   amount: number;
-  /** Short feedback on the player's message, e.g. "+ Problem erklärt", "− Druck mag er nicht". */
+  /** Short feedback on the player's message, e.g. "+ Problem erklärt", "− Druck kommt nicht an". */
   notes: string[];
   /** How the caller feels now, with an emoji. */
   mood: string;
@@ -347,8 +347,8 @@ export class SmartBrain implements CallerBrain {
         mind.proof += proofPoints;
         delta += 5 * proofPoints;
         useful = true;
-        note(ctx.intelHit ? "+ Insider-Wissen" : `+ überzeugt ihn (${Math.min(mind.proof, v.proofNeeded)}/${v.proofNeeded})`);
-        if (mind.proof >= v.proofNeeded) settle("proof", "+ hat ihn überzeugt");
+        note(ctx.intelHit ? "+ Insider-Wissen" : `+ überzeugt (${Math.min(mind.proof, v.proofNeeded)}/${v.proofNeeded})`);
+        if (mind.proof >= v.proofNeeded) settle("proof", "+ Beweis gelungen");
         else react("proofPartial", 50);
       } else {
         delta += 3 * Math.min(1, proofPoints); // nice, but they don't know yet what it's about
@@ -437,7 +437,7 @@ export class SmartBrain implements CallerBrain {
     };
     if (has("pressure")) {
       mind.pressure++;
-      tone("pressure", mind.pressure > 1 ? -6 : -4, "+ mag Tempo", "− Druck mag er nicht", 46, mind.pressure > 1 ? "pressureAgain" : "pressure");
+      tone("pressure", mind.pressure > 1 ? -6 : -4, "+ mag Tempo", "− Druck kommt nicht an", 46, mind.pressure > 1 ? "pressureAgain" : "pressure");
     }
     if (has("calm")) tone("calm", 3, "+ bleibt ruhig", "− zu lahm", 40);
     if (has("flatter")) {
@@ -451,12 +451,12 @@ export class SmartBrain implements CallerBrain {
     if (has("empathy")) tone("empathy", 5, "+ Verständnis gezeigt", "− zu gefühlig", 39);
     if (has("joke")) tone("joke", 2, "+ Humor", "− Witze kommen nicht an", 37);
     if (has("reassure") && !has("data")) tone("reassure", 3, "+ wirkt seriös", "− Versprechen ziehen nicht", 35);
-    if (has("gift")) tone("gift", 3, "+ Geschenk zieht", "− Geschenke machen ihn misstrauisch", 34);
+    if (has("gift")) tone("gift", 3, "+ Geschenk zieht", "− Geschenke wirken verdächtig", 34);
     if (has("story")) tone("story", 3, "+ Erinnerungen", "− lebt im Jetzt", 36);
     if (has("apology")) tone("apology", 3, "+ entschuldigt", "", 38);
     if (has("slang")) {
       const alsoDisliked = (r.hits.slang ?? []).some((x) => (r.hits.dislike ?? []).includes(x));
-      tone("slang", -2, "+ redet seine Sprache", "− Slang", 47, "slang", r.hits.slang?.[0]);
+      tone("slang", -2, "+ spricht die Sprache", "− Slang", 47, "slang", r.hits.slang?.[0]);
       if (alsoDisliked) reactions.pop();
     }
     if (has("numbers") && v.weights.numbers) tone("numbers", 2, "+ Zahlen!", "", 42);
@@ -487,23 +487,23 @@ export class SmartBrain implements CallerBrain {
       delta += 6 * Math.min(2, freshLikes.length);
       useful = true;
       react("like", 52, freshLikes[0]);
-      note(`+ mag er: ${freshLikes[0]}`);
+      note(`+ mag: ${freshLikes[0]}`);
     }
     const dislikes = r.hits.dislike ?? [];
     if (dislikes.length) {
       const isPressure = dislikes.every((x) => (r.hits.pressure ?? []).includes(x));
       delta -= (isPressure ? 4 : 8) * Math.min(2, dislikes.length);
       if (!isPressure) react("dislike", 55, dislikes[0]);
-      note(`− mag er nicht: ${dislikes[0]}`);
+      note(`− mag nicht: ${dislikes[0]}`);
     }
     if ((r.hits.pitch ?? []).some((t) => !mind.topics.includes(normalize(t))) && !repeated) useful = true;
-    if (knewWhat && has("pitch") && notes.length === 0) note("· kennt er schon");
+    if (knewWhat && has("pitch") && notes.length === 0) note("· schon bekannt");
     for (const t of [...(r.hits.pitch ?? []), ...freshLikes]) mind.topics.push(normalize(t));
     if (r.asksCaller) {
       delta += 2;
       react("fact", 58);
       useful = true;
-      note("+ interessiert sich für ihn");
+      note("+ persönlich gefragt");
     }
     if (ctx.intelHit) react("intel", 88);
     if (r.shouting) {
@@ -526,7 +526,7 @@ export class SmartBrain implements CallerBrain {
     if (useful || pays) mind.annoy = Math.max(0, mind.annoy - 1);
     else {
       mind.annoy++;
-      note("· bringt ihn nicht weiter");
+      note("· bringt nichts Neues");
       if (mind.annoy >= v.annoyLimit) hangUp = true;
     }
 

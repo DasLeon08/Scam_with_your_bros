@@ -33,6 +33,12 @@ let lastCallId: string | null = null;
 let resultCall: CallView | null = null;
 /** The colleague's call I listen in on. */
 let listenId: string | null = null;
+/** A name for players who don't type one ("Bro" alone sounds like a bug). */
+const funName = `Bro ${["Bernd", "Biene", "Bodo", "Bella", "Benno", "Britta", "Basti", "Bea", "Bommel", "Bibi"][Math.floor(Math.random() * 10)]}`;
+/** The result screen goes back to the office by itself after this many seconds. */
+const RESULT_SECONDS = 12;
+let resultTimer = 0;
+let hexTyped = "";
 /** For sounds and voices: what the last state looked like. */
 let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0 };
 let nameTouched = false;
@@ -104,7 +110,7 @@ function join(code: string) {
   conn?.close();
   busy = true;
   renderTitleError("Verbinde…");
-  conn = new Connection(code, profile, {
+  conn = new Connection(code, { ...profile, name: profile.name || funName }, {
     onWelcome(you, state) {
       busy = false;
       me = you;
@@ -192,7 +198,10 @@ function listen(next: RoomState) {
       heard.lastAt = voiced.playerId === me ? 0 : latest; // listening in starts now, my own call from the greeting
     }
     const fresh = voiced.messages.filter((m) => m.from === "caller" && m.at > heard.lastAt);
-    if (fresh.length) speak(voiced.personaId, fresh.map((m) => m.text).join(" "));
+    if (fresh.length) {
+      speak(voiced.personaId, fresh.map((m) => m.text).join(" "));
+      if (voiceOn() && !hinted("voice")) toast("🗣 Die Anrufer sprechen laut. Ausschalten mit 🗣 oben.");
+    }
     heard.lastAt = Math.max(heard.lastAt, latest);
   } else if (heard.callId) {
     heard.callId = "";
@@ -261,6 +270,7 @@ function render() {
   const key = !S ? "title" : S.phase;
   if (screen?.key !== key) {
     stage.innerHTML = "";
+    stage.dataset.screen = key;
     screen = MOUNTS[key]();
     stage.insertAdjacentHTML("beforeend", `<div class="toasts" id="toasts"></div><div id="overlay"></div>`);
   }
@@ -290,7 +300,7 @@ function mountTitle(): Mounted {
     <form class="panel join-card" data-form="join" autocomplete="off">
       ${invited ? `<div class="invite">💌 Du bist in Raum <b>${invited}</b> eingeladen!</div>` : ""}
       <label for="name">Dein Name</label>
-      <input id="name" class="input" maxlength="16" placeholder="z. B. Leon" value="${esc(profile.name)}">
+      <input id="name" class="input" maxlength="16" placeholder="z. B. ${esc(funName)}" value="${esc(profile.name)}">
       <label>Dein Bro</label>
       <div class="colors" id="colors"></div><div class="hairs" id="hairs"></div>
       <button type="button" class="btn ${invited ? "ghost" : "pink"}" data-act="create">📞 ${invited ? "Lieber eigenen Raum erstellen" : "Raum erstellen"}</button>
@@ -473,7 +483,17 @@ function mountDay(): Mounted {
       else if (key.startsWith("listen:")) updateListen(listened!);
       else if (key.startsWith("scheme:")) center.innerHTML = schemePicker(call!);
       else if (key.startsWith("hack:")) center.innerHTML = hackView();
-      else if (key.startsWith("result:")) center.innerHTML = resultView(resultCall!);
+      else if (key.startsWith("result:")) {
+        center.innerHTML = resultView(resultCall!);
+        const shown = resultCall!;
+        clearTimeout(resultTimer);
+        const left = (shown.endedAt ?? now()) + RESULT_SECONDS * 1000 - now();
+        resultTimer = window.setTimeout(() => {
+          if (resultCall?.id !== shown.id) return;
+          resultCall = null;
+          render();
+        }, Math.max(1000, left));
+      }
       else center.innerHTML = officeView();
 
       // right side
@@ -575,8 +595,10 @@ function schemePicker(c: CallView) {
     <p class="hint">${esc(c.name)} ist dran und wartet. Welche absurde Geschichte erzählst du?</p>
     <div class="sgrid">${SCHEMES.map((sc) => {
       const open = s.schemes.includes(sc.id);
+      const aff = personaById(c.personaId)?.schemeAffinity[sc.id] ?? 0;
+      const fit = aff >= 10 ? `<span class="fit great">😍 ${esc(first(c.name))} liebt das (+${aff} %)</span>` : aff > 0 ? `<span class="fit">🙂 passt (+${aff} %)</span>` : aff <= -10 ? `<span class="fit bad">😒 eher nicht (${aff} %)</span>` : aff < 0 ? `<span class="fit bad">😕 naja (${aff} %)</span>` : "";
       return open
-        ? `<button class="scard" data-act="scheme" data-v="${sc.id}"><span class="em">${sc.emoji}</span><b>«${esc(sc.title)}»</b><span class="sub">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)}</span></button>`
+        ? `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>«${esc(sc.title)}»</b><span class="sub">Ziel: ${sc.amount} Bro-Bucks für die ${esc(sc.goal)}</span></button>`
         : `<div class="scard" style="opacity:.5; cursor:default"><span class="em">🔒</span><b>«${esc(sc.title)}»</b><span class="sub">Im Bro-Shop freischalten</span></div>`;
     }).join("")}</div>
     <div><button class="btn ghost sm" data-act="hangup" data-v="${c.id}">📴 Auflegen</button></div>
@@ -598,9 +620,13 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.label === "Beweis" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">Masche: «${esc(sc.title)}»</div><div class="steps">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">Masche: «${esc(sc.title)}»</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
   const box = $("#msgs")!;
-  box.innerHTML = c.messages.map((m) => msgHtml(c, m)).join("");
+  const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
+  const coach = fresh
+    ? `<div class="coach"><b>👋 So geht's</b><span>${esc(first(c.name))} will der Reihe nach wissen: <b>Wer?</b> → <b>Was?</b> → <b>Beweis</b> → <b>Preis</b> → <b>Deal</b>. Stell dich zuerst vor.</span><span>Klick einen 💬-Vorschlag oder schreib selbst. <span class="kbd">Enter</span> sendet. Unter deiner Nachricht siehst du, was ankam.</span></div>`
+    : "";
+  box.innerHTML = coach + c.messages.map((m) => msgHtml(c, m)).join("");
   box.scrollTop = box.scrollHeight;
   $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} denkt nach…` : `<span class="concern">🎯 ${esc(first(c.name))} will wissen: <b>«${esc(c.concern)}»</b></span>`;
   const tips = c.whispers
@@ -639,7 +665,7 @@ function updateListen(c: CallView) {
   const sc = schemeById(c.schemeId!)!;
   const talker = player(c.playerId);
   const steps = c.stages.map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}</span>`).join("");
-  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">Du hörst mit: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="steps">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
+  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">Du hörst mit: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="stepbar">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
     <span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>
     ${c.hiddenIntel > 0 && !myHack() ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}">💻 Hacken</button>` : ""}
     <button class="btn xs ghost" data-act="unlisten" title="Zurück ins Büro">✕</button>`;
@@ -716,7 +742,7 @@ function hackView() {
       </div>
       ${found}
     </div>
-    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">Reine Fantasie-Hackerei. Falsche Taste = −2 s.</span></div>
+    <div class="taskbar"><span class="start">Start</span><span>Terminal</span><span class="disc" style="margin-left:auto">⌨️ Du kannst die Codes auch tippen · Falsche Taste = −2 s · Reine Fantasie-Hackerei.</span></div>
   </div>`;
 }
 
@@ -738,7 +764,7 @@ function resultView(c: CallView) {
     ${c.summary && (c.summary.good.length || c.summary.bad.length)
       ? `<div class="debrief"><div><b>👍 Kam gut an</b>${c.summary.good.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div><div><b>👎 Kam schlecht an</b>${c.summary.bad.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div></div>`
       : ""}
-    <button class="btn pink" data-act="dismiss" style="margin-top:10px">Zurück ins Büro</button>
+    <button class="btn pink" data-act="dismiss" style="margin-top:10px">Zurück ins Büro <span class="sub-t">(<span data-ends="${(c.endedAt ?? now()) + RESULT_SECONDS * 1000}"></span>)</span></button>
   </div></div>`;
 }
 
@@ -897,14 +923,22 @@ stage.addEventListener("click", async (e) => {
     case "create":
       await createAndJoin();
       break;
-    case "copy":
+    case "copy": {
+      // on Toki, friends join with the code (Toki has its own invite); elsewhere a link opens the room directly
+      const link = new URL(location.href);
+      link.search = "";
+      link.searchParams.set("room", S!.code);
+      const server = new URLSearchParams(location.search).get("server");
+      if (server) link.searchParams.set("server", server);
+      const text = inToki ? S!.code : `Komm in meinen Raum bei «Scam with your Bros»: ${link.toString()} (Code ${S!.code})`;
       try {
-        await navigator.clipboard.writeText(S!.code);
-        toast("Code kopiert!", "good");
+        await navigator.clipboard.writeText(text);
+        toast(inToki ? "Code kopiert!" : "Einladung mit Link kopiert!", "good");
       } catch {
         toast(`Code: ${S!.code}`);
       }
       break;
+    }
     case "leave":
       leave();
       break;
@@ -1082,8 +1116,40 @@ setInterval(tickTimers, 250);
 
 render();
 wakeServer();
+document.body.insertAdjacentHTML(
+  "beforeend",
+  `<div class="rotate" id="rotate"><div><span class="ph">📱</span><b>Bitte dreh dein Handy quer</b>Das Callcenter braucht Platz für Anrufer, Chat und Team.<br><button type="button" id="rotate-skip">Trotzdem so spielen</button></div></div>`,
+);
+document.getElementById("rotate-skip")?.addEventListener("click", () => document.getElementById("rotate")?.classList.add("dismissed"));
 // first visit: the short tour (skippable, never forced again)
 if (!tutorialDone()) showTutorial(0);
+/** Shows a one-time hint (remembered per device). */
+function hinted(key: string): boolean {
+  try {
+    if (localStorage.getItem(`bros.hint.${key}`)) return true;
+    localStorage.setItem(`bros.hint.${key}`, "1");
+  } catch {
+    /* private mode: show it every time, that's fine */
+  }
+  return false;
+}
+
+// hacking with the keyboard: type the two characters of the next code
+window.addEventListener("keydown", (e) => {
+  const h = myHack();
+  if (!h || h.result !== null || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.target as HTMLElement).closest("input, textarea")) return;
+  const k = e.key.toUpperCase();
+  if (!/^[0-9A-F]$/.test(k)) return;
+  hexTyped = (hexTyped + k).slice(-2);
+  if (hexTyped.length < 2) return;
+  const index = h.grid.indexOf(hexTyped);
+  hexTyped = "";
+  if (index < 0) return;
+  sfx.tap();
+  send({ t: "tap", index });
+});
+
 window.addEventListener("keydown", (e) => {
   const tut = $(".tut");
   if (!tut) return;

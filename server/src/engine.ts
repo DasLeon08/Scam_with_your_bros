@@ -891,6 +891,7 @@ export class GameEngine {
       hiddenIntel: this.hiddenIntel(c).length,
       endsAt: c.endsAt,
       ended: c.ended,
+      endedAt: c.ended ? c.endedAt : undefined,
       outcome: c.outcome,
       amount: c.amount,
       turns: c.turns,

@@ -148,7 +148,7 @@ button.chip.on { background: var(--mustard); }
 .sugg .chip { background: var(--paper2); }
 .sugg .chip.hot { background: var(--mint); }
 .sugg .chip.say { text-align: left; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.steps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.stepbar { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
 .step { font-size: 11px; font-weight: 900; border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; background: rgba(255, 255, 255, .45); opacity: .6; }
 .step.done { background: var(--mint); opacity: 1; }
 .step.now { background: #fff; opacity: 1; box-shadow: 2px 2px 0 var(--ink); }
@@ -157,6 +157,22 @@ button.chip.on { background: var(--mustard); }
 .why .good { background: #c9f5d9; color: #11663a; }
 .why .bad { background: #ffd7d7; color: #9b1c1c; }
 .typing .concern { font-style: normal; color: var(--ink); font-weight: 700; }
+.sub-t { font-size: .75em; opacity: .8; }
+.coach { align-self: center; max-width: 520px; border: 3px dashed var(--ink); border-radius: 14px; background: #fff; padding: 10px 14px; font-size: 14px; font-weight: 700; display: flex; flex-direction: column; gap: 4px; }
+.coach b { font-family: "Lilita"; font-size: 18px; font-weight: 400; }
+.fit { position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 900; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 8px; background: #fff; }
+.fit.great { background: var(--mint); }
+.fit.bad { background: #ffd7d7; }
+.scard { position: relative; }
+.kbd { font-family: "JetBrains Mono", monospace; font-size: 11px; border: 2px solid currentColor; border-radius: 5px; padding: 0 4px; }
+.rotate { display: none; }
+@media (orientation: portrait) and (max-width: 760px) {
+  .rotate:not(.dismissed) { display: grid; position: fixed; inset: 0; z-index: 1000; place-items: center; background: #1f6f6a; color: #fff; text-align: center; padding: 24px; font-family: "Nunito", system-ui, sans-serif; }
+  .rotate .ph { font-size: 72px; display: inline-block; animation: turn 1.6s ease-in-out infinite; }
+  .rotate b { display: block; font-size: 24px; margin: 12px 0 6px; }
+  .rotate button { margin-top: 18px; border: 3px solid #1b1530; border-radius: 12px; padding: 8px 16px; font-weight: 900; background: #ffc63b; color: #1b1530; }
+}
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 .sugg .chip.tip { background: var(--pink); color: #fff; animation: pop .3s ease-out; }
 .listen-h { background: var(--violet); color: #fff; }
 .listen-h .step { color: var(--ink); }
@@ -263,7 +279,10 @@ button.chip.on { background: var(--mustard); }
 .popup { position: absolute; width: 190px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; box-shadow: var(--shadow-s); font-size: 12px; overflow: hidden; cursor: pointer; z-index: 21; }
 .popup .wt { background: var(--pink); color: #fff; padding: 2px 8px; border-bottom: 2px solid var(--ink); font-weight: 900; display: flex; justify-content: space-between; }
 .popup p { padding: 8px; font-weight: 800; }
-.toasts { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 30; pointer-events: none; }
+.toasts { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 30; pointer-events: none; }
+/* during the shift: bottom right, away from the conversation, its suggestions and the buttons */
+[data-screen="day"] .toasts { left: auto; right: 12px; top: auto; bottom: 14px; transform: none; align-items: flex-end; max-width: 274px; }
+[data-screen="day"] .toast { font-size: 14px; padding: 7px 12px; }
 .toast { background: var(--ink); color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 16px; font-weight: 900; box-shadow: var(--shadow-s); animation: pop .25s ease-out; }
 .toast.good { background: var(--mint); color: var(--ink); }
 .toast.bad { background: var(--red); }
