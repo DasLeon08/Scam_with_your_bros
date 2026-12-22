@@ -9,6 +9,8 @@ export interface ServerConfig {
   /** Trust X-Forwarded-For (behind Render, Railway, Fly, nginx …). */
   trustProxy: boolean;
   env: Record<string, string | undefined>;
+  /** New rooms per minute and address (the browser tests all come from one address and need more). */
+  roomsPerMinute: number;
   /** Forces a season, or none ("none"); normally the calendar decides (SEASON=xmas|newyear|none). */
   season?: Season | null;
   /** How long callers "think" before answering, in ms (tests use 0; default 0.5–1.4 s). */
@@ -30,6 +32,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     thinkMs: env.THINK_MS !== undefined && env.THINK_MS !== "" ? Math.max(0, Number(env.THINK_MS) || 0) : undefined,
     testDaySeconds: Number(env.TEST_DAY_SECONDS) > 0 ? Number(env.TEST_DAY_SECONDS) : undefined,
     season: env.SEASON === "xmas" || env.SEASON === "newyear" ? env.SEASON : env.SEASON === "none" ? null : undefined,
+    roomsPerMinute: num("ROOMS_PER_MINUTE", 10),
     trustProxy: env.TRUST_PROXY !== "false",
     env,
   };

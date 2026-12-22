@@ -30,7 +30,7 @@ describe("feedback", () => {
     expect(clean({ kind: "bad", text: "x", day: -5, players: 1e9, screen: "<img>\n", v: {} })).toMatchObject({ day: 0, players: 8, screen: "img", v: "" });
   });
 
-  describe("on the server", () => {
+  describe("on the server (its own address, so the limits start fresh)", () => {
     let srv: ReturnType<typeof startServer>;
     let url = "";
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -44,6 +44,12 @@ describe("feedback", () => {
       srv.stop();
     });
     const post = (body: string, origin = "https://scam-with-your-bros.playtoki.app") => fetch(url, { method: "POST", body, headers: { origin } }).then((r) => r.status);
+
+    it("one address gets ten new rooms per minute, not more", async () => {
+      const got = [];
+      for (let i = 0; i < 12; i++) got.push(await fetch(url.replace("feedback", "rooms"), { method: "POST" }).then((r) => r.status));
+      expect(got).toEqual([...Array(10).fill(200), 429, 429]);
+    });
 
     it("writes one line into the log, only from Toki, and not too often", async () => {
       expect(await post('{"kind":"good","text":"x"}', "https://evil.example")).toBe(403);

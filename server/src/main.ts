@@ -21,7 +21,7 @@ function limiter(perMinute = 10) {
 
 export function startServer(cfg: ServerConfig = configFromEnv()) {
   const rooms = new RoomRegistry(cfg);
-  const allowCreate = limiter();
+  const allowCreate = limiter(cfg.roomsPerMinute);
   const allowFeedback = limiter(6);
   const clientIp = (req: IncomingMessage) => {
     const fwd = cfg.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
