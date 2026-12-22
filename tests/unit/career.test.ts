@@ -53,6 +53,22 @@ describe("career", () => {
     expect(c.career.intel).toEqual(["gustav/helga"]);
   });
 
+  it("remembers inventions and endings, and gives the hats for them once", async () => {
+    const c = await open();
+    expect(c.invented("x-sofa-offended-tickle", 190)).toBe(false);
+    expect(c.wear("bulb")).toBe(false);
+    expect(c.invented("x-sofa-offended-apology", 260)).toBe(true);
+    expect(c.invented("x-duck-haunted-ghosts", 260)).toBe(false);
+    expect(c.wear("bulb")).toBe(true);
+    c.invented("x-sofa-offended-apology", 520);
+    c.invented("x-sofa-offended-apology", 100);
+    c.storiesEnded([{ id: "love", level: 2 }, { id: "fame", level: 0 }]);
+    c.storiesEnded([{ id: "love", level: 2 }]);
+    const again = await open();
+    expect(again.career.inventions["x-sofa-offended-apology"]).toBe(520);
+    expect(again.career.endings).toEqual(["love:2", "fame:0"]);
+  });
+
   it("survives broken storage", async () => {
     store.set("bros.career", '{"xp":"viel","paid":5,"callers":[1],"hat":7}');
     const c = await open();

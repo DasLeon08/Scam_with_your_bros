@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pack, sanitizeText, type Persona, type Scheme } from "../../shared/src";
+import { CURES, QUIRKS, STORIES, THINGS, TROUBLES, pack, sanitizeText, type Persona, type Scheme } from "../../shared/src";
 import { SmartBrain, createMind, read, viewOf, voiceOf } from "../../server/src/brain";
 
 const de = pack("de");
@@ -66,7 +66,10 @@ describe("the English version", () => {
       else if (Array.isArray(x)) x.forEach(collect);
       else if (x && typeof x === "object") Object.values(x).forEach(collect);
     };
-    collect([en.personas, en.schemes, en.shop, en.missions, en.intern, en.boss, en.happenings, en.bigClient, en.bigScheme]);
+    collect([en.personas, en.schemes, en.shop, en.missions, en.intern, en.boss, en.happenings, en.bigClient, en.bigScheme, en.roles]);
+    collect(STORIES.map((x) => [x.title.en, x.endings.map((e) => e.en), x.steps.map((q) => [q.ask.en, q.askWell?.en, q.choices.map((c) => [c.text.en, c.say.en, c.news?.en])])]));
+    collect(QUIRKS.map((q) => [q.name.en, q.card.en]));
+    collect([THINGS, TROUBLES, CURES].map((parts) => parts.map((x) => x.en)));
     expect(texts.filter((t) => GERMAN.test(t))).toEqual([]);
   });
 

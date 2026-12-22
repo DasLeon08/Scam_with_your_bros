@@ -1,19 +1,18 @@
 {
   "title": "Scam with your Bros",
   "slug": "scam-with-your-bros",
-  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Earn experience, climb the career ladder and unlock hats. In English and German. Rooms are private: create one and share the 5-character code.",
-  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
+  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop as a team to dig up useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review. After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Or swap roles: one of you plays the caller, and the others have to win them over. Earn experience, climb the career ladder and unlock hats. In English and German. Rooms are private: create one and share the 5-character code.",
+  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden. Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Oder ihr tauscht die Rollen: Einer von euch spielt den Anrufer, die anderen müssen ihn überzeugen. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "1.6",
-  "update_title": "Der Maulwurf, Weiterverbinden und Weihnachten",
+  "version": "1.7",
+  "update_title": "Rollentausch, Werkstatt und Geschichten",
   "notes": [
-    "Neu: Der Maulwurf! Ab 3 Spielern sabotiert einer heimlich die Schicht. Am Feierabend stimmt ihr ab, wer es war (der Host schaltet ihn in der Lobby ein)",
-    "Neu: «Ich verbinde Sie weiter»: Gib einen Anruf an einen Kollegen, der eine Rolle spielt, vom Trost-Telefon bis zur Gewinnshow",
-    "Weihnachts-Schicht bis 6. Januar: Renate Rentier ruft an, der Christbaum hat Höhenangst, und Chef Bruno trägt eine Mütze",
-    "Zwei neue Hüte: Maulwurf und Wichtelmütze",
-    "Behoben: Harmlose Sätze wie «Auf jeden Fall!» machten Anrufer misstrauisch"
+    "Neuer Modus: Rollentausch! Ab 3 Spielern ist einer von euch der Anrufer, mit einer geheimen Macke. Alle anderen schreiben ihren besten Satz, und er wählt den Sieger, ohne die Namen zu sehen",
+    "Neu: Die Werkstatt. Bastelt eigene Maschen aus Gegenstand, Problem und Lösung, 640 Kombinationen",
+    "Neu: Anrufer mit Geschichten. Sie fragen euch um Rat, am nächsten Tag steht es in der Zeitung, und im Abspann seht ihr, was aus ihnen wurde",
+    "Karriere mit neuen Reitern für Geschichten und Erfindungen, dazu drei neue Hüte"
   ],
   "cover_image": "cover.png",
   "screenshots": [

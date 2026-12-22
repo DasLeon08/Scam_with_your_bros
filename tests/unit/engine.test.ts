@@ -808,4 +808,78 @@ describe("GameEngine", () => {
       expect([on(2026, 11, 30), on(2026, 12, 1), on(2026, 12, 31), on(2027, 1, 6), on(2027, 1, 7)]).toEqual([null, "xmas", "xmas", "xmas", null]);
     });
   });
+
+  describe("stories, inventions and role swap in the room", () => {
+    it("a caller asks for advice; the answer has consequences the next day and in the credits", async () => {
+      const h = setup(300, false, ["gustav", "gustav", "lotte"]);
+      const id = h.eng.join({ name: "Leon", color: "#ffc63b", hair: "cap" })!.id;
+      h.eng.join({ name: "Mia", color: "#ffc63b", hair: "cap" });
+      const talk = async () => {
+        const q = h.state().queue[0];
+        await h.eng.handle(id, { t: "answer", callId: q.id });
+        await h.eng.handle(id, { t: "scheme", callId: q.id, schemeId: "x-umbrella-haunted-ghosts" });
+        const call = () => h.state().calls.find((c) => c.id === q.id)!;
+        for (let i = 0; i < 2; i++) {
+          h.skip(2000);
+          await h.eng.handle(id, { t: "say", callId: q.id, text: call().suggest[0] });
+        }
+        return { q, call };
+      };
+      await h.eng.handle(id, { t: "start" });
+      const one = await talk();
+      expect(one.q.story).toBe(true);
+      expect(one.call().schemeId).toBe("x-umbrella-haunted-ghosts");
+      expect(one.call().story).toMatchObject({ id: "love" });
+      const before = one.call().trust;
+      await h.eng.handle(id, { t: "story", callId: one.q.id, choice: 7 });
+      expect(one.call().story).not.toBeNull();
+      await h.eng.handle(id, { t: "story", callId: one.q.id, choice: 1 }); // "Better not"
+      await h.eng.handle(id, { t: "story", callId: one.q.id, choice: 0 }); // too late
+      expect(one.call()).toMatchObject({ story: null, trust: before + 4 });
+      await h.eng.handle(id, { t: "hangup", callId: one.q.id });
+      // the same day Gustav has nothing more to ask, and neither has Lotte
+      h.advance(4000);
+      const again = await talk();
+      expect(again.q.story).toBe(false);
+      expect(again.call().story).toBeNull();
+      await h.eng.handle(id, { t: "endDay" });
+      await h.eng.handle(id, { t: "nextDay" });
+      expect(h.state().paper).toEqual(["💞 Möwe bewacht Bäckerei. Niemand weiss, warum."]);
+      expect(h.state().queue[0]).toMatchObject({ personaId: "lotte", story: true });
+      const two = await talk();
+      expect(two.call().messages.at(-1)!.text).toContain("zwei Stück Kuchen"); // not the version with the toast
+      const eng = h.eng as unknown as { endings(): { id: string; level: number }[]; stories: Map<string, unknown> };
+      expect(eng.endings()).toMatchObject([{ id: "love", level: 0 }]);
+      eng.stories.set("love", { step: 3, points: 3, day: 2 });
+      eng.stories.set("fame", { step: 2, points: 2, day: 2 });
+      expect(eng.endings().map((x) => [x.id, x.level])).toEqual([["love", 2], ["fame", 1]]);
+    });
+
+    it("role swap: the host's choice, from three players, with a secret card", async () => {
+      const h = setup(300);
+      const ids = ["Leon", "Mia"].map((name) => h.eng.join({ name, color: "#ffc63b", hair: "cap" })!.id);
+      await h.eng.handle(ids[1], { t: "settings", mode: "swap" });
+      expect(h.state().mode).toBe("shift");
+      await h.eng.handle(ids[0], { t: "settings", mode: "swap" });
+      await h.eng.handle(ids[0], { t: "start" });
+      expect(h.state().phase).toBe("lobby"); // two are not enough
+      ids.push(h.eng.join({ name: "Jonas", color: "#ffc63b", hair: "cap" })!.id);
+      await h.eng.handle(ids[0], { t: "start" });
+      expect(h.state()).toMatchObject({ phase: "swap", game: 1, swap: { stage: "card", callerId: ids[0] } });
+      expect(h.sent.filter((x) => x.msg.t === "card" && x.msg.card).map((x) => x.to)).toEqual([ids[0]]);
+      h.eng.disconnect(ids[2]);
+      expect(h.state().players).toHaveLength(3); // the seat waits
+      await h.eng.handle(ids[0], { t: "swap", do: "lobby" });
+      expect(h.state().phase).toBe("swap"); // only after the awards
+      await h.eng.handle(ids[0], { t: "swap", do: "stop" });
+      await h.eng.handle(ids[1], { t: "swap", do: "lobby" });
+      expect(h.state().phase).toBe("swap");
+      await h.eng.handle(ids[0], { t: "swap", do: "lobby" });
+      expect(h.state()).toMatchObject({ phase: "lobby", swap: null });
+      expect(h.state().players).toHaveLength(2);
+      await h.eng.handle(ids[0], { t: "settings", mode: "shift" });
+      await h.eng.handle(ids[0], { t: "start" });
+      expect(h.state()).toMatchObject({ phase: "day", day: 1, game: 2 });
+    });
+  });
 });

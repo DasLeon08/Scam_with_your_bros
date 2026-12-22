@@ -98,6 +98,7 @@ export class Room {
       conn.playerId = seat.id;
       this.send(conn, { t: "welcome", you: seat.id, token: seat.token, state: this.engine.snapshot() });
       this.engine.tellSecret(seat.id);
+      this.engine.tellCard(seat.id);
       return;
     }
     if (!conn.playerId) return;

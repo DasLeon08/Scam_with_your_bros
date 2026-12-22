@@ -413,7 +413,7 @@ export const EN: English = {
     hacks: { title: "Hack {n} files" },
     intel: { title: "Mention intel {n} times on the phone" },
     tips: { title: "Get {n} whispered tips said out loud" },
-    handover: { title: "Put {n} calls through and close the deal" },
+    handover: { title: "Put a call through and close the deal, {n}×" },
     variety: { title: "Sell {n} different schemes" },
     vip: { title: "Convince the VIP caller" },
     bigdeal: { title: "A single deal of over 400 Bro-Bucks" },

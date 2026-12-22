@@ -26,7 +26,7 @@ export const tour = (): TutorialStep[] => [
   },
   {
     title: L("2 · Abnehmen und Masche wählen", "2 · Pick up and choose a scheme"),
-    text: L("Klingelt ein Telefon, nimmst du ab und wählst eine Masche, zum Beispiel «Ihr Toaster hat einen Virus». Dann schreibst du dem Anrufer im Chat. Jede Nachricht verändert seinen Vertrauensbalken.", "When a phone rings, pick it up and choose a scheme, for example “Your toaster has a virus”. Then you write to the caller in the chat. Every message changes the trust bar."),
+    text: L("Klingelt ein Telefon, nimmst du ab und wählst eine Masche, zum Beispiel «Ihr Toaster hat einen Virus», oder bastelst in der 🧪 Werkstatt eine eigene. Dann schreibst du dem Anrufer im Chat. Jede Nachricht verändert seinen Vertrauensbalken.", "When a phone rings, pick it up and choose a scheme, for example “Your toaster has a virus”, or build your own in the 🧪 workshop. Then you write to the caller in the chat. Every message changes the trust bar."),
     art: big(art.caller("gustav", 150)),
     bg: "#5be3b0",
   },
@@ -50,7 +50,7 @@ export const tour = (): TutorialStep[] => [
   },
   {
     title: L("6 · Quote, Chef und Shop", "6 · Quota, boss and shop"),
-    text: L("Knackt die Tagesquote und die Tagesaufgabe! Nach Tag 5 kommt das Finale: Der Grosskunde ruft an, und das ganze Team muss ihn überzeugen. Ihr sammelt Erfahrung, steigt auf und schaltet Hüte frei. Viel Spass!", "Reach the daily quota and the daily task! After day 5 comes the finale: the big client calls, and the whole team has to convince him. You earn experience, climb the career ladder and unlock hats. Have fun!"),
+    text: L("Knackt die Tagesquote und die Tagesaufgabe! Nach Tag 5 kommt das Finale: Der Grosskunde ruft an, und das ganze Team muss ihn überzeugen. Ihr sammelt Erfahrung, steigt auf und schaltet Hüte frei. Für zwischendurch gibt es 🎭 den Rollentausch: Einer von euch spielt den Anrufer! Viel Spass!", "Reach the daily quota and the daily task! After day 5 comes the finale: the big client calls, and the whole team has to convince him. You earn experience, climb the career ladder and unlock hats. For a change there is 🎭 role swap: one of you plays the caller! Have fun!"),
     art: big(art.boss(150)),
     bg: "#ffc63b",
   },

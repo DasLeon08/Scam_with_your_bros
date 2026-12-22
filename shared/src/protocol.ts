@@ -4,7 +4,9 @@ import type { Lang } from "./lang";
 import type { Fit, Role } from "./roles";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap";
+/** What the room plays: the normal shift, or role swap (one Bro is the caller). */
+export type Mode = "shift" | "swap";
 
 export interface PlayerStats {
   calls: number;
@@ -42,6 +44,8 @@ export interface QueueItem {
   expiresAt: number;
   vip: boolean;
   regular: Regular | null;
+  /** Wants advice: a story goes on. */
+  story: boolean;
 }
 
 export interface CallMsg {
@@ -49,6 +53,8 @@ export interface CallMsg {
   playerId?: string;
   /** The role the player spoke in: "🩺 Dr. Dr. für Toaster". */
   as?: string;
+  /** Part of a story, not of the sales talk. */
+  story?: boolean;
   text: string;
   delta?: number;
   /** What the caller made of the player's message: "+ Problem erklärt", "− Druck kommt nicht an". */
@@ -113,6 +119,7 @@ export interface CallView {
   /** The call was put through. */
   role: RoleView | null;
   offer: OfferView | null;
+  story: StoryView | null;
 }
 
 export interface Whisper {
@@ -131,6 +138,50 @@ export interface RoleView {
   title: string;
   fit: Fit;
   playerId: string;
+}
+
+/** The caller asks for advice (see stories.ts). */
+export interface StoryView {
+  id: string;
+  emoji: string;
+  title: string;
+  /** Two answers; the number is what the client sends back. */
+  choices: { choice: number; text: string }[];
+}
+
+export type SwapStage = "card" | "write" | "judge" | "reveal" | "guess" | "score" | "end";
+
+/** Role swap, as everyone may see it. */
+export interface SwapView {
+  stage: SwapStage;
+  endsAt: number;
+  round: number;
+  rounds: number;
+  /** The Bro who plays the caller, and whom ("" while choosing). */
+  callerId: string;
+  personaId: string;
+  schemeId: string;
+  question: number;
+  questions: number;
+  lines: { from: "caller"; text: string }[];
+  /** Who has written (or guessed) already. */
+  ready: string[];
+  /** While the caller judges: without names. */
+  answers: { id: string; text: string; playerId?: string; points?: number }[];
+  options: string[];
+  /** Only after the round. */
+  quirkId: string;
+  guesses: { playerId: string; quirkId: string }[];
+  scores: { playerId: string; points: number; gained: number }[];
+  golds: { playerId: string; name: string; text: string; caller: string; personaId: string }[];
+}
+
+/** Only for the player who is the caller. */
+export interface SwapCard {
+  /** Cards to choose from; empty once chosen. */
+  options: { personaId: string; quirkId: string }[];
+  personaId: string;
+  quirkId: string;
 }
 
 /** Someone wants to put a call through and looks for a colleague. */
@@ -220,6 +271,8 @@ export interface Ending {
   rows: EndingRow[];
   /** The sentence that moved a caller the most. */
   best: { name: string; caller: string; text: string; delta: number } | null;
+  /** What became of the callers. level: 0 small, 1 medium, 2 big ending. */
+  stories: { id: string; emoji: string; title: string; text: string; level: number }[];
 }
 
 /** Today's bonus task for the team. */
@@ -332,6 +385,10 @@ export interface RoomState {
   /** Which game in this room this is (1, 2, …), so that every game counts for the career. */
   game: number;
   season: Season | null;
+  mode: Mode;
+  swap: SwapView | null;
+  /** Yesterday's stories in the office paper. */
+  paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
   moleMode: boolean;
   /** There is a mole in this shift. */
@@ -344,7 +401,7 @@ export interface RoomState {
 
 export type ClientMsg =
   | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; token?: string }
-  | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean }
+  | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "start" }
   | { t: "endDay" }
@@ -357,6 +414,14 @@ export type ClientMsg =
   /** Look for a colleague who takes the call in this role ("" = never mind). */
   | { t: "transfer"; callId: string; role: Role["id"] | "" }
   | { t: "take"; callId: string }
+  /** Advice for a caller's story. */
+  | { t: "story"; callId: string; choice: number }
+  | { t: "swap"; do: "card"; index: number }
+  | { t: "swap"; do: "line" | "answer"; text: string }
+  | { t: "swap"; do: "judge"; gold: string; silver: string; bad: string; done: boolean }
+  | { t: "swap"; do: "guess"; quirk: string }
+  /** Host: finish early, once more, or back to the lobby. */
+  | { t: "swap"; do: "stop" | "again" | "lobby" }
   | { t: "sabotage"; kind: SabotageId }
   /** The vote about the mole ("" = no idea). */
   | { t: "accuse"; playerId: string }
@@ -388,6 +453,7 @@ export type ServerMsg =
   | { t: "state"; state: RoomState }
   | { t: "event"; event: GameEvent }
   | { t: "secret"; secret: Secret | null }
+  | { t: "card"; card: SwapCard | null }
   | { t: "pong"; c: number; now: number };
 
 /** WebSocket close codes the server uses. */

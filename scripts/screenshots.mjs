@@ -32,6 +32,26 @@ const others = [];
 for (const [n, c, hat] of [["Mia", ["#ff5d8f", "bun"], "party"], ["Jonas", ["#7cc8ff", "glasses"], "wizard"], ["Sam", ["#9b7bff", "none"], "chef"]]) others.push(await open(n, c, hat));
 const [B, C, D] = others;
 const crew = [A, ...others];
+A.on("dialog", (d) => d.accept());
+/** One question of role swap for the first picture, then back to the lobby. */
+async function roleSwap() {
+  await A.click("[data-act=mode][data-v=swap]");
+  await A.click("[data-act=start]");
+  await A.locator(".sw-cards button").first().click();
+  const lines = ["Bleiben Sie ganz ruhig. Ich bin Arzt. Für Haushaltsgeräte.", "Ihre Oma schickt mich, und sie hat Kuchen dabei.", "Ich bin überhaupt nicht verdächtig, ich klinge nur so."];
+  for (const [i, p] of others.entries()) {
+    await p.fill("#sw-in", lines[i]);
+    await p.press("#sw-in", "Enter");
+  }
+  for (const text of [lines[0], lines[2]]) await A.locator("button.sw-answer", { hasText: text }).click();
+  await A.click("[data-sw=judged]");
+  await B.locator(".sw-answer.gold").waitFor();
+  await B.waitForTimeout(400);
+  await shot(B, "shots/1.png");
+  await A.click("[data-sw=stop]");
+  await A.click("[data-sw=lobby]");
+  await A.click("[data-act=mode][data-v=shift]");
+}
 /** A room with a mole; Leon and Mia are busy in the pictures, so it has to be Jonas or Sam. */
 let mole;
 for (let i = 0; i < 9 && !mole; i++) {
@@ -47,9 +67,8 @@ for (let i = 0; i < 9 && !mole; i++) {
     await B.fill("#tc-in", "Ich hol schon mal Kaffee ☕");
     await B.press("#tc-in", "Enter");
   }
+  if (!i) await roleSwap();
   await A.click("[data-act=mole]");
-  await A.waitForTimeout(500);
-  if (!i) await shot(A, "shots/1.png");
   await A.click("[data-act=start]");
   for (const p of crew) await p.locator(".modal.secret .btn").click();
   for (const p of [C, D]) if (await p.locator(".mole-desk").count()) mole = p;
@@ -84,7 +103,6 @@ await shot(A, "shots/2.png");
 // the mole strikes, then the team argues
 await mole.locator("[data-act=sabotage][data-v=pipes]:not([disabled])").click({ timeout: 30_000 });
 await A.locator(".msg.sysm", { hasText: "Panflöte" }).waitFor({ timeout: 8000 });
-A.on("dialog", (d) => d.accept());
 const vote = async (target) => {
   for (const p of crew) await p.locator("[data-act=accuse]", { hasText: target ?? "Keine Ahnung" }).first().click().catch(() => {});
   for (const p of crew) await p.locator(".modal.reveal .btn").click();

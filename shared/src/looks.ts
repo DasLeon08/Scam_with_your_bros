@@ -26,7 +26,7 @@ export interface Hat {
   /** Unlocked at this level … */
   level?: number;
   /** … or by a deed. */
-  deed?: "expose" | "finale" | "mole" | "xmas";
+  deed?: "expose" | "finale" | "mole" | "xmas" | "invent" | "story" | "swap";
   de: string;
   en: string;
 }
@@ -46,4 +46,7 @@ export const HATS: Hat[] = [
   { id: "storm", deed: "finale", de: "Gewitterwolke", en: "Thundercloud" },
   { id: "mole", deed: "mole", de: "Maulwurf", en: "Mole" },
   { id: "elf", deed: "xmas", de: "Wichtelmütze", en: "Elf hat" },
+  { id: "bulb", deed: "invent", de: "Geistesblitz", en: "Bright idea" },
+  { id: "rose", deed: "story", de: "Rosenkranz", en: "Rose crown" },
+  { id: "parrot", deed: "swap", de: "Papagei", en: "Parrot" },
 ];

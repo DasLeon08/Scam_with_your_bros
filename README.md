@@ -54,6 +54,31 @@ Ronny Rakete (Fitness-Coach), Petra Paragraf (Leiterin des Stempelamts), Graf Zw
 Goldfisch-Pokal, auswandernder Gartenzwerg, verliebter Staubsauger und falsch parkender Schatten kommen aus dem Shop.
 Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt.
 
+**🧪 Die Werkstatt:** Statt einer fertigen Masche kann man eine eigene basteln, aus Gegenstand, Problem und Lösung:
+«Ihr Regenschirm wird von einem Geist bewohnt» → «Geister-Umsiedlung». Das gibt 640 Kombinationen, und die Anrufer verstehen
+jede. Passt die Lösung genau zum Problem, bringt sie 260 statt 190 Bro-Bucks. Jeder Anrufer hat eigene Vorlieben.
+Eine Eigenbau-Masche besteht nur aus ihrer Kennung (`x-umbrella-haunted-ghosts`), Server und Client setzen sie
+beide aus den Teilen in `shared/src/workshop.ts` zusammen.
+
+**💬 Geschichten:** Fünf Geschichten laufen über mehrere Tage. Mitten im Gespräch fragt ein Anrufer um Rat, zum Beispiel
+ob Gustav die Dame beim Bäcker ansprechen soll. Zwei Antworten stehen zur Wahl, beide geben +4 Vertrauen, aber sie haben
+Folgen: Am nächsten Tag steht es in der Büro-Zeitung, die nächste Frage hängt davon ab, und der Abspann erzählt eins von
+drei Enden. Wer etwas auf dem Herzen hat, trägt in der Leitung das Schild «Braucht Rat» (`shared/src/stories.ts`).
+
+## Rollentausch (eigener Modus, ab 3 Spielern)
+
+Der Host wählt in der Lobby 🎭 **Rollentausch** statt der Schicht. Reihum ist jeder einmal der Anrufer:
+
+1. Der Anrufer sucht sich eine von drei Rollen aus, jede mit einer **geheimen Macke** («Wenn sich etwas reimt, glaubst du
+   es sofort»). Nur er bekommt die Karte vom Server.
+2. Er stellt drei Fragen (zwei ab 6 Spielern). Alle anderen schreiben gleichzeitig **einen Satz**; währenddessen kann er
+   in seiner Rolle Sprüche und Hinweise einwerfen.
+3. Er sieht die Sätze **ohne Namen** und vergibt 🥇 (+3), 🥈 (+1) und, wenn er mag, 📴 (−1). Dann werden die Namen gezeigt.
+4. Zum Schluss raten alle die Macke: 2 Punkte für jeden Treffer, 1 Punkt pro Treffer für den Anrufer.
+
+Am Ende gibt es ein Siegertreppchen mit den besten Sätzen. Wer trödelt, hält niemanden auf: Jeder Schritt hat eine Uhr.
+Der Modus steckt in `server/src/swap.ts` und `client/src/swap.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -81,8 +106,9 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 13 Hüte für den eigenen Bro. Vier davon gibt es nur für Taten: einen Scambaiter enttarnen, das
-Finale gewinnen, als Maulwurf entkommen und eine Weihnachts-Schicht spielen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse. Das Ganze ist nur fürs
+«Telefon-Legende» und 16 Hüte für den eigenen Bro. Sieben davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
+Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
 
 **Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
@@ -190,6 +216,7 @@ Playwright-Tests, unter anderem:
 - **Das Finale auf Englisch:** Zwei Browser spielen sich durch fünf Tage, das Finale, den Abspann und die Karriere bis
   Tag 6. Dabei darf nirgends deutscher Text stehen.
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
+- **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Im Toki-Rahmen:** Eine nachgebaute Toki-Seite bettet das Spiel ein wie Toki und prüft Name, «Freunde einladen»,
   Einladungslink, Raumcode-Meldung und Highscore.
 

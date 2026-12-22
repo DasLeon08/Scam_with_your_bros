@@ -4,6 +4,7 @@ import { EN } from "./content.en";
 import type { Lang } from "./lang";
 import { ROLES, type Role } from "./roles";
 import { BOSS, HAPPENINGS } from "./rules";
+import { customScheme } from "./workshop";
 
 export interface HappeningText {
   emoji: string;
@@ -34,7 +35,7 @@ type Texts = Omit<Pack, "persona" | "scheme" | "item">;
 const make = (t: Texts): Pack => ({
   ...t,
   persona: (id) => (id === t.bigClient.id ? t.bigClient : t.personas.find((p) => p.id === id)),
-  scheme: (id) => (id === t.bigScheme.id ? t.bigScheme : t.schemes.find((s) => s.id === id)),
+  scheme: (id) => (id === t.bigScheme.id ? t.bigScheme : (t.schemes.find((s) => s.id === id) ?? customScheme(id, t.lang))),
   item: (id) => t.shop.find((s) => s.id === id),
 });
 

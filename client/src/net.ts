@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type Secret, type ServerMsg } from "@bros/shared";
+import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type Secret, type ServerMsg, type SwapCard } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -42,6 +42,8 @@ export interface ConnHandlers {
   onEvent(event: GameEvent): void;
   /** Only for me: am I the mole? */
   onSecret(secret: Secret | null): void;
+  /** Role swap, only for me: the caller's card. */
+  onCard(card: SwapCard | null): void;
   onClosed(reason: "not_found" | "full" | "offline" | "replaced" | "restarted"): void;
   /** The connection dropped and is being restored (true), or is back (false). */
   onReconnecting(on: boolean): void;
@@ -118,6 +120,9 @@ export class Connection {
           break;
         case "secret":
           this.h.onSecret(msg.secret);
+          break;
+        case "card":
+          this.h.onCard(msg.card);
           break;
         case "pong":
           this.offset = msg.now - (msg.c + Date.now()) / 2;

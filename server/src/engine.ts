@@ -10,7 +10,12 @@ import {
   MOLE,
   RULES,
   SCHEMES,
+  STORIES,
+  SWAP,
   UPGRADES,
+  affinity,
+  endingOf,
+  isCustom,
   isLang,
   officeClock,
   pack,
@@ -21,6 +26,7 @@ import {
   sanitizeText,
   shortName,
   starsFor,
+  storyById,
   teamFactor,
   tr,
   type CallMsg,
@@ -39,6 +45,7 @@ import {
   type HappeningId,
   type Lang,
   type MissionDef,
+  type Mode,
   type MoleResult,
   type Persona,
   type Phase,
@@ -52,9 +59,11 @@ import {
   type SabotageId,
   type Season,
   type ServerMsg,
+  type Story,
   type Whisper,
 } from "@bros/shared";
 import { createMind, summarize, viewOf, voiceOf, type CallerBrain, type CallerMind } from "./brain";
+import { SwapGame } from "./swap";
 
 export interface EngineIO {
   now(): number;
@@ -118,6 +127,8 @@ interface Call {
   offer: { def: Role; title: string; byId: string; since: number; endsAt: number } | null;
   /** Who put the call through. */
   handedBy: string[];
+  /** The caller asks for advice; which answer stands first is random. */
+  story: { id: string; flip: boolean } | null;
 }
 
 interface Hack extends HackView {
@@ -228,6 +239,13 @@ export class GameEngine {
   } | null = null;
   private disruptions: Disruption[] = [];
   private meeting: { endsAt: number; votes: Map<string, string> } | null = null;
+  private mode: Mode = "shift";
+  private swap: SwapGame | null = null;
+  /** How far the callers' stories are: next step, points, and the last day something happened. */
+  private stories = new Map<string, { step: number; points: number; day: number }>();
+  /** Today's news, and what is in the paper (yesterday's). */
+  private news: string[] = [];
+  private paper: string[] = [];
 
   constructor(code: string, io: EngineIO) {
     this.code = code;
@@ -351,6 +369,7 @@ export class GameEngine {
         if (msg.daySeconds !== undefined && (RULES.dayOptions as readonly number[]).includes(msg.daySeconds)) this.daySeconds = msg.daySeconds;
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
+        if (msg.mode === "shift" || msg.mode === "swap") this.mode = msg.mode;
         this.touch();
         break;
       case "look":
@@ -362,6 +381,10 @@ export class GameEngine {
         break;
       case "start":
         if (!host || this.phase !== "lobby") break;
+        if (this.mode === "swap") {
+          if (this.connectedCount >= SWAP.minPlayers) this.startSwap();
+          break;
+        }
         this.day = 1;
         this.game++;
         this.startDay();
@@ -399,6 +422,18 @@ export class GameEngine {
         break;
       case "take":
         this.onTake(p, msg.callId);
+        break;
+      case "story":
+        if (!this.blackout) this.onStory(p, msg.callId, msg.choice);
+        break;
+      case "swap":
+        if (this.phase !== "swap" || !this.swap) break;
+        if (msg.do === "lobby" || msg.do === "again") {
+          if (host && this.swap.view().stage === "end") {
+            if (msg.do === "again" && this.connectedCount >= SWAP.minPlayers) this.startSwap();
+            else this.toLobby();
+          }
+        } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
         break;
       case "sabotage":
         this.onSabotage(p, msg.kind);
@@ -487,6 +522,8 @@ export class GameEngine {
     this.soldToday.clear();
     this.intern = null;
     this.season = this.io.season?.() ?? null;
+    this.paper = this.news;
+    this.news = [];
     this.seasonSpawned = false;
     this.pickMission();
     const seconds = this.io.daySecondsOverride ?? this.daySeconds;
@@ -588,7 +625,8 @@ export class GameEngine {
 
   tick() {
     const now = this.io.now();
-    if (this.phase === "meeting") {
+    if (this.phase === "swap") this.swap!.tick();
+    else if (this.phase === "meeting") {
       if (now >= this.meeting!.endsAt) this.closeMeeting();
     } else if (this.phase === "day" && this.finale) this.tickFinale(now);
     else if (this.phase === "day") {
@@ -668,7 +706,11 @@ export class GameEngine {
     if (baiter && !this.baiterSpawned && this.spawned >= 2 && (this.spawned >= 5 || this.io.random() < 0.35)) persona = baiter;
     // the guest of the season calls once per shift, early on
     else if (guest && this.spawned >= 1 && (this.spawned >= 3 || this.io.random() < 0.5)) persona = guest;
-    else persona = regular.length ? this.pick(regular) : undefined;
+    else {
+      // callers whose story goes on today call a little more often
+      const waiting = regular.filter((p) => this.storyOf(p.id));
+      persona = waiting.length && this.io.random() < 0.5 ? this.pick(waiting) : regular.length ? this.pick(regular) : undefined;
+    }
     const wanted = this.io.firstCallers?.[0];
     if (wanted && !busy.has(wanted)) {
       persona = this.world.persona(wanted);
@@ -692,6 +734,7 @@ export class GameEngine {
       expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * 1000,
       vip,
       regular: this.known.get(persona.id)?.mood ?? null,
+      story: !!this.storyOf(persona.id),
     });
     this.touch();
   }
@@ -737,6 +780,7 @@ export class GameEngine {
       role: null,
       offer: null,
       handedBy: [],
+      story: null,
     });
     p.callId = q.id;
     this.touch();
@@ -745,11 +789,11 @@ export class GameEngine {
   private onScheme(p: Player, callId: string, schemeId: string) {
     const call = this.activeCallOf(p, callId);
     const scheme = this.world.scheme(schemeId);
-    if (!call || call.schemeId || !scheme || !this.openSchemes.includes(scheme.id)) return;
+    if (!call || call.schemeId || !scheme || (!this.openSchemes.includes(scheme.id) && !isCustom(scheme.id))) return;
     call.schemeId = scheme.id;
     const memory = this.known.get(call.persona.id);
     const again = !!memory?.sold.includes(scheme.id);
-    call.trust = clamp(call.trust + (call.persona.schemeAffinity[scheme.id] ?? 0) - (again ? RULES.soldPenalty : 0), 5, 95);
+    call.trust = clamp(call.trust + affinity(call.persona, scheme.id) - (again ? RULES.soldPenalty : 0), 5, 95);
     call.messages.push(this.sys(this.L(`Masche gewählt: «${scheme.title}»`, `Scheme chosen: “${scheme.title}”`)));
     const lines = REGULAR_LINES[this.lang === "en" ? "en" : voiceOf(call.persona.id).du ? "du" : "sie"];
     const last = this.world.scheme(again ? scheme.id : (memory?.sold.at(-1) ?? ""));
@@ -901,7 +945,7 @@ export class GameEngine {
     } else if (this.finale) {
       this.moodSwing(call);
       this.passPhone(call);
-    }
+    } else this.askAdvice(call);
     this.touch();
     this.flush();
   }
@@ -910,6 +954,7 @@ export class GameEngine {
     call.ended = true;
     call.thinking = false;
     call.offer = null;
+    call.story = null;
     call.endedAt = this.io.now();
     call.outcome = outcome;
     this.remember(call, outcome);
@@ -1014,6 +1059,85 @@ export class GameEngine {
     const hello = (voiceOf(call.persona.id).du && r.def.helloDu) || r.def.hello;
     const text = hello.replace(/\{things\}/g, this.world.scheme(call.schemeId!)!.things).replace("{player}", this.players.get(r.playerId)?.name ?? "");
     return [text];
+  }
+
+  /* ---------------- stories ---------------- */
+
+  /** The story this caller could go on with today. */
+  private storyOf(personaId: string): Story | undefined {
+    return STORIES.find((s) => {
+      const at = this.stories.get(s.id);
+      return (at?.day ?? 0) < this.day && s.steps[at?.step ?? 0]?.who === personaId;
+    });
+  }
+
+  /** In the middle of the call the caller asks something personal (never twice). */
+  private askAdvice(call: Call) {
+    if (call.story || call.turns !== 2) return;
+    const story = this.storyOf(call.persona.id);
+    if (!story) return;
+    const at = this.stories.get(story.id);
+    const step = story.steps[at?.step ?? 0];
+    const ask = (at && at.points > 0 && step.askWell) || step.ask;
+    call.story = { id: story.id, flip: this.io.random() < 0.5 };
+    call.endsAt += 10_000; // advice doesn't cost time
+    call.messages.push({ from: "caller", text: ask[this.lang], story: true, at: this.io.now() });
+  }
+
+  private onStory(p: Player, callId: string, choice: unknown) {
+    const call = this.activeCallOf(p, callId);
+    if (!call?.story || call.thinking || call.offer || (choice !== 0 && choice !== 1)) return;
+    const story = storyById(call.story.id)!;
+    const at = this.stories.get(story.id) ?? { step: 0, points: 0, day: 0 };
+    const picked = story.steps[at.step].choices[choice];
+    const now = this.io.now();
+    call.messages.push({ from: "player", playerId: p.id, text: picked.text[this.lang], delta: 4, notes: [`+ ${story.emoji} ${this.L("guter Rat", "good advice")}`], story: true, at: now });
+    call.messages.push({ from: "caller", text: picked.say[this.lang], story: true, at: now });
+    call.trust = clamp(call.trust + 4, 0, 100);
+    this.stories.set(story.id, { step: at.step + 1, points: at.points + picked.points, day: this.day });
+    if (picked.news) this.news.push(`${story.emoji} ${picked.news[this.lang]}`);
+    call.story = null;
+    this.touch();
+  }
+
+  /** What became of everyone the team gave advice to. */
+  private endings(): Ending["stories"] {
+    return STORIES.flatMap((s) => {
+      const at = this.stories.get(s.id);
+      if (!at) return [];
+      // the big ending needs the whole story
+      const level = Math.min(endingOf(at.points), at.step >= s.steps.length ? 2 : 1);
+      return [{ id: s.id, emoji: s.emoji, title: s.title[this.lang], text: s.endings[level][this.lang], level }];
+    });
+  }
+
+  /* ---------------- role swap ---------------- */
+
+  private startSwap() {
+    this.phase = "swap";
+    this.game++;
+    this.swap = new SwapGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      lang: () => this.lang,
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      send: (id, msg) => this.io.send(id, msg),
+      touch: () => this.touch(),
+    });
+    this.touch();
+  }
+
+  /** Role swap: the caller's card, for this player only. */
+  tellCard(id: string) {
+    this.swap?.tellCard(id);
+  }
+
+  private toLobby() {
+    this.phase = "lobby";
+    this.swap = null;
+    for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
+    this.ensureHost();
+    this.touch();
   }
 
   /* ---------------- the mole ---------------- */
@@ -1318,6 +1442,7 @@ export class GameEngine {
       role: null,
       offer: null,
       handedBy: [],
+      story: null,
     };
     this.calls.push(call);
     talker.callId = call.id;
@@ -1432,6 +1557,7 @@ export class GameEngine {
       deals: rows.reduce((n, p) => n + p.total.wins, 0),
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.total }, title: given.get(p.id) ?? this.L("🧦 Gute Seele des Büros", "🧦 Heart and Soul of the Office") })),
       best: this.best,
+      stories: this.endings(),
     };
     this.phase = "ending";
     this.touch();
@@ -1459,6 +1585,9 @@ export class GameEngine {
       this.votes = {};
       this.schemes = SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id);
       this.known.clear();
+      this.stories.clear();
+      this.news = [];
+      this.paper = [];
       this.finaleDone = false;
       this.bossLine = this.pick(this.world.boss.lobby);
       this.touch();
@@ -1687,6 +1816,7 @@ export class GameEngine {
       whispers: c.whispers,
       role: c.role && { id: c.role.def.id, emoji: c.role.def.emoji, title: c.role.title, fit: c.role.fit, playerId: c.role.playerId },
       offer: c.offer && { role: { id: c.offer.def.id, emoji: c.offer.def.emoji, title: c.offer.title }, byId: c.offer.byId, endsAt: c.offer.endsAt },
+      story: ((s) => s && { id: s.id, emoji: s.emoji, title: s.title[this.lang], choices: (c.story!.flip ? [1, 0] : [0, 1]).map((choice) => ({ choice, text: s.steps[this.stories.get(s.id)?.step ?? 0].choices[choice].text[this.lang] })) })(c.story ? storyById(c.story.id)! : null),
       vip: c.vip,
       regular: c.regular,
       sold: this.known.get(c.persona.id)?.sold ?? [],
@@ -1714,6 +1844,9 @@ export class GameEngine {
       votes: this.votes,
       schemes: this.openSchemes,
       season: this.season,
+      mode: this.mode,
+      swap: this.swap?.view() ?? null,
+      paper: this.paper,
       moleMode: this.moleMode,
       moleActive: !!this.mole,
       disruptions: this.disruptions,
