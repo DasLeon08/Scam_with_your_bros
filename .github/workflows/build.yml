@@ -43,7 +43,8 @@ jobs:
       - run: npm run test:e2e
 
   build:
-    needs: test
+    # nothing reaches Toki before all tests are green, the browser tests included
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
