@@ -38,13 +38,13 @@ export const tour = (): TutorialStep[] => [
   },
   {
     title: L("4 · Im Team helfen", "4 · Help your team"),
-    text: L("Wer gerade nicht telefoniert, hilft: 👂 Mithören und dem Kollegen Tipps flüstern (sagt er sie, gibt's Vertrauen extra). Oder den Comic-PC des Anrufers hacken: Codes der Reihe nach antippen (falsche Taste = −2 s). Gefundene Infos bringen viel Vertrauen.", "If you're not on the phone, you help: 👂 listen in and whisper tips to your colleague (if they say them, trust goes up). Or hack the caller's cartoon PC: enter the codes in order (wrong key = −2 s). The info you find builds a lot of trust."),
+    text: L("Wer gerade nicht telefoniert, hilft: 👂 Mithören und dem Kollegen Tipps flüstern (sagt er sie, gibt's Vertrauen extra). Oder den Comic-PC des Anrufers hacken: Codes der Reihe nach antippen (falsche Taste = −2 s). Gefundene Infos bringen viel Vertrauen. Mit 🔀 gibst du einen Anruf weiter, und ein Kollege spielt eine Rolle.", "If you're not on the phone, you help: 👂 listen in and whisper tips to your colleague (if they say them, trust goes up). Or hack the caller's cartoon PC: enter the codes in order (wrong key = −2 s). The info you find builds a lot of trust. With 🔀 you put a call through, and a colleague plays a role."),
     art: `<div class="tut-hex"><b>B4</b><b>7E</b><b class="on">1F</b><b>C0</b><b>FF</b><b>4C</b></div>`,
     bg: "#9b7bff",
   },
   {
     title: L("5 · Vorsicht, Scambaiter!", "5 · Beware of scambaiters!"),
-    text: L("Manche Anrufer sind verdächtig nett und haben alle Zeit der Welt: Das sind verkleidete Scambaiter, und sie schlagen zurück! Hackt ihren PC, dann findet ihr den Beweis. Sprecht sie darauf an, und sie sind enttarnt. Oder legt einfach auf.", "Some callers are suspiciously nice and have all the time in the world: they are scambaiters in disguise, and they strike back! Hack their PC to find the proof. Confront them with it and they're exposed. Or just hang up."),
+    text: L("Manche Anrufer sind verdächtig nett und haben alle Zeit der Welt: Das sind verkleidete Scambaiter, und sie schlagen zurück! Hackt ihren PC, dann findet ihr den Beweis. Sprecht sie darauf an, und sie sind enttarnt. Oder legt einfach auf. Und ab 3 Spielern kann der Host in der Lobby 🕳️ den Maulwurf einschalten: Dann sabotiert einer von euch heimlich.", "Some callers are suspiciously nice and have all the time in the world: they are scambaiters in disguise, and they strike back! Hack their PC to find the proof. Confront them with it and they're exposed. Or just hang up. And from 3 players the host can switch on 🕳️ the mole in the lobby: then one of you secretly sabotages."),
     art: big(art.caller("agent", 150, true)),
     bg: "#ff5d8f",
   },

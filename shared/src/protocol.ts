@@ -1,8 +1,10 @@
 /** Messages between the game client and the room server (JSON over WebSocket). */
 
 import type { Lang } from "./lang";
+import type { Fit, Role } from "./roles";
+import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "review" | "shop" | "ending";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending";
 
 export interface PlayerStats {
   calls: number;
@@ -13,6 +15,8 @@ export interface PlayerStats {
   baited: number;
   /** Whispered tips that a colleague used on the phone. */
   tips: number;
+  /** Calls put through to a colleague who closed the deal. */
+  handovers: number;
 }
 
 export interface PlayerView {
@@ -43,6 +47,8 @@ export interface QueueItem {
 export interface CallMsg {
   from: "caller" | "player" | "system";
   playerId?: string;
+  /** The role the player spoke in: "🩺 Dr. Dr. für Toaster". */
+  as?: string;
   text: string;
   delta?: number;
   /** What the caller made of the player's message: "+ Problem erklärt", "− Druck kommt nicht an". */
@@ -104,6 +110,9 @@ export interface CallView {
   sold: string[];
   /** Tips from colleagues who listen in (newest last). */
   whispers: Whisper[];
+  /** The call was put through. */
+  role: RoleView | null;
+  offer: OfferView | null;
 }
 
 export interface Whisper {
@@ -113,6 +122,67 @@ export interface Whisper {
   text: string;
   /** The person on the phone said it. */
   used: boolean;
+}
+
+/** The role a colleague plays after a call was put through. */
+export interface RoleView {
+  id: Role["id"];
+  emoji: string;
+  title: string;
+  fit: Fit;
+  playerId: string;
+}
+
+/** Someone wants to put a call through and looks for a colleague. */
+export interface OfferView {
+  role: Omit<RoleView, "fit" | "playerId">;
+  byId: string;
+  endsAt: number;
+}
+
+/** Something the mole did; everyone sees it, but not who it was. */
+export interface Disruption {
+  /** Office time, "11:20". */
+  clock: string;
+  emoji: string;
+  text: string;
+  /** Who was not on the phone at that moment: one of them did it. */
+  suspects: string[];
+}
+
+export type SabotageId = "pipes" | "firewall" | "cable";
+
+/** After the shift: the team argues and votes. */
+export interface MeetingView {
+  endsAt: number;
+  /** Who has voted (not for whom). */
+  voted: string[];
+}
+
+export interface MoleResult {
+  playerId: string;
+  name: string;
+  color: string;
+  hair: string;
+  hat: string;
+  caught: boolean;
+  /** Bro-Bucks the team won or lost. */
+  amount: number;
+  /** Disruptions of the day. */
+  count: number;
+  /** Who voted for whom ("" = no idea). */
+  votes: { by: string; for: string }[];
+}
+
+/** Only one player gets to see this. */
+export interface Secret {
+  day: number;
+  mole: boolean;
+  /** Mole: disruptions left, and when the next one is ready. */
+  left: number;
+  readyAt: number;
+  /** Just now (not after a reload): worth an announcement. */
+  fresh: boolean;
 }
 
 /** The big client's call, for the whole team. */
@@ -224,6 +294,7 @@ export interface Review {
   rows: ReviewRow[];
   notes: string[];
   nextQuota: number;
+  mole?: MoleResult;
 }
 
 export interface RoomState {
@@ -260,13 +331,20 @@ export interface RoomState {
   finaleNext: boolean;
   /** Which game in this room this is (1, 2, …), so that every game counts for the career. */
   game: number;
+  season: Season | null;
+  /** The host's setting: one Bro is a mole (from 3 players). */
+  moleMode: boolean;
+  /** There is a mole in this shift. */
+  moleActive: boolean;
+  disruptions: Disruption[];
+  meeting: MeetingView | null;
   /** What is going on in the office right now (boss listens in, blackout, …). */
   happening: Happening | null;
 }
 
 export type ClientMsg =
   | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; token?: string }
-  | { t: "settings"; daySeconds?: number; lang?: Lang }
+  | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "start" }
   | { t: "endDay" }
@@ -276,6 +354,12 @@ export type ClientMsg =
   | { t: "say"; callId: string; text: string }
   | { t: "hangup"; callId: string }
   | { t: "whisper"; callId: string; text: string }
+  /** Look for a colleague who takes the call in this role ("" = never mind). */
+  | { t: "transfer"; callId: string; role: Role["id"] | "" }
+  | { t: "take"; callId: string }
+  | { t: "sabotage"; kind: SabotageId }
+  /** The vote about the mole ("" = no idea). */
+  | { t: "accuse"; playerId: string }
   | { t: "hack"; callId: string }
   | { t: "tap"; index: number }
   | { t: "closeHack" }
@@ -296,12 +380,14 @@ export type GameEvent =
   | { kind: "missed"; name: string }
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
+  | { kind: "sabotage"; emoji: string; text: string }
   | { kind: "filtered" }
 
 export type ServerMsg =
   | { t: "welcome"; you: string; token: string; state: RoomState }
   | { t: "state"; state: RoomState }
   | { t: "event"; event: GameEvent }
+  | { t: "secret"; secret: Secret | null }
   | { t: "pong"; c: number; now: number };
 
 /** WebSocket close codes the server uses. */

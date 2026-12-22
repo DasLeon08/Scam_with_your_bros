@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PERSONAS, priceFor, quotaFor, type RoomState, type ServerMsg } from "../../shared/src";
-import { SmartBrain } from "../../server/src/brain";
+import { PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg } from "../../shared/src";
+import { SmartBrain, createMind, voiceOf } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
-function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []) {
+function setup(daySeconds = 120, happenings = false, firstCallers: string[] = [], season: "xmas" | null = null) {
   let t = 1_000_000;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -16,6 +16,7 @@ function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []
     brain: new SmartBrain({ random: () => 0.6 }),
     daySecondsOverride: daySeconds,
     happenings,
+    season: () => season,
     firstCallers: [...firstCallers],
     send: (to, msg) => sent.push({ to, msg }),
     broadcast: (msg) => {
@@ -597,6 +598,214 @@ describe("GameEngine", () => {
       expect(h.state().players[0].stats.wins).toBe(0);
       await h.eng.handle(ids[0], { t: "start" });
       expect(h.state()).toMatchObject({ phase: "day", day: 1, game: 2 }); // its days count for the career again
+    });
+  });
+
+  describe("putting a call through", () => {
+    const BROS = ["Leon", "Mia", "Jonas"];
+    const start = async (caller: string, names = BROS) => {
+      const h = setup(300, false, [caller]);
+      const ids = names.map((name) => h.eng.join({ name, color: "#ffc63b", hair: "cap" })!.id);
+      await h.eng.handle(ids[0], { t: "start" });
+      const callId = h.state().queue[0].id;
+      await h.eng.handle(ids[0], { t: "answer", callId });
+      await h.eng.handle(ids[0], { t: "scheme", callId, schemeId: "toaster" });
+      return { h, ids, callId, call: () => h.state().calls.find((c) => c.id === callId)! };
+    };
+
+    it("a colleague takes over in a role that suits, and both get the credit", async () => {
+      const { h, ids, callId, call } = await start("gustav");
+      const before = call().trust;
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "comfort" });
+      expect(call().offer).toMatchObject({ byId: ids[0], role: { id: "comfort" } });
+      await h.eng.handle(ids[0], { t: "say", callId, text: "Hallo, noch da?" }); // on hold: nobody hears that
+      expect(call().messages.some((m) => m.from === "player")).toBe(false);
+      await h.eng.handle(ids[1], { t: "take", callId });
+      await h.eng.handle(ids[2], { t: "take", callId }); // too late
+      expect(call()).toMatchObject({ playerId: ids[1], offer: null, trust: before + 10, role: { id: "comfort", fit: "good", playerId: ids[1] } });
+      expect(call().suggest[0]).toContain("Mia vom Trost-Telefon");
+      await h.eng.handle(ids[1], { t: "say", callId, text: call().suggest[0] });
+      const said = call().messages.find((m) => m.from === "player")!;
+      expect(said.as).toContain("Trost-Telefon");
+      expect(said.notes![0]).toContain("passt zur Rolle");
+      // only once per call
+      await h.eng.handle(ids[1], { t: "transfer", callId, role: "show" });
+      expect(call().offer).toBeNull();
+      for (let i = 0; i < 20 && !call().ended; i++) {
+        h.skip(2000);
+        const tips = ["Lassen Sie sich Zeit", "Meer", "früher", "Leuchtturm"];
+        await h.eng.handle(ids[1], { t: "say", callId, text: call().suggest.find((x) => tips.some((t) => x.includes(t))) ?? call().suggest.find((x) => x.includes("220")) ?? call().suggest[0] });
+      }
+      expect(call().outcome).toBe("paid");
+      expect(h.state().players.map((p) => [p.stats.wins, p.stats.handovers])).toEqual([[0, 1], [1, 0], [0, 0]]);
+      await h.eng.handle(ids[0], { t: "answer", callId: h.state().queue[0]?.id ?? "" }); // Leon is free again
+    });
+
+    it("the wrong role annoys, nobody taking over costs a little, and it can be cancelled", async () => {
+      const { h, ids, callId, call } = await start("gustav");
+      const before = call().trust;
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "show" });
+      const endsAt = call().endsAt;
+      h.advance(13_000);
+      expect(call()).toMatchObject({ offer: null, playerId: ids[0], trust: before - 3 });
+      expect(call().endsAt).toBeGreaterThan(endsAt); // time on hold doesn't count
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "show" });
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "" });
+      expect(call()).toMatchObject({ offer: null, trust: before - 3 });
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "show" });
+      await h.eng.handle(ids[2], { t: "take", callId });
+      expect(call()).toMatchObject({ playerId: ids[2], trust: before - 11, role: { fit: "bad" } });
+    });
+
+    it("alone, you put on a voice yourself", async () => {
+      const { h, ids, callId, call } = await start("kiki", ["Leon"]);
+      await h.eng.handle(ids[0], { t: "transfer", callId, role: "show" });
+      expect(call()).toMatchObject({ playerId: ids[0], offer: null, role: { fit: "good", playerId: ids[0] } });
+      expect(call().suggest[0]).toMatch(/du bekommst|Du bekommst/); // Kiki says du
+    });
+
+    it("every caller has a role that convinces them, in both languages", async () => {
+      for (const lang of ["de", "en"] as const) {
+        const w = pack(lang);
+        for (const p of w.personas.filter((x) => !x.baiter)) {
+          const good = w.roles.filter((r) => roleFit(r.id, p.id) === "good");
+          expect(good.length, p.id).toBeGreaterThan(0);
+          for (const r of good) {
+            // the role's first sentence counts as proof for this caller
+            const mind = createMind(0.4);
+            mind.done.who = mind.done.what = true;
+            const hello = (voiceOf(p.id).du && r.helloDu) || r.hello;
+            const said = new SmartBrain().respondSync({ persona: p, scheme: w.schemes[0], trust: 50, turn: 3, history: [], message: hello.replace("{things}", w.schemes[0].things).replace("{player}", "Mia"), intelHit: null, mind, playerName: "Mia" });
+            expect(said.delta, `${lang} ${p.id} ${r.id}: ${said.notes}`).toBeGreaterThan(4);
+            expect(mind.proof, `${lang} ${p.id} ${r.id}`).toBeGreaterThan(0);
+          }
+        }
+      }
+    });
+  });
+
+  describe("the mole", () => {
+    const shift = async (n = 4, on = true) => {
+      const h = setup(300, false, ["gustav", "kiki"]);
+      const ids = Array.from({ length: n }, (_, i) => h.eng.join({ name: `Bro${i}`, color: "#ffc63b", hair: "cap" })!.id);
+      if (on) await h.eng.handle(ids[0], { t: "settings", mole: true });
+      await h.eng.handle(ids[0], { t: "start" });
+      const secrets = h.sent.filter((x) => x.msg.t === "secret").map((x) => ({ to: x.to, secret: (x.msg as Extract<ServerMsg, { t: "secret" }>).secret }));
+      const mole = secrets.find((x) => x.secret?.mole)?.to ?? "";
+      return { h, ids, mole, honest: ids.filter((x) => x !== mole), secrets };
+    };
+
+    it("only the mole knows; the public state never gives it away", async () => {
+      const { h, ids, mole, secrets } = await shift();
+      expect(secrets.filter((x) => x.secret?.mole)).toHaveLength(1);
+      expect(secrets.map((x) => x.to).sort()).toEqual([...ids].sort());
+      const state = JSON.stringify(h.state());
+      expect(h.state().moleActive).toBe(true);
+      expect(state).not.toMatch(/"mole":|secret/);
+      expect(state.split(`"${mole}"`).length).toBe(state.split(`"${ids.find((x) => x !== mole && x !== h.state().hostId)}"`).length + (mole === h.state().hostId ? 1 : 0));
+    });
+
+    it("needs three players and the host's setting", async () => {
+      expect((await shift(2)).mole).toBe("");
+      const off = await shift(4, false);
+      expect(off.mole).toBe("");
+      await off.h.eng.handle(off.ids[0], { t: "endDay" });
+      expect(off.h.state().phase).toBe("review");
+    });
+
+    it("disrupts from the desk only; whoever was on the phone is innocent", async () => {
+      const { h, mole, honest } = await shift();
+      const callId = h.state().queue[0].id;
+      await h.eng.handle(honest[0], { t: "answer", callId });
+      await h.eng.handle(honest[0], { t: "scheme", callId, schemeId: "toaster" });
+      const before = h.state().calls[0].trust;
+      await h.eng.handle(mole, { t: "sabotage", kind: "pipes" }); // too early
+      await h.eng.handle(honest[1], { t: "sabotage", kind: "pipes" }); // not the mole
+      h.advance(20_000);
+      expect(h.state().disruptions).toEqual([]);
+      await h.eng.handle(mole, { t: "sabotage", kind: "pipes" });
+      h.advance(5000);
+      expect(h.state().calls[0].trust).toBe(Math.max(5, before - 12));
+      expect(h.state().disruptions).toHaveLength(1);
+      const name = (id: string) => h.state().players.find((p) => p.id === id)!.name;
+      expect(h.state().disruptions[0].suspects).toContain(name(mole));
+      expect(h.state().disruptions[0].suspects).not.toContain(name(honest[0]));
+      // on the phone, the mole is harmless
+      h.advance(25_000);
+      await h.eng.handle(mole, { t: "answer", callId: h.state().queue[0].id });
+      await h.eng.handle(mole, { t: "sabotage", kind: "cable" });
+      h.advance(5000);
+      expect(h.state().disruptions).toHaveLength(1);
+    });
+
+    it("is busted by the vote: bonus for the team", async () => {
+      const { h, ids, mole, honest } = await shift();
+      await h.eng.handle(ids[0], { t: "endDay" });
+      expect(h.state()).toMatchObject({ phase: "meeting", review: null });
+      await h.eng.handle(mole, { t: "accuse", playerId: mole }); // not yourself
+      expect(h.state().meeting!.voted).toEqual([]);
+      for (const x of honest) await h.eng.handle(x, { t: "accuse", playerId: mole });
+      expect(JSON.stringify(h.state().meeting)).toBe(JSON.stringify({ endsAt: h.state().meeting!.endsAt, voted: honest }));
+      await h.eng.handle(mole, { t: "accuse", playerId: honest[0] });
+      expect(h.state().phase).toBe("review");
+      expect(h.state().review!.mole).toMatchObject({ playerId: mole, caught: true, amount: 270 });
+      expect(h.state().bucks).toBe(270);
+      expect(h.state().moleActive).toBe(false);
+    });
+
+    it("gets away with a tie or without votes, and the day goes on normally", async () => {
+      const { h, ids, mole, honest } = await shift();
+      (h.eng as unknown as { bucks: number }).bucks = 500;
+      await h.eng.handle(ids[0], { t: "endDay" });
+      await h.eng.handle(honest[0], { t: "accuse", playerId: mole });
+      await h.eng.handle(mole, { t: "accuse", playerId: honest[0] });
+      h.advance(61_000);
+      expect(h.state().review!.mole).toMatchObject({ caught: false, amount: -180 });
+      expect(h.state().review!.bucks).toBe(320);
+      await h.eng.handle(ids[0], { t: "nextDay" });
+      expect(h.state()).toMatchObject({ phase: "day", day: 2, moleActive: true, disruptions: [] });
+    });
+
+    it("a mole who leaves for good doesn't block the evening", async () => {
+      const { h, ids, mole } = await shift(3);
+      h.eng.disconnect(mole);
+      await h.eng.handle(ids.find((x) => x === h.state().hostId)!, { t: "endDay" });
+      expect(h.state().phase).toBe("review");
+      expect(h.state().review!.mole).toBeUndefined();
+    });
+  });
+
+  describe("Christmas", () => {
+    it("the reindeer calls once per shift, and the tree scheme is open", async () => {
+      const h = setup(300, false, [], "xmas");
+      endless(h);
+      const id = h.eng.join({ name: "Leon", color: "#ffc63b", hair: "cap" })!.id;
+      h.eng.join({ name: "Mia", color: "#ffc63b", hair: "cap" });
+      await h.eng.handle(id, { t: "start" });
+      expect(h.state().schemes).toContain("tree");
+      const seen = new Map<string, string>();
+      for (let i = 0; i < 280; i++) {
+        h.advance(1000);
+        for (const q of h.state().queue) seen.set(q.id, q.personaId);
+      }
+      expect([...seen.values()].filter((x) => x === "rentier")).toHaveLength(1);
+    });
+
+    it("outside the season both stay away", async () => {
+      const h = setup(300);
+      const id = h.eng.join({ name: "Leon", color: "#ffc63b", hair: "cap" })!.id;
+      await h.eng.handle(id, { t: "start" });
+      expect(h.state().season).toBeNull();
+      expect(h.state().schemes).not.toContain("tree");
+      const callId = h.state().queue[0].id;
+      await h.eng.handle(id, { t: "answer", callId });
+      await h.eng.handle(id, { t: "scheme", callId, schemeId: "tree" });
+      expect(h.state().calls[0].schemeId).toBeNull();
+    });
+
+    it("lasts from December to the first week of January", () => {
+      const on = (y: number, m: number, d: number) => seasonOf(new Date(y, m - 1, d));
+      expect([on(2026, 11, 30), on(2026, 12, 1), on(2026, 12, 31), on(2027, 1, 6), on(2027, 1, 7)]).toEqual([null, "xmas", "xmas", "xmas", null]);
     });
   });
 });

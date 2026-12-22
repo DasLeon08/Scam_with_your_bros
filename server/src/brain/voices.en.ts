@@ -443,6 +443,41 @@ export const WORDS_EN: Record<string, Words> = {
     quirk: (reply, _msg, rnd) => (rnd() < 0.2 ? `${reply} *boom boom*` : reply),
   },
 
+  rentier: {
+    ask: {
+      who: ["And who is calling me during my break?", "Who is it? Not sleigh dispatch again, I hope?"],
+      what: ["And what is it about? No overtime, please.", "What is it? Let me just finish chewing."],
+      proof: ["And why should a tired reindeer believe that?", "Hm. And this isn't a trick by sleigh dispatch?"],
+      price: ["And what does it cost? In carrots or Bro-Bucks?", "How much is that? I only work part-time."],
+      pay: ["Good, and how do I pay? With a hoof print?", "Deal? Where do I stamp?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Sounds warmer than my stable.", "{player}, I see. You don't sound like sleigh dispatch. Good."],
+      what: ["What, {echo}? And I thought I was having a hard year.", "{Echo}? Oh, the poor thing. I know the feeling."],
+      proof: ["All right. There's an honest snort in your voice.", "*jingle* My antlers say yes."],
+      price: ["{price} Bro-Bucks? That's just a few carrots.", "{price}. Fine, that comes out of my Christmas bonus."],
+    },
+    lines: {
+      like: ["{w}! Oh, that warms my antlers.", "{w}? Now you've got my ear. Both of them, actually."],
+      dislike: ["{w}? Don't say that in front of a reindeer.", "Ugh, {w}. My hoof is twitching."],
+      pressure: ["Stress? It's DECEMBER. I'm ALREADY stressed!", "Don't rush me, I'm pulling a sleigh as it is!"],
+      pressureAgain: ["Any more pressure and I'm lying down in the snow."],
+      calm: ["Finally someone who isn't in a rush. *sigh*", "Take our time, yes. That sentence is like carrot cake."],
+      empathy: ["You get it! A 24-hour shift, and nobody brings carrots.", "Ah, that feels good. Can I keep you?"],
+      joke: ["Haha! *jingle* You made me ring.", "Hehe. I'm telling that one in the stable."],
+      gift: ["Free? I usually only do that at 3 am, for other people.", "A present? For ME? That has never happened before."],
+      rude: ["Snort! I have hooves, you know!", "Not even sleigh dispatch talks to me like that!"],
+      data: ["My details? No. They're on the secret list, and it stays secret.", "No. I wouldn't even whisper that to the snowman."],
+      tooEarly: ["Whoa! Not so fast, we haven't even taken off yet.", "Stop, buckle up first, then we fly."],
+      warn: ["*snort* My break is almost over. Last chance.", "I can hear the sleigh honking. Get to the point."],
+      story: ["In the old days, chimneys were still wide…", "Yes, yes, back then we still had proper snow."],
+      fact: ["I'm a reindeer. A real one. Don't ask how I hold the phone.", "I pull a sleigh. One night a year, but what a night.", "My favourite carrot is called Gerda. Was. Was called."],
+    },
+    proofTips: ["I understand you, and afterwards you finally get a break.", "We'll take our time, and you get a free sack of carrots.", "No rush, it will be as cosy as snow and cinnamon."],
+    sideQuestions: [q("Do I get a break for that?", ["yes", "calm", "empathy"], ["break"]), q("Do you happen to have a carrot on you?", ["yes", "gift", "joke"], ["carrot"])],
+    quirk: (reply, _msg, rnd) => (rnd() < 0.2 ? `*jingle* ${reply}` : reply),
+  },
+
   bluemchen: {
     ask: {
       who: ["Oh, how lovely! And who's this? Can you spell it?", "Who am I talking to? Very slowly, please."],

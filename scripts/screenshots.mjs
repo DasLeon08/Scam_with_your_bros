@@ -1,5 +1,5 @@
 // Takes the Toki cover and screenshots from the running game (needs the server and client running).
-// Usage: node scripts/screenshots.mjs [clientUrl] [serverUrl]
+// Usage: node scripts/screenshots.mjs [clientUrl] [serverUrl]   (server with SEASON=none, so the pictures fit all year)
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
@@ -12,6 +12,7 @@ const url = `${CLIENT}/?server=${encodeURIComponent(SERVER)}`;
 const browser = await chromium.launch();
 const open = async (name, color, hat = "none") => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "de-CH" });
+  await ctx.clock.install({ time: new Date("2026-06-01T10:00:00") }); // no snow on the title screen
   const p = await ctx.newPage();
   await p.goto(url);
   await p.evaluate(([n, c, h, hat]) => {
@@ -27,23 +28,33 @@ const shot = (p, file) => p.screenshot({ path: OUT + file });
 const A = await open("Leon", ["#ffc63b", "cap"]);
 await A.waitForTimeout(400);
 await shot(A, "cover.png");
-await A.click("[data-act=create]");
-const code = (await A.locator("#code-big").textContent()).trim();
 const others = [];
-for (const [n, c, hat] of [["Mia", ["#ff5d8f", "bun"], "party"], ["Jonas", ["#7cc8ff", "glasses"], "wizard"], ["Sam", ["#9b7bff", "none"], "chef"]]) {
-  const p = await open(n, c, hat);
-  await p.fill("#code", code);
-  await p.click("button[type=submit]");
-  await p.locator("#code-big").waitFor();
-  others.push(p);
+for (const [n, c, hat] of [["Mia", ["#ff5d8f", "bun"], "party"], ["Jonas", ["#7cc8ff", "glasses"], "wizard"], ["Sam", ["#9b7bff", "none"], "chef"]]) others.push(await open(n, c, hat));
+const [B, C, D] = others;
+const crew = [A, ...others];
+/** A room with a mole; Leon and Mia are busy in the pictures, so it has to be Jonas or Sam. */
+let mole;
+for (let i = 0; i < 9 && !mole; i++) {
+  await A.click("[data-act=create]");
+  await A.locator("#code-big").waitFor();
+  const code = (await A.locator("#code-big").textContent()).trim();
+  for (const p of others) {
+    await p.fill("#code", code);
+    await p.click("button[type=submit]");
+    await p.locator("#code-big").waitFor();
+  }
+  if (!i) {
+    await B.fill("#tc-in", "Ich hol schon mal Kaffee ☕");
+    await B.press("#tc-in", "Enter");
+  }
+  await A.click("[data-act=mole]");
+  await A.waitForTimeout(500);
+  if (!i) await shot(A, "shots/1.png");
+  await A.click("[data-act=start]");
+  for (const p of crew) await p.locator(".modal.secret .btn").click();
+  for (const p of [C, D]) if (await p.locator(".mole-desk").count()) mole = p;
+  if (!mole) for (const p of crew) await p.click("[data-act=leave]");
 }
-const [B] = others;
-await B.fill("#tc-in", "Ich hol schon mal Kaffee ☕");
-await B.press("#tc-in", "Enter");
-await A.waitForTimeout(500);
-await shot(A, "shots/1.png");
-
-await A.click("[data-act=start]");
 // Leon takes Gustav (or whoever rings first)
 await A.locator(".office [data-act=answer]").first().click();
 await A.click("[data-act=scheme][data-v=toaster]");
@@ -62,47 +73,44 @@ const tapNext = async () => {
   await B.waitForTimeout(150);
 };
 while (Number((await B.locator(".win .wt span").last().textContent()).split("/")[0]) < 3) await tapNext();
-await B.waitForTimeout(3600);
-await shot(B, "shots/3.png");
 while (!(await B.locator(".found").count())) await tapNext();
 await B.waitForTimeout(300);
-await others[1].locator(".office [data-act=answer]").first().click().catch(() => {});
 await say("Ihr Toaster hat leider einen Virus, er hustet schon Krümel.");
 await A.locator(".sugg .chip.hot").first().click();
 await say("");
 await A.waitForTimeout(3600); // let the toast fade
 await shot(A, "shots/2.png");
 
-// keep talking until a caller pays; take the next call if one hangs up
-for (let round = 0; round < 4; round++) {
-  if (round > 0 && (await B.locator(".office [data-act=hack]:not([disabled])").count())) {
-    await B.locator(".office [data-act=hack]").first().click().catch(() => {});
-    for (let i = 0; i < 40 && !(await B.locator(".found").count()); i++) await tapNext();
-    await B.locator(".found [data-act=closehack]").click({ timeout: 3000 }).catch(() => {});
-    await A.locator(".sugg .chip.hot").first().click({ timeout: 3000 }).catch(() => {});
-  }
-  for (let i = 0; i < 10 && (await A.locator("#say").count()); i++) {
-    await A.locator(".sugg .chip.say").first().click({ timeout: 1000 }).catch(() => {});
-    await say("").catch(() => {});
-  }
-  const result = (await A.locator(".result h1").textContent({ timeout: 5000 }).catch(() => "")) ?? "";
-  if (process.env.RESULT_SHOT) await A.screenshot({ path: process.env.RESULT_SHOT }).catch(() => {});
-  await A.locator("[data-act=dismiss]").click({ timeout: 5000 }).catch(() => {});
-  if (result.includes("+")) break;
-  await A.locator(".office .ringcard", { hasNotText: "Blümchen" }).locator("[data-act=answer]").first().click({ timeout: 30000 });
-  await A.click("[data-act=scheme][data-v=fridge]");
-  await A.locator("#say").waitFor();
-}
-// fast-forward to the finale: the host ends the shifts
+// the mole strikes, then the team argues
+await mole.locator("[data-act=sabotage][data-v=pipes]:not([disabled])").click({ timeout: 30_000 });
+await A.locator(".msg.sysm", { hasText: "Panflöte" }).waitFor({ timeout: 8000 });
 A.on("dialog", (d) => d.accept());
-for (let day = 1; day <= 5; day++) {
-  await A.click("[data-act=endday]");
-  await A.locator("#report").waitFor();
-  await A.click("[data-act=nextday]");
+const vote = async (target) => {
+  for (const p of crew) await p.locator("[data-act=accuse]", { hasText: target ?? "Keine Ahnung" }).first().click().catch(() => {});
+  for (const p of crew) await p.locator(".modal.reveal .btn").click();
+};
+await A.click("[data-act=endday]");
+await A.locator(".vcard").first().waitFor();
+for (const [p, text] of [[C, "Ich war nur kurz beim Drucker!"], [B, "Beim Drucker? Wir haben gar keinen 🧐"]]) {
+  await p.fill("#tc-in", text);
+  await p.press("#tc-in", "Enter");
+  await p.waitForTimeout(200);
 }
+await A.locator(".vcard", { hasText: "Jonas" }).click();
+await A.waitForTimeout(500);
+await shot(A, "shots/3.png");
+await vote();
+// fast-forward to the finale: the host ends the shifts
+for (let day = 2; day <= 5; day++) {
+  await A.click("[data-act=nextday]");
+  for (const p of crew) await p.locator(".modal.secret .btn").click();
+  await A.click("[data-act=endday]");
+  await A.locator(".vcard").first().waitFor();
+  await vote();
+}
+await A.click("[data-act=nextday]");
 // one sentence from everybody (what his mood wants to hear), then it's Leon's turn again
 const wants = { streng: /Studie|Prozent|geprüft/, gelangweilt: /Haha|Witz|Gratis|weisst|wissen Sie, was/, geruehrt: /Früher|verstehe|Opa|damals/ };
-const crew = [A, ...others];
 for (let i = 0; i < 4; i++) {
   await crew[i].locator("#say-btn:not([disabled])").waitFor();
   const mood = /m-(\w+)/.exec(await crew[i].locator(".mood-card").getAttribute("class"))[1];

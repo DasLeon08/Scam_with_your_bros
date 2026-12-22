@@ -71,6 +71,46 @@ export const FINALE = {
   linger: 6,
 };
 
+/** Putting a call through to a colleague who plays a role (once per call). */
+export const HANDOVER = {
+  /** Seconds a colleague has to take over while the caller hears the hold music. */
+  seconds: 12,
+  /** Trust when the role suits the caller, doesn't matter, or is all wrong. */
+  good: 10,
+  ok: 3,
+  bad: -8,
+  /** Nobody took the call. */
+  lost: -3,
+  /** Extra on every good sentence in a role that suits. */
+  inRole: 2,
+};
+
+/** One Bro secretly works for the scambaiters (host's choice, from 3 players). */
+export const MOLE = {
+  minPlayers: 3,
+  /** Disruptions per shift, and one more for teams from this size. */
+  sabotages: 3,
+  bigTeam: 6,
+  /** Seconds until the first one, between two, and until one shows (min, max). */
+  first: 20,
+  cooldown: 25,
+  delay: [1.5, 4] as const,
+  pipesTrust: 12,
+  firewallSeconds: 5,
+  /** Seconds to argue and vote after the shift. */
+  meetingSeconds: 60,
+  /** Bro-Bucks for the day when the mole is caught / gets away (times the size of the team). */
+  bonus: 150,
+  penalty: 100,
+};
+
+/** The office clock shows 09:00–17:00, however long the shift is. */
+export function officeClock(now: number, dayEndsAt: number, daySeconds: number): string {
+  const p = Math.min(1, Math.max(0, 1 - (dayEndsAt - now) / (daySeconds * 1000)));
+  const mins = 9 * 60 + Math.floor(p * 8 * 60);
+  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+}
+
 /** Short office events during the shift. Durations in seconds. */
 export const HAPPENINGS = {
   boss: { emoji: "👔", title: "Chef hört mit!", text: "Erfolge zählen doppelt, aufgelegte Anrufe kosten 30 Bro-Bucks.", seconds: 30 },
@@ -113,6 +153,13 @@ export const BOSS = {
     "Wer zuletzt auflegt, kriegt einen Keks. Vielleicht.",
     "Lächeln beim Telefonieren! Die Anrufer HÖREN das!",
     "Quote! Quote! QUOTE!",
+  ],
+  /** Mixed in during the Christmas season. */
+  xmas: [
+    "Wer den Lebkuchen auf meinem Schreibtisch gegessen hat, hat Glockendienst!",
+    "Ich trage diese Mütze NICHT freiwillig!",
+    "Frohes Telefonieren! Und jetzt ran an die Hörer, das Christkind zahlt eure Quote nicht!",
+    "Es schneit. IM BÜRO. Wer hat das Fenster offen gelassen?!",
   ],
   paid: ["Sehr gut! So mag ich das!", "Ka-tsching! Weiter so!", "Na also, geht doch!"],
   lost: ["Aufgelegt?! Schon wieder?!", "Das war nix. Nächster!", "Ich hab das gehört. ALLE haben das gehört."],

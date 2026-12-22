@@ -17,10 +17,12 @@ interface Career {
   /** Scambaiters exposed. */
   exposed: Record<string, number>;
   finales: number;
+  /** Other deeds that unlock a hat ("xmas", "mole"). */
+  deeds: string[];
   hat: string;
 }
 
-const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, hat: "none" });
+const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, deeds: [], hat: "none" });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -34,6 +36,7 @@ function load(): Career {
       intel: texts(c.intel),
       exposed: count(c.exposed),
       finales: Number.isFinite(c.finales) && c.finales > 0 ? Math.floor(c.finales) : 0,
+      deeds: texts(c.deeds),
       hat: typeof c.hat === "string" ? c.hat : "none",
     };
   } catch {
@@ -61,7 +64,7 @@ export function progress(): { share: number; next: number | null } {
 }
 
 export const unlocked = (h: Hat) =>
-  h.level !== undefined ? level() >= h.level : h.deed === "expose" ? Object.keys(career.exposed).length > 0 : career.finales > 0;
+  h.level !== undefined ? level() >= h.level : h.deed === "expose" ? Object.keys(career.exposed).length > 0 : h.deed === "finale" ? career.finales > 0 : career.deeds.includes(h.deed ?? "");
 
 export const wornHat = () => (HATS.some((h) => h.id === career.hat && unlocked(h)) ? career.hat : "none");
 
@@ -82,13 +85,14 @@ export interface Reward {
 let lastReward: { key: string; reward: Reward } | null = null;
 
 /** Experience for a day or a finale (once per key; asking again returns the same reward). */
-export function earn(key: string, xp: number, finaleWon = false): Reward {
+export function earn(key: string, xp: number, finaleWon = false, deeds: string[] = []): Reward {
   if (lastReward?.key === key) return lastReward.reward;
   if (career.paid.includes(key)) return { xp: 0, levelUp: null, hats: [] };
   const before = level();
   const had = new Set(HATS.filter(unlocked).map((h) => h.id));
   career.xp += xp;
   if (finaleWon) career.finales++;
+  career.deeds = [...new Set([...career.deeds, ...deeds])];
   career.paid = [...career.paid, key].slice(-60);
   save();
   const reward = { xp, levelUp: level() > before ? level() : null, hats: HATS.filter((h) => unlocked(h) && !had.has(h.id)) };
@@ -96,8 +100,10 @@ export function earn(key: string, xp: number, finaleWon = false): Reward {
   return reward;
 }
 
-export const xpForDay = (s: PlayerStats, stars: number, mission: boolean) => s.wins * 40 + s.hacks * 15 + s.tips * 20 + stars * 15 + (mission ? 30 : 0);
+export const xpForDay = (s: PlayerStats, stars: number, mission: boolean) => s.wins * 40 + s.hacks * 15 + s.tips * 20 + s.handovers * 20 + stars * 15 + (mission ? 30 : 0);
 export const XP_FINALE = { won: 300, lost: 80 };
+/** The mole got away, or you voted for the right one. */
+export const XP_MOLE = { escaped: 60, found: 25 };
 
 /* ---------------- album ---------------- */
 

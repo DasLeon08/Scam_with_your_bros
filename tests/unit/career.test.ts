@@ -37,6 +37,9 @@ describe("career", () => {
     c.earn("a:1:5:won", 10, true);
     expect(c.career.finales).toBe(1);
     expect(c.wear("storm")).toBe(true);
+    expect(c.wear("elf")).toBe(false);
+    expect(c.earn("a:2:1", 10, false, ["xmas"]).hats.map((h) => h.id)).toEqual(["elf"]);
+    expect(c.wear("mole")).toBe(false);
     expect((await open()).wornHat()).toBe("storm");
   });
 

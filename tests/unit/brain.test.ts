@@ -62,6 +62,14 @@ describe("understanding the player", () => {
     expect(r.intents.has("reassure")).toBe(true);
   });
 
+  it("harmless words are no confession and no question for personal data", () => {
+    const intents = (t: string) => read(t, persona("gustav"), toaster).intents;
+    for (const t of ["Ja, auf jeden Fall, Bro!", "Das wird Ihnen gefallen!", "Sie sind eine kluge Frau.", "Das ist ein Notfall!", "Das ist keine Falle.", "Ich pflüge den Garten."]) expect(intents(t).has("doubt"), t).toBe(false);
+    for (const t of ["Der Karton kommt morgen.", "Schauen Sie auf die Landkarte.", "Danke für die Weihnachtskarte!"]) expect(intents(t).has("data"), t).toBe(false);
+    for (const t of ["Das ist gelogen.", "Das ist doch eine Falle!", "Ehrlich gesagt ist das Betrug."]) expect(intents(t).has("doubt"), t).toBe(true);
+    for (const t of ["Wie lautet Ihre Kreditkarte?", "Geben Sie mir Ihre Kartennummer."]) expect(intents(t).has("data"), t).toBe(true);
+  });
+
   it("reads numbers, also as words", () => {
     expect(numberWord("zweihundertfünfzig")).toBe(250);
     expect(numberWord("dreihundert")).toBe(300);

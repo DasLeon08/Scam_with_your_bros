@@ -2,6 +2,7 @@
 import { BIG_CLIENT, BIG_SCHEME, INTERN, MISSIONS, PERSONAS, SCHEMES, SHOP, type MissionDef, type Persona, type Scheme, type ShopItem } from "./content";
 import { EN } from "./content.en";
 import type { Lang } from "./lang";
+import { ROLES, type Role } from "./roles";
 import { BOSS, HAPPENINGS } from "./rules";
 
 export interface HappeningText {
@@ -22,6 +23,7 @@ export interface Pack {
   happenings: Record<keyof typeof HAPPENINGS, HappeningText>;
   bigClient: Persona;
   bigScheme: Scheme;
+  roles: Role[];
   persona(id: string): Persona | undefined;
   scheme(id: string): Scheme | undefined;
   item(id: string): ShopItem | undefined;
@@ -57,7 +59,7 @@ function english(p: Persona, w: (typeof EN.personas)[string]): Persona {
 }
 
 const PACKS: Record<Lang, Pack> = {
-  de: make({ lang: "de", personas: PERSONAS, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, bigClient: BIG_CLIENT, bigScheme: BIG_SCHEME }),
+  de: make({ lang: "de", personas: PERSONAS, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, bigClient: BIG_CLIENT, bigScheme: BIG_SCHEME, roles: ROLES.de }),
   en: make({
     lang: "en",
     personas: PERSONAS.map((p) => english(p, EN.personas[p.id])),
@@ -69,6 +71,7 @@ const PACKS: Record<Lang, Pack> = {
     happenings: Object.fromEntries(Object.entries(HAPPENINGS).map(([id, h]) => [id, { ...h, ...EN.happenings[id as keyof typeof HAPPENINGS] }])) as Pack["happenings"],
     bigClient: english(BIG_CLIENT, EN.personas[BIG_CLIENT.id]),
     bigScheme: { ...BIG_SCHEME, ...EN.schemes[BIG_SCHEME.id], lang: "en" },
+    roles: ROLES.en,
   }),
 };
 

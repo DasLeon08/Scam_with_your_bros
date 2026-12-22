@@ -20,6 +20,10 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Gespräch und was der Anrufer gerade wissen will, und flüstert Tipps. Der Tipp erscheint beim Kollegen als
    Vorschlag. Sagt er ihn, gibt es +3 Vertrauen, und der Flüsterer bekommt den Punkt (Auszeichnung
    «🤫 Souffleur des Tages»).
+   **«Ich verbinde Sie weiter»:** Einmal pro Anruf kann man ihn an einen Kollegen geben, der eine Rolle spielt:
+   🩺 Dr. Dr. (für Fakten-Fans), 🛋️ das Trost-Telefon, 👔 die Chefetage oder 🎤 die Gewinnshow. Wer frei ist, hat
+   12 Sekunden zum Übernehmen, solange läuft die Warteschleife. Passt die Rolle zum Anrufer, gibt es +10 Vertrauen
+   und einen Bonus auf jeden guten Satz, passt sie gar nicht, sind es −8. Alleine verstellt man die eigene Stimme.
 4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt drei Varianten: Codes der
    Reihe nach antippen (oder auf der Tastatur tippen), ähnliche Symbole finden und einen Zettel auswendig lernen,
    der nach 5 Sekunden verschwindet. Eine falsche Taste kostet 2 Sekunden. Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
@@ -50,6 +54,16 @@ Ronny Rakete (Fitness-Coach), Petra Paragraf (Leiterin des Stempelamts), Graf Zw
 Goldfisch-Pokal, auswandernder Gartenzwerg, verliebter Staubsauger und falsch parkender Schatten kommen aus dem Shop.
 Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt.
 
+**🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
+die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
+Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
+Am Feierabend gibt es eine Krisensitzung: 60 Sekunden diskutieren und abstimmen. Wird er enttarnt, bekommt das Team einen
+Bonus, sonst verliert es Bro-Bucks. Wer der Maulwurf ist, schickt der Server nur an ihn selbst.
+
+**🎄 Weihnachts-Schicht (1. Dezember bis 6. Januar):** Schnee und Lichter im Büro, Chef Bruno mit Wichtelmütze, die
+überarbeitete Renate Rentier als Anruferin und die Masche «Ihr Christbaum hat Höhenangst». Das Datum entscheidet
+(`shared/src/season.ts`); mit `SEASON=xmas` oder `SEASON=none` lässt es sich auf dem Server erzwingen.
+
 **Alleine spielen:** Wer keine Freunde da hat, startet eine Solo-Schicht. Praktikant Paul hackt dann die PCs der
 Anrufer (meistens klappt es), es klingeln weniger Telefone, die Anrufer warten länger, und Quote und Preise sind
 kleiner. Freunde können jederzeit per Code dazukommen, dann macht Paul Pause.
@@ -67,8 +81,8 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 11 Hüte für den eigenen Bro. Zwei davon gibt es nur für Taten: einen Scambaiter enttarnen und
-das Finale gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse. Das Ganze ist nur fürs
+«Telefon-Legende» und 13 Hüte für den eigenen Bro. Vier davon gibt es nur für Taten: einen Scambaiter enttarnen, das
+Finale gewinnen, als Maulwurf entkommen und eine Weihnachts-Schicht spielen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
 
 **Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
@@ -175,6 +189,7 @@ Playwright-Tests, unter anderem:
   wird abgelehnt, Chat-Filter, Anrufe, Hacking, Quote, Chef-Bewertung, Shop und Start von Tag 2.
 - **Das Finale auf Englisch:** Zwei Browser spielen sich durch fünf Tage, das Finale, den Abspann und die Karriere bis
   Tag 6. Dabei darf nirgends deutscher Text stehen.
+- **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Im Toki-Rahmen:** Eine nachgebaute Toki-Seite bettet das Spiel ein wie Toki und prüft Name, «Freunde einladen»,
   Einladungslink, Raumcode-Meldung und Highscore.
 

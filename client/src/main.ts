@@ -6,10 +6,13 @@ import {
   HATS,
   LANGS,
   LEVELS,
+  MOLE,
   RULES,
   normalizeCode,
+  officeClock,
   pack,
   priceFor,
+  seasonOf,
   shortName,
   tr,
   type CallView,
@@ -17,9 +20,11 @@ import {
   type GameEvent,
   type PlayerView,
   type RoomState,
+  type SabotageId,
+  type Secret,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_FINALE, career, convinced, earn, exposedBaiter, foundIntel, level, levelInfo, progress, unlocked, wear, wornHat, xpForDay, type Reward } from "./career";
+import { XP_FINALE, XP_MOLE, career, convinced, earn, exposedBaiter, foundIntel, level, levelInfo, progress, unlocked, wear, wornHat, xpForDay, type Reward } from "./career";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { markTutorialDone, tour, tutorialDone } from "./tutorial";
@@ -38,6 +43,13 @@ let titleError = "";
 let busy = false;
 let lastCallId: string | null = null;
 let resultCall: CallView | null = null;
+/** Only I know this: am I the mole today? */
+let secret: Secret | null = null;
+/** The day whose mole was already revealed on this screen. */
+let revealed = "";
+let moleTimer = 0;
+/** I'm choosing a role to put this call through. */
+let pickRole = "";
 /** The colleague's call I listen in on. */
 let listenId: string | null = null;
 /** A name for players who don't type one ("Bro" alone sounds like a bug). */
@@ -47,7 +59,7 @@ const RESULT_SECONDS = 12;
 let resultTimer = 0;
 let hexTyped = "";
 /** For sounds and voices: what the last state looked like. */
-let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0 };
+let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0, offers: "" };
 let nameTouched = false;
 let scored = "";
 const invited = normalizeCode(linkCode());
@@ -142,6 +154,13 @@ function join(code: string) {
       document.getElementById("reconnect")?.classList.toggle("on", on);
     },
     onEvent: onEvent,
+    onSecret(next) {
+      secret = next;
+      clearTimeout(moleTimer);
+      // the buttons wake up when the next disruption is ready
+      if (next?.mole) moleTimer = window.setTimeout(() => S && render(), Math.max(50, next.readyAt - now() + 60));
+      if (S) render();
+    },
     onClosed(reason) {
       busy = false;
       document.getElementById("reconnect")?.classList.remove("on");
@@ -157,7 +176,7 @@ function join(code: string) {
   });
 }
 
-/** Opens a new room and joins it as host (the L("Raum erstellen", "Create a room") button and Toki's "Invite friends"). */
+/** Opens a new room and joins it as host (the big button and Toki's "Invite friends"). */
 async function createAndJoin() {
   if (busy || S) return;
   busy = true;
@@ -178,6 +197,8 @@ async function createAndJoin() {
 function leave(error = "") {
   hush();
   listenId = null;
+  secret = null;
+  pickRole = "";
   conn?.close();
   conn = null;
   S = null;
@@ -229,6 +250,11 @@ function listen(next: RoomState) {
   if (newest > heard.whisper && tips.some((w) => w.id > heard.whisper && !w.used)) sfx.whisper();
   heard.whisper = Math.max(heard.whisper, newest);
 
+  // a colleague wants to put a call through, and I'm free
+  const offers = c ? "" : next.calls.filter((x) => x.offer && x.offer.byId !== me).map((x) => x.id).join();
+  if (offers && offers !== heard.offers) sfx.ring();
+  heard.offers = offers;
+
   // something happens in the office
   const h = next.happening;
   if (h && h.startedAt !== heard.happening) {
@@ -276,6 +302,10 @@ function onEvent(e: GameEvent) {
     case "bought":
       toast(`🛒 ${L("Gekauft", "Bought")}: ${world().item(e.itemId)?.title ?? e.itemId}`, "good");
       break;
+    case "sabotage":
+      sfx.alarm();
+      toast(`${e.emoji} ${e.text}!`, "bad");
+      break;
     case "filtered":
       toast(L("🚫 Links, Codes und Nummern sind im Chat nicht erlaubt.", "🚫 Links, codes and numbers aren't allowed in the chat."), "bad");
       break;
@@ -295,16 +325,28 @@ let screen: Mounted | null = null;
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
 function render(again = false) {
   const key = !S ? "title" : S.phase;
+  const festive = (S ? S.season : seasonOf(new Date())) === "xmas";
+  art.setFestive(festive);
   if (again || screen?.key !== key) {
     stage.innerHTML = "";
     stage.dataset.screen = key;
     screen = MOUNTS[key]();
     stage.insertAdjacentHTML("beforeend", `<div class="toasts" id="toasts"></div><div id="overlay"></div>`);
+    if (festive) stage.insertAdjacentHTML("afterbegin", art.snow());
   }
   screen.update();
+  // a new shift with a mole: everybody learns which side they are on
+  if (secret?.fresh && S?.phase === "day" && S.day === secret.day) {
+    secret.fresh = false;
+    showSecret(secret.mole);
+  }
+  if (S?.phase === "review" && S.review?.mole && revealed !== dayKey()) {
+    revealed = dayKey();
+    showMoleResult();
+  }
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, review: mountReview, shop: mountShop, ending: mountEnding };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, review: mountReview, shop: mountShop, ending: mountEnding };
 
 /* ---------------- title ---------------- */
 
@@ -434,6 +476,7 @@ function mountLobby(): Mounted {
           )
           .join("")}<span class="chip">🎯 ${s.quota} BB</span></div>
         <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
+        ${moleRow(online.length)}
         ${isHost()
           ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start">▶ ${alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
              <p class="hint" style="text-align:center">${alone ? L("Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen.", "It's more fun together: share the code. Friends can also join later.") : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
@@ -443,12 +486,21 @@ function mountLobby(): Mounted {
   };
 }
 
+/** The host decides whether there is a mole; everybody sees it. */
+function moleRow(players: number) {
+  const s = S!;
+  const enough = players >= MOLE.minPlayers;
+  const note = enough ? L("Einer von euch sabotiert heimlich", "One of you secretly sabotages") : L(`ab ${MOLE.minPlayers} Spielern`, `from ${MOLE.minPlayers} players`);
+  if (!isHost()) return s.moleMode && enough ? `<div class="row"><span class="chip on">🕳️ ${L("Mit Maulwurf!", "With a mole!")}</span><span class="sub">${note}</span></div>` : "";
+  return `<div class="row"><button class="chip ${s.moleMode ? "on" : ""}" data-act="mole" aria-pressed="${s.moleMode}">🕳️ ${L("Maulwurf", "Mole")}: ${s.moleMode ? L("an", "on") : L("aus", "off")}</button><span class="sub">${note}</span></div>`;
+}
+
 /* ---------------- day ---------------- */
 
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
 function mountDay(): Mounted {
@@ -553,6 +605,7 @@ function mountDay(): Mounted {
       const free = !call;
       $("#side")!.innerHTML = `
         ${s.finale ? finalePanel(s.finale) : ""}
+        ${offerPanel()}
         ${key === "office" || s.finale ? "" : `<div class="panel ${s.queue.length > 3 ? "queue-mini" : ""}"><h3>📞 ${L("Warteschlange", "Queue")} (${s.queue.length})</h3>${
           s.queue.length
             ? s.queue
@@ -563,10 +616,14 @@ function mountDay(): Mounted {
         }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
         ${happeningPanel()}
         ${missionPanel()}
-        <div class="panel ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
+        ${suspectPanel()}
+        <div class="panel team ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
           .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${s.finale?.nextId === p.id ? "⏭️ " : ""}${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
           .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${world().intern.name}</b><span class="st">${esc(s.intern)}</span></div></div>` : ""}</div>
-        ${key !== "office" && (s.queue.length > 4 || (s.happening && (s.players.length > 4 || s.queue.length > 3))) ? "" : bossTick()}`;
+        ${bossTick()}`;
+      // a busy day: Bruno makes room first, then the daily task, then the team list
+      const side = $("#side")!;
+      for (const extra of [".boss-tick", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
@@ -575,6 +632,45 @@ function mountDay(): Mounted {
       tickTimers();
     },
   };
+}
+
+/** Colleagues who want to put a call through. */
+function offerPanel() {
+  if (myCall()) return "";
+  return S!.calls
+    .filter((c) => c.offer && !c.ended && c.offer.byId !== me)
+    .slice(0, 2)
+    .map((c) => `<div class="panel offer"><b>🔀 ${esc(player(c.offer!.byId)?.name ?? "?")} ${L("verbindet", "is transferring")} <span class="t" data-ends="${c.offer!.endsAt}"></span></b>
+      <div class="row">${art.caller(c.avatar, 38)}<span>${esc(first(c.name))} ${L("will sprechen mit", "wants to talk to")}: <b>${c.offer!.role.emoji} ${esc(c.offer!.role.title)}</b></span></div>
+      <button class="btn sm pink" data-act="take" data-v="${c.id}">${L("📞 Ich spiele das!", "📞 I'll play that!")}</button></div>`)
+    .join("");
+}
+
+/** With a mole around: the last disruption and who could have done it. */
+function suspectPanel() {
+  const s = S!;
+  if (!s.moleActive) return "";
+  const last = s.disruptions.at(-1);
+  return `<div class="panel suspects"><b>🕳️ ${L("Maulwurf im Büro", "Mole in the office")} <span class="t">${s.disruptions.length}×</span></b><span>${
+    last ? `${last.clock} ${last.emoji} ${L("Nicht am Telefon", "Not on the phone")}: <b>${last.suspects.map(esc).join(", ")}</b>` : L("Noch ist alles ruhig. Augen auf!", "All quiet so far. Keep your eyes open!")
+  }</span></div>`;
+}
+
+/** The mole's secret buttons on the desk. */
+function molePanel() {
+  const s = S!;
+  if (!s.moleActive || !secret?.mole) return "";
+  const others = s.calls.filter((c) => !c.ended && c.playerId !== me);
+  const can: Record<SabotageId, boolean> = {
+    pipes: others.some((c) => c.schemeId && !c.offer),
+    firewall: s.hacks.some((h) => h.result === null && h.playerId !== me),
+    cable: s.queue.length > 0,
+  };
+  const ready = secret.left > 0 && now() >= secret.readyAt;
+  const button = (id: SabotageId, emoji: string, text: string, title: string) => `<button data-act="sabotage" data-v="${id}" title="${title}" ${ready && can[id] ? "" : "disabled"}><span>${emoji}</span>${text}</button>`;
+  return `<div class="mole-desk"><b>${art.mole(34)} ${L("Psst… Störungen", "Psst… disruptions")}: ${secret.left}</b>
+    <div>${button("pipes", "🎺", L("Panflöte", "Pan pipes"), L("Der beste Anruf eines Kollegen verliert Vertrauen", "A colleague's best call loses trust"))}${button("firewall", "🧱", "Firewall", L("Alle Hacks beginnen von vorne", "All hacks start over"))}${button("cable", "🔌", L("Kabel", "Cable"), L("Ein wartender Anrufer ist weg", "A waiting caller is gone"))}</div>
+    <small>${secret.left <= 0 ? L("Alles verbraucht. Jetzt unschuldig schauen!", "All used up. Now look innocent!") : ready ? L("Wer dann telefoniert, ist unschuldig. Wähl den Moment gut!", "Whoever is on the phone is innocent. Pick your moment!") : `${L("Bereit in", "Ready in")} <span data-ends="${secret.readyAt}"></span>`}</small></div>`;
 }
 
 function happeningPanel() {
@@ -624,7 +720,7 @@ function deskCard() {
       <div><b>${p.stats.calls}</b>${L("Anrufe", "Calls")}</div><div><b>${p.stats.wins}</b>${L("Erfolge", "Deals")}</div>
       <div><b>${p.stats.bucks}</b>Bro-Bucks</div><div><b>${p.stats.hacks}</b>Hacks</div>
     </div>
-    <p class="hint" style="font-size:13px">${S!.intern ? L(`Nimm ein klingelndes Telefon ab. ${world().intern.name} hackt solange den PC des Anrufers.`, `Pick up a ringing phone. ${world().intern.name} hacks the caller's PC in the meantime.`) : L("Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen.", "Pick up a ringing phone or help your colleagues: hack their caller's PC and find info that builds trust.")}</p>
+    ${molePanel() || `<p class="hint" style="font-size:13px">${S!.intern ? L(`Nimm ein klingelndes Telefon ab. ${world().intern.name} hackt solange den PC des Anrufers.`, `Pick up a ringing phone. ${world().intern.name} hacks the caller's PC in the meantime.`) : L("Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen.", "Pick up a ringing phone or help your colleagues: hack their caller's PC and find info that builds trust.")}</p>`}
   </div>`;
 }
 
@@ -681,7 +777,7 @@ function schemePicker(c: CallView) {
         return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span></button>`;
       })
       .join("")}</div>
-    ${s.schemes.length < world().schemes.length ? `<div class="locked"><span>${L("🔒 Im Bro-Shop:", "🔒 In the Bro Shop:")}</span>${world().schemes.filter((sc) => !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}
+    ${world().schemes.some((sc) => sc.shop && !s.schemes.includes(sc.id)) ? `<div class="locked"><span>${L("🔒 Im Bro-Shop:", "🔒 In the Bro Shop:")}</span>${world().schemes.filter((sc) => sc.shop && !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}
     <div><button class="btn ghost sm" data-act="hangup" data-v="${c.id}">${L("📴 Auflegen", "📴 Hang up")}</button></div>
   </div>`;
 }
@@ -700,7 +796,7 @@ function updateCall(c: CallView) {
   const sc = world().scheme(c.schemeId!)!;
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
-    .join("");
+    .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
   $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>`;
   const box = $("#msgs")!;
   const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
@@ -720,14 +816,32 @@ function updateCall(c: CallView) {
   // sentences that fit the moment: the caller's brain knows what it wants to hear
   chips.unshift(...tips);
   for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(x.length > 58 ? `${x.slice(0, 56)}…` : x)}</button>`);
+  if (!S?.finale && !c.role) {
+    const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && !S!.calls.some((x) => !x.ended && x.playerId === p.id));
+    chips.push(`<button class="chip link" data-act="pickrole" data-v="${c.id}" ${free ? "" : "disabled"} title="${free ? L("Gib den Anruf an einen Kollegen, der eine Rolle spielt", "Give the call to a colleague who plays a role") : L("Gerade telefonieren alle", "Everyone is on the phone right now")}">${L("🔀 Weiterverbinden", "🔀 Put through")}</button>`);
+  }
   if (!S?.finale) chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">${L("📴 Auflegen", "📴 Hang up")}</button>`);
-  $("#sugg")!.innerHTML = chips.join("");
+  if (pickRole && (pickRole !== c.id || c.role || c.offer)) pickRole = "";
+  $("#sugg")!.innerHTML = c.offer ? holdView(c) : pickRole ? rolePicker(c) : chips.join("");
   box.scrollTop = box.scrollHeight; // only now: the suggestions decide how much room is left
   const dark = S?.happening?.id === "blackout";
   const btn = $<HTMLButtonElement>("#say-btn")!;
-  btn.disabled = c.thinking || dark;
+  btn.disabled = c.thinking || dark || !!c.offer;
+  if (c.offer) $("#typing")!.innerHTML = `<span class="concern">🎵 ${esc(first(c.name))} ${L("hört die Warteschleife…", "is listening to the hold music…")}</span>`;
   $<HTMLInputElement>("#say")!.placeholder = dark ? L("⚡ Kein Strom… gleich geht's weiter.", "⚡ No power… back in a moment.") : L("Was sagst du dem Anrufer?", "What do you say to the caller?");
   if (dark) $("#typing")!.textContent = L("⚡ Stromausfall: Der Anrufer wartet.", "⚡ Blackout: the caller is waiting.");
+}
+
+/** "Ich verbinde Sie weiter": which role would convince this caller? */
+function rolePicker(c: CallView) {
+  const things = world().scheme(c.schemeId!)!.things;
+  return `<div class="roles"><div class="row"><b>${S!.intern ? L("Welche Stimme verstellst du?", "Which voice will you put on?") : L("Mit wem verbindest du? Ein Kollege spielt die Rolle.", "Who do you put them through to? A colleague plays the role.")}</b><button class="btn xs ghost" data-act="pickrole" data-v="">✕</button></div>
+    <div class="rgrid">${world().roles.map((r) => `<button data-act="transfer" data-v="${r.id}"><span>${r.emoji}</span><b>${esc(r.title.replace("{things}", things))}</b><small>${esc(r.hint)}</small></button>`).join("")}</div></div>`;
+}
+
+/** Waiting for a colleague to take over. */
+function holdView(c: CallView) {
+  return `<div class="hold"><span class="notes3">🎵 🎶 🎵</span><b>${L("Gesucht", "Looking for")}: ${c.offer!.role.emoji} ${esc(c.offer!.role.title)}</b><span>${L("Noch", "Still")} <span data-ends="${c.offer!.endsAt}"></span></span><button class="btn xs ghost" data-act="transfer" data-v="">${L("Doch selber", "Never mind")}</button></div>`;
 }
 
 function listenSkeleton() {
@@ -746,7 +860,7 @@ function updateListen(c: CallView) {
   const sc = world().scheme(c.schemeId!)!;
   const talker = player(c.playerId);
   const steps = c.stages.map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}</span>`).join("");
-  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">${L("Du hörst mit", "You're listening to")}: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="stepbar">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span></div></div>
+  $("#listen-h")!.innerHTML = `<span style="font-size:26px">👂</span><div style="min-width:0"><div class="display">${L("Du hörst mit", "You're listening to")}: ${esc(first(talker?.name ?? "?"))} &amp; ${esc(first(c.name))}</div><div class="stepbar">${steps}<span class="step">${sc.emoji} ${Math.round(c.trust)} %</span>${c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : ""}</div></div>
     <span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>
     ${c.hiddenIntel > 0 && !myHack() ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}">${L("💻 Hacken", "💻 Hack")}</button>` : ""}
     ${S?.finale ? "" : `<button class="btn xs ghost" data-act="unlisten" title="${L("Zurück ins Büro", "Back to the office")}">✕</button>`}`;
@@ -770,6 +884,7 @@ function updateListen(c: CallView) {
   $("#sugg")!.innerHTML = ideas
     .map((x) => `<button class="chip say" data-act="whisperins" data-v="${esc(x)}">💡 ${esc(x.length > 54 ? `${x.slice(0, 52)}…` : x)}</button>`)
     .join("");
+  if (c.offer) $("#typing")!.innerHTML = `<span class="concern">🎵 ${L("Warteschleife", "Hold music")}: ${c.offer.role.emoji} ${esc(c.offer.role.title)}?</span>`;
   if (follow) box.scrollTop = box.scrollHeight; // only now: the ideas decide how much room is left
 }
 
@@ -785,7 +900,7 @@ function msgHtml(c: CallView, m: CallView["messages"][number]) {
   const p = player(m.playerId);
   const d = m.delta === undefined ? "" : `<span class="delta ${m.delta < 0 ? "neg" : ""}">${m.delta > 0 ? "+" : ""}${m.delta}</span>`;
   const notes = m.notes?.length ? `<div class="why">${m.notes.map((n) => `<span class="${n.startsWith("+") ? "good" : n.startsWith("−") ? "bad" : ""}">${esc(n)}</span>`).join("")}</div>` : "";
-  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · Bros Inc.</span>${esc(m.text)}${d}${notes}</div></div>`;
+  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · ${m.as ? esc(m.as) : "Bros Inc."}</span>${esc(m.text)}${d}${notes}</div></div>`;
 }
 
 const hackText = () => ({
@@ -913,7 +1028,7 @@ function mountEnding(): Mounted {
             <div><small>${L("Deals · Sterne", "Deals · stars")}</small><b>${e.deals} · ${stars}/${e.days.length * 5}</b></div>
           </div>
           <div class="days">${e.days.map((d) => `<div><small>${L("Tag", "Day")} ${d.day}</small><span>${"★".repeat(d.stars)}<i>${"★".repeat(5 - d.stars)}</i></span></div>`).join("")}</div>
-          <div class="titles">${e.rows.map((r) => `<div>${art.bro(r.color, r.hair, 54, r.hat)}<div><b>${esc(r.name)}</b><span>${esc(r.title)}</span><small title="${L("Deals, Hacks, Tipps", "Deals, hacks, tips")}">☎️ ${r.stats.wins} · 💻 ${r.stats.hacks} · 🤫 ${r.stats.tips}</small></div></div>`).join("")}</div>
+          <div class="titles">${e.rows.map((r) => `<div>${art.bro(r.color, r.hair, 54, r.hat)}<div><b>${esc(r.name)}</b><span>${esc(r.title)}</span><small title="${L("Deals, Hacks, Tipps, weiterverbunden", "Deals, hacks, tips, put through")}">☎️ ${r.stats.wins} · 💻 ${r.stats.hacks} · 🤫 ${r.stats.tips} · 🔀 ${r.stats.handovers}</small></div></div>`).join("")}</div>
           ${e.best ? `<div class="best"><small>🏅 ${L("Spruch des Spiels", "Line of the game")} (+${e.best.delta})</small>${qu(esc(e.best.text))}<br><span class="sub">– ${esc(e.best.name)} ${L("zu", "to")} ${esc(e.best.caller)}</span></div>` : ""}
           ${careerStrip(reward)}
           <div class="row" style="margin-top:auto; justify-content:flex-end; flex-wrap:wrap">
@@ -944,7 +1059,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, w.bigClient];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : h.deed === "expose" ? L("Enttarne einen Scambaiter", "Expose a scambaiter") : L("Gewinne das Finale", "Win the finale"));
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift") })[h.deed!]);
   box.innerHTML = `<div class="overlay"><div class="dim" data-act="careerclose"></div>
     <div class="panel modal career" role="dialog" aria-label="${L("Karriere", "Career")}">
       <button class="btn xs ghost tut-skip" data-act="careerclose">${L("Schliessen ✕", "Close ✕")}</button>
@@ -965,12 +1080,94 @@ function showCareer() {
           const seen = n || caught || career.intel.some((i) => i.startsWith(`${x.id}/`));
           const found = x.intel.filter((i) => career.intel.includes(`${x.id}/${i.id}`));
           return `<div class="${seen ? "" : "unknown"}" title="${esc(found.map((i) => i.label).join("\n"))}">${seen ? art.caller(x.avatar, 50, caught > 0) : art.unknown(50)}<div><b>${seen ? esc(caught && x.baiter ? x.baiter.realName : x.name) : "???"}</b><small>${
-            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : L("noch nie gehört", "never met")
+            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : x.season ? L("nur an Weihnachten", "only at Christmas") : L("noch nie gehört", "never met")
           }${seen ? ` · 🔓 ${found.length}/${x.intel.length}` : ""}</small></div></div>`;
         })
         .join("")}</div>
     </div></div>`;
 }
+
+/* ---------------- the mole ---------------- */
+
+/** At the start of the shift: which side am I on? Closes by itself. */
+function showSecret(mole: boolean) {
+  const box = $("#overlay");
+  if (!box) return;
+  if (mole) sfx.alarm();
+  box.innerHTML = `<div class="overlay" data-secret><div class="dim" data-act="closesecret"></div><div class="panel modal secret ${mole ? "is-mole" : ""}" role="dialog">
+    ${mole ? art.mole(150) : art.bro(profile.color, profile.hair, 130, wornHat())}
+    <h2>${mole ? L("Du bist der MAULWURF!", "You are the MOLE!") : L("Du bist ein ehrlicher Bro.", "You are an honest Bro.")}</h2>
+    <p>${mole
+      ? L("Du arbeitest heimlich für die Scambaiter. An deinem Schreibtisch findest du geheime Knöpfe für Störungen. Lass dich am Feierabend nicht erwischen!", "You secretly work for the scambaiters. On your desk you'll find secret buttons for disruptions. Don't get caught after the shift!")
+      : L("Aber einer von euch arbeitet für die Scambaiter! Merk dir bei jeder Störung, wer nicht am Telefon war. Am Feierabend wird abgestimmt.", "But one of you works for the scambaiters! At every disruption, remember who wasn't on the phone. After the shift you vote.")}</p>
+    <button class="btn ${mole ? "pink" : "mint"}" data-act="closesecret">${mole ? L("Psst, verstanden 🤫", "Psst, got it 🤫") : L("Augen auf! 👀", "Eyes open! 👀")}</button></div></div>`;
+  setTimeout(() => $("#overlay [data-secret]")?.remove(), 12_000);
+}
+
+/** The team argues in the chat and votes. */
+function mountMeeting(): Mounted {
+  stage.innerHTML = `<section class="screen meeting">
+    <div class="col"><div class="panel log" id="mole-log"></div>${chatPanel(300)}</div>
+    <div class="panel vote" id="mole-vote"></div>
+  </section>`;
+  let mine: string | null = null;
+  stage.querySelector("#mole-vote")!.addEventListener("click", (e) => {
+    const v = (e.target as HTMLElement).closest<HTMLElement>("[data-act=accuse]")?.dataset.v;
+    if (v !== undefined) mine = v;
+  });
+  return {
+    key: "meeting",
+    update() {
+      const s = S!;
+      const voted = s.meeting?.voted ?? [];
+      if (!voted.includes(me)) mine = null;
+      $("#mole-log")!.innerHTML = `<h2>🕳️ ${L("Störungen heute", "Today's disruptions")}</h2><div class="scroll">${
+        s.disruptions.length
+          ? s.disruptions.map((d) => `<div class="dis"><b>${d.clock} ${d.emoji}</b> ${esc(d.text)}<br><small>${L("Nicht am Telefon waren", "Not on the phone")}: <b>${d.suspects.map(esc).join(", ")}</b></small></div>`).join("")
+          : `<p class="hint">${L("Keine einzige! Der Maulwurf war faul. Oder sehr schlau.", "Not a single one! The mole was lazy. Or very smart.")}</p>`
+      }</div>`;
+      const crew = s.players.filter((p) => p.connected);
+      $("#mole-vote")!.innerHTML = `
+        <div class="row"><h1>${L("Krisensitzung!", "Crisis meeting!")}</h1><span class="chip" style="margin-left:auto; font-size:18px">⏱ <span data-ends="${s.meeting?.endsAt ?? 0}"></span></span></div>
+        <p class="hint">${secret?.mole ? `🤫 <b>${L("Du bist der Maulwurf.", "You are the mole.")}</b> ${L("Red dich raus und lenk den Verdacht auf andere!", "Talk your way out and blame someone else!")}` : L("Wer ist der Maulwurf? Diskutiert im Chat oder laut, dann stimmt ab.", "Who is the mole? Argue in the chat or out loud, then vote.")}</p>
+        <div class="vgrid ${crew.length > 4 ? "many" : ""}">${crew
+          .map((p) => {
+            const n = s.disruptions.filter((d) => d.suspects.includes(p.name)).length;
+            const facts = s.disruptions.length ? `<small>${L(`verdächtig bei ${n} von ${s.disruptions.length}`, `suspect in ${n} of ${s.disruptions.length}`)}</small>` : "";
+            return `<button class="vcard ${mine === p.id ? "on" : ""}" ${p.id === me ? "disabled" : `data-act="accuse" data-v="${p.id}"`}>${voted.includes(p.id) ? `<span class="tick">✔</span>` : ""}${art.bro(p.color, p.hair, crew.length > 4 ? 84 : 120, p.hat)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b>${facts}</button>`;
+          })
+          .join("")}</div>
+        <div class="row" style="margin-top:auto"><button class="btn ghost ${mine === "" ? "on" : ""}" data-act="accuse" data-v="">🤷 ${L("Keine Ahnung", "No idea")}</button><span class="hint" style="margin-left:auto">${voted.length} ${L("von", "of")} ${crew.length} ${L("haben abgestimmt", "have voted")}</span></div>`;
+      updateChat();
+      tickTimers();
+    },
+  };
+}
+
+/** The big reveal on top of the review. */
+function showMoleResult() {
+  const box = $("#overlay");
+  const m = S!.review!.mole!;
+  if (!box) return;
+  (m.caught ? sfx.cash : sfx.alarm)();
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="closesecret"></div><div class="panel modal reveal ${m.caught ? "caught" : "escaped"}" role="dialog">
+    <small>${L("Der Maulwurf war…", "The mole was…")}</small>
+    <div class="who">${art.bro(m.color, m.hair, 150, "mole")}<h1>${esc(m.name)}!</h1></div>
+    <h2>${m.caught ? L("🔦 Enttarnt!", "🔦 Busted!") : L("🕳️ Entkommen!", "🕳️ Got away!")} <span>${m.amount > 0 ? "+" : m.amount < 0 ? "−" : ""}${Math.abs(m.amount)} Bro-Bucks</span></h2>
+    <div class="ballots">${m.votes.map((v) => `<span>${esc(v.by)} → <b>${v.for ? esc(v.for) : "🤷"}</b></span>`).join("") || `<span>${L("Niemand hat abgestimmt.", "Nobody voted.")}</span>`}</div>
+    <button class="btn pink" data-act="closesecret">${L("Zur Chef-Bewertung", "To the boss' review")}</button></div></div>`;
+}
+
+/** Experience for the mole who got away, or for the right suspicion. */
+function moleXp() {
+  const m = S!.review?.mole;
+  if (!m) return 0;
+  if (m.playerId === me) return m.caught ? 0 : XP_MOLE.escaped;
+  return m.votes.some((v) => v.by === meP()?.name && v.for === m.name) ? XP_MOLE.found : 0;
+}
+
+/** Deeds of this day that unlock a hat. */
+const deeds = () => [...(S!.season === "xmas" ? ["xmas"] : []), ...(S!.review?.mole?.playerId === me && !S!.review.mole.caught ? ["mole"] : [])];
 
 /* ---------------- review ---------------- */
 
@@ -989,7 +1186,7 @@ function mountReview(): Mounted {
         tokiScore(r.bucks);
       }
       $("#speech")!.textContent = qu(r.line);
-      $("#my-career")!.innerHTML = mine ? careerStrip(earn(dayKey(), xpForDay(mine.stats, r.stars, S!.mission?.done ?? false))) : "";
+      $("#my-career")!.innerHTML = mine ? careerStrip(earn(dayKey(), xpForDay(mine.stats, r.stars, S!.mission?.done ?? false) + moleXp(), false, deeds())) : "";
       $("#report")!.innerHTML = `
         <div class="row" style="gap:16px">
           <div><div style="font-size:13px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:var(--teal)">${L(`Feierabend · Tag ${r.day}`, `Closing time · Day ${r.day}`)}</div><h1>${L(`Chef-Bewertung`, `Boss' review`)}</h1></div>
@@ -1203,6 +1400,36 @@ stage.addEventListener("click", async (e) => {
     case "endday":
       if (confirm(L("Schicht für alle beenden und zur Chef-Bewertung?", "End the shift for everyone and go to the boss' review?"))) send({ t: "endDay" });
       break;
+    case "mole":
+      send({ t: "settings", mole: !S!.moleMode });
+      break;
+    case "pickrole":
+      pickRole = v;
+      render();
+      break;
+    case "transfer": {
+      const call = myCall();
+      pickRole = "";
+      if (call) send({ t: "transfer", callId: call.id, role: v as "" });
+      render();
+      break;
+    }
+    case "take":
+      listenId = null;
+      resultCall = null;
+      send({ t: "take", callId: v });
+      break;
+    case "sabotage":
+      sfx.tap();
+      send({ t: "sabotage", kind: v as SabotageId });
+      break;
+    case "accuse":
+      sfx.tap();
+      send({ t: "accuse", playerId: v });
+      break;
+    case "closesecret":
+      $("#overlay")!.innerHTML = "";
+      break;
     case "answer":
       listenId = null;
       send({ t: "answer", callId: v });
@@ -1368,10 +1595,7 @@ function tickTimers() {
   stage.querySelectorAll<HTMLElement>("[data-hide]").forEach((el) => el.classList.toggle("secret", t >= Number(el.dataset.hide)));
   stage.querySelectorAll<HTMLElement>("[data-ends]").forEach((el) => (el.textContent = mmss(Number(el.dataset.ends) - t)));
   if (S?.phase === "day") {
-    const total = S.daySeconds * 1000;
-    const p = Math.min(1, Math.max(0, 1 - (S.dayEndsAt - t) / total));
-    const mins = 9 * 60 + Math.floor(p * 8 * 60);
-    const clock = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+    const clock = officeClock(t, S.dayEndsAt, S.daySeconds);
     stage.querySelectorAll<HTMLElement>("[data-clock]").forEach((el) => {
       el.textContent = clock;
       el.title = L(`noch ${mmss(S!.dayEndsAt - t)}`, `${mmss(S!.dayEndsAt - t)} left`);

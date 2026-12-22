@@ -1,4 +1,4 @@
-import { CLOSE, randomCode, type ClientMsg, type ServerMsg } from "@bros/shared";
+import { CLOSE, randomCode, seasonOf, type ClientMsg, type ServerMsg } from "@bros/shared";
 import { SmartBrain } from "./brain";
 import type { ServerConfig } from "./config";
 import { GameEngine } from "./engine";
@@ -37,6 +37,7 @@ export class Room {
       random: Math.random,
       brain,
       daySecondsOverride: cfg.testDaySeconds,
+      season: () => (cfg.season === undefined ? seasonOf(new Date()) : cfg.season),
       send: (id, msg) => this.sendTo(id, msg),
       broadcast: (msg) => this.broadcast(msg),
     });
@@ -96,6 +97,7 @@ export class Room {
       }
       conn.playerId = seat.id;
       this.send(conn, { t: "welcome", you: seat.id, token: seat.token, state: this.engine.snapshot() });
+      this.engine.tellSecret(seat.id);
       return;
     }
     if (!conn.playerId) return;

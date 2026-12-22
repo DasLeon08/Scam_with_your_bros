@@ -1,4 +1,4 @@
-# Toki-Eintrag: Scam with your Bros · Version 1.5
+# Toki-Eintrag: Scam with your Bros · Version 1.6
 
 Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werden beim Upload übernommen.
 
@@ -11,11 +11,11 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 | Highscore | Bro-Bucks des Teams pro Tag, höher ist besser |
 | Engine | HTML/TypeScript (Vite) |
 | Sprachen | Deutsch und Englisch (Menüs und Anrufer) |
-| Version | 1.5 «Das Finale, deine Karriere und Englisch» |
+| Version | 1.6 «Der Maulwurf, Weiterverbinden und Weihnachten» |
 | Cover (16:9) | `client/public/cover.png` (1280×720) |
 | Titelbild (quadratisch) | `toki/square.png` (1024×1024) |
 | Banner Startseite | `toki/banner.png` (1600×800, 2:1) |
-| Screenshots | `client/public/shots/1.png` bis `4.png`: Lobby, Gespräch, Fake-Hacking, Finale |
+| Screenshots | `client/public/shots/1.png` bis `4.png`: Lobby, Gespräch, Krisensitzung, Finale |
 
 ## Beschreibung (Deutsch)
 
@@ -24,7 +24,7 @@ Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Ve
 Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt im Team ihren
 Comic-Desktop für nützliche Infos, passt auf den Scambaiter auf, der zurückschlägt, knackt die Tagesquote
 und übersteht die Chef-Bewertung. Nach fünf Tagen wartet das Finale mit dem Grosskunden.
-Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch.
+Wer mag, spielt mit einem Maulwurf im Team, der heimlich sabotiert. Sammelt Erfahrung, steigt auf und schaltet Hüte frei. Auf Deutsch und Englisch.
 Räume sind privat: Erstelle einen und teile den 5-stelligen Code.
 
 ## Description (English)
@@ -33,13 +33,21 @@ A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (a
 call center in the world. Smart fictional callers phone in with their own personalities and a trust bar.
 Talk them into the silliest stories ("Your toaster has a virus!"), hack their cartoon desktop as a team to dig up
 useful intel, watch out for the scambaiter who strikes back, hit the daily quota and survive the boss's review.
-After five days the big client calls for the finale. Earn experience, climb the career ladder and unlock hats.
+After five days the big client calls for the finale. If you like, play with a mole on the team who secretly sabotages the shift. Earn experience, climb the career ladder and unlock hats.
 In English and German. Rooms are private: create one and share the 5-character code.
 
 ## Steuerung
 
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
+
+## Update-Notizen 1.6
+
+- Neu: Der Maulwurf! Ab 3 Spielern sabotiert einer heimlich die Schicht. Am Feierabend stimmt ihr ab, wer es war (der Host schaltet ihn in der Lobby ein)
+- Neu: «Ich verbinde Sie weiter»: Gib einen Anruf an einen Kollegen, der eine Rolle spielt, vom Trost-Telefon bis zur Gewinnshow
+- Weihnachts-Schicht bis 6. Januar: Renate Rentier ruft an, der Christbaum hat Höhenangst, und Chef Bruno trägt eine Mütze
+- Zwei neue Hüte: Maulwurf und Wichtelmütze
+- Behoben: Harmlose Sätze wie «Auf jeden Fall!» machten Anrufer misstrauisch
 
 ## Update-Notizen 1.5
 

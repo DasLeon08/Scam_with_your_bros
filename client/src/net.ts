@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type ServerMsg } from "@bros/shared";
+import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type Secret, type ServerMsg } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -40,6 +40,8 @@ export interface ConnHandlers {
   onWelcome(you: string, state: RoomState): void;
   onState(state: RoomState): void;
   onEvent(event: GameEvent): void;
+  /** Only for me: am I the mole? */
+  onSecret(secret: Secret | null): void;
   onClosed(reason: "not_found" | "full" | "offline" | "replaced" | "restarted"): void;
   /** The connection dropped and is being restored (true), or is back (false). */
   onReconnecting(on: boolean): void;
@@ -113,6 +115,9 @@ export class Connection {
           break;
         case "event":
           this.h.onEvent(msg.event);
+          break;
+        case "secret":
+          this.h.onSecret(msg.secret);
           break;
         case "pong":
           this.offset = msg.now - (msg.c + Date.now()) / 2;

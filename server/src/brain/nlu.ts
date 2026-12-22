@@ -75,11 +75,17 @@ export interface Hit {
   negated: boolean;
 }
 
+/** "virus" is in "toastervirus", but "lüge" is not in "kluge": what stands before it must be able to be a word. */
+function inCompound(t: string, part: string): boolean {
+  const at = t.indexOf(part);
+  return at === 0 || (at >= 3 && /[aeiouy]/.test(t.slice(0, at)));
+}
+
 function tokenMatches(t: string, lw: string, lang: Lang): boolean {
   const sw = stem(lw, lang);
   if (t === lw || stem(t, lang) === sw) return true;
   // German glues words together ("Toastervirus", "Möwenfutter"); English only adds endings ("ideal" is no "deal")
-  if (sw.length >= 4 && (lang === "de" ? fold(t).includes(sw) : t.startsWith(sw) && t.length - sw.length <= 3)) return true;
+  if (sw.length >= 4 && (lang === "de" ? inCompound(fold(t), sw) : t.startsWith(sw) && t.length - sw.length <= 3)) return true;
   const typos = lw.length >= 9 ? 2 : 1;
   if (lw.length < 6 || t.length < 5 || Math.abs(t.length - lw.length) > typos) return false;
   return levenshtein(fold(t), fold(lw)) <= typos;
@@ -93,8 +99,8 @@ export function findHits(text: string, toks: string[], words: string[], lang: La
   for (const w of words) {
     const lw = normalize(w);
     if (lw.includes(" ")) {
-      // whole words in English ("is ill" is not in "this illusion"), any place in German
-      const at = lang === "de" ? norm.indexOf(lw) : norm.replace(/[^a-z0-9]/g, " ").indexOf(` ${lw} `) + 1;
+      // whole words in English ("is ill" is not in "this illusion"), the start of a word in German ("eine Falle" is not in "keine Falle")
+      const at = lang === "de" ? norm.indexOf(` ${lw}`) + 1 : norm.replace(/[^a-z0-9]/g, " ").indexOf(` ${lw} `) + 1;
       if (at <= 0) continue;
       const before = norm.slice(Math.max(0, at - 24), at).trim().split(/\s+/).slice(-REACH[lang]);
       hits.push({ word: w, negated: before.some((b) => no.has(b)) });
@@ -174,9 +180,9 @@ const LEX_DE: Partial<Record<Intent, string[]>> = {
   empathy: ["verstehe", "verständlich", "keine sorge", "ich höre", "nachvollziehbar", "tut mir leid", "beruhigen", "keine angst", "kenne das", "geht mir auch so", "zu recht", "berechtigt"],
   joke: ["haha", "hihi", "lol", "witz", "😂", "😄", "🤣", "xd", "lustig", "spass"],
   rude: ["dumm", "idiot", "blöd", "bloed", "halt die klappe", "klappe", "du spinnst", "lächerlich", "trottel", "depp", "nervig", "verpiss", "schnauze", "doof", "alte schachtel"],
-  data: ["passwort", "password", "pin", "iban", "kontonummer", "kreditkarte", "karte", "cvv", "ausweis", "ahv", "sozialversicherung", "tan", "zugangsdaten", "login", "bankdaten", "geheimzahl", "sicherheitscode", "adresse", "geburtsdatum"],
-  reassure: ["seriös", "serioes", "garantiert", "offiziell", "zertifiziert", "sicher", "vertrauen", "versprochen", "geprüft", "geprueft", "ehrlich", "wirklich", "echt", "staatlich", "geprüfte"],
-  doubt: ["betrug", "abzocke", "scam", "falle", "lüge", "luege", "fake"],
+  data: ["passwort", "password", "pin", "iban", "kontonummer", "kreditkarte", "kartennummer", "ihre karte", "deine karte", "cvv", "ausweis", "ahv", "sozialversicherung", "tan", "zugangsdaten", "login", "bankdaten", "geheimzahl", "sicherheitscode", "adresse", "geburtsdatum"],
+  reassure: ["seriös", "keine falle", "serioes", "garantiert", "offiziell", "zertifiziert", "sicher", "vertrauen", "versprochen", "geprüft", "geprueft", "ehrlich", "wirklich", "echt", "staatlich", "geprüfte"],
+  doubt: ["betrug", "betrügen", "betrüger", "abzocke", "scam", "eine falle", "in die falle", "lüge", "luege", "gelogen", "fake"],
   gift: ["gratis", "rabatt", "geschenk", "bonus", "sonderangebot", "extra", "umsonst", "aktion", "prämie", "praemie", "obendrauf"],
   bye: ["tschüss", "tschuess", "auf wiederhören", "bye", "ciao", "adieu", "bis bald", "schönen tag"],
   polite: ["bitte", "danke", "gerne", "freundlich", "herzlich", "merci"],

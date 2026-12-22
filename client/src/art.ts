@@ -16,6 +16,8 @@ const hats: Record<string, string> = {
   halo: `<ellipse cx="50" cy="4" rx="24" ry="7" fill="none" stroke-width="9"/><ellipse cx="50" cy="4" rx="24" ry="7" fill="none" stroke="#ffd76a" stroke-width="5"/>`,
   toaster: `<path d="M38 -2 Q36 -16 48 -14 L52 -14 Q64 -16 62 -2Z" fill="#e8b04a"/><rect x="26" y="-3" width="48" height="26" rx="8" fill="#ffc63b"/><path d="M34 -1 L66 -1" stroke-width="4"/><path d="M74 6 L80 6" stroke-width="5"/><circle cx="44" cy="11" r="2.200" fill="${INK}" stroke="none"/><circle cx="56" cy="11" r="2.200" fill="${INK}" stroke="none"/><path d="M46 16 Q50 19 54 16" fill="none" stroke-width="2"/>`,
   cat: `<path d="M27 26 L24 0 L44 16Z M73 26 L76 0 L56 16Z" fill="#ff9a3c"/><path d="M30 20 L29 9 L37 15Z M70 20 L71 9 L63 15Z" fill="#ff9aa8" stroke="none"/><path d="M14 54 L30 56 M14 62 L30 60 M86 54 L70 56 M86 62 L70 60" stroke-width="2"/>`,
+  mole: `<path d="M30 22 Q32 4 50 4 Q68 4 70 22Z" fill="#7a4b2a"/><path d="M36 22 Q36 -10 50 -10 Q64 -10 64 22Z" fill="#4a4458"/><circle cx="45" cy="2" r="1.800" fill="#fff" stroke="none"/><circle cx="55" cy="2" r="1.800" fill="#fff" stroke="none"/><ellipse cx="50" cy="7" rx="4" ry="3" fill="#ff8a9b" stroke-width="2"/><path d="M34 18 l-6 -4 M66 18 l6 -4" stroke="#ff8a9b" stroke-width="5"/>`,
+  elf: `<path d="M24 28 Q30 0 56 -10 Q78 -14 84 4 Q72 0 68 8 Q76 16 76 28Z" fill="#3fae5a"/><path d="M20 30 L30 22 L36 32 L44 22 L50 32 L58 22 L64 32 L72 22 L80 30 Q50 38 20 30Z" fill="#ff4d4d"/><circle cx="84" cy="7" r="6" fill="#ffc63b"/>`,
   storm: `<path d="M26 14 Q14 14 17 3 Q20 -7 32 -4 Q36 -18 51 -15 Q66 -14 68 -3 Q84 -5 83 6 Q82 15 70 14Z" fill="#8f86c9"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="${INK}" stroke-width="7"/><path d="M52 14 L44 26 L52 26 L47 38" fill="none" stroke="#ffc63b" stroke-width="3.500"/>`,
 };
 export const hatArt = (id: string, w: number) => S(w, `<g transform="translate(0,38)">${id === "shades" ? `<g transform="translate(0,-38)">${hats.shades}</g>` : hats[id] || `<path d="M34 -6 L66 26 M66 -6 L34 26" stroke="#b9a982" stroke-width="6"/>`}</g>`, "12 10 76 58");
@@ -179,6 +181,15 @@ const donner = (w: number, mood = "") => {
   ${face[mood] ?? face.streng}`);
 };
 
+const rentier = (w: number) =>
+  S(w, `<path d="M14 100 Q18 76 50 76 Q82 76 86 100Z" fill="#a86b3c"/>
+  <path d="M34 34 Q22 24 20 6 M24 20 L10 16 M29 27 L16 30 M66 34 Q78 24 80 6 M76 20 L90 16 M71 27 L84 30" fill="none" stroke="${INK}" stroke-width="10"/><path d="M34 34 Q22 24 20 6 M24 20 L10 16 M29 27 L16 30 M66 34 Q78 24 80 6 M76 20 L90 16 M71 27 L84 30" fill="none" stroke="#e0b37a" stroke-width="5"/>
+  <path d="M28 44 Q12 38 12 50 Q20 58 30 52Z M72 44 Q88 38 88 50 Q80 58 70 52Z" fill="#a86b3c"/>
+  <path d="M27 50 Q27 28 50 28 Q73 28 73 50 Q73 62 66 72 Q50 84 34 72 Q27 62 27 50Z" fill="#c2834d"/>
+  <ellipse cx="50" cy="67" rx="19" ry="13" fill="#ecc79b"/><ellipse cx="50" cy="60" rx="8" ry="5" fill="#4a2f1e"/><path d="M43 72 Q50 76 57 72" fill="none"/>
+  <path d="M35 46 L46 46 M54 46 L65 46" stroke-width="4"/><path d="M37 50 Q41 53 45 50 M55 50 Q59 53 63 50" fill="none" stroke-width="2.500"/>
+  <path d="M26 80 Q50 94 74 80 L78 90 Q50 104 22 90Z" fill="#ff4d4d"/><circle cx="38" cy="90" r="4.500" fill="#ffc63b"/><circle cx="50" cy="93" r="4.500" fill="#ffc63b"/><circle cx="62" cy="90" r="4.500" fill="#ffc63b"/>`);
+
 const unknown = (w: number) =>
   S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#4a4560"/>
   <circle cx="50" cy="46" r="25" fill="#3a3550"/>
@@ -207,12 +218,24 @@ export function caller(avatar: string, w: number, reveal = false): string {
     case "zwirbel": return zwirbel(w);
     case "dezibel": return dezibel(w);
     case "trudi": return trudi(w, reveal);
+    case "rentier": return rentier(w);
     case "agent": return agent(w, reveal);
     default: return unknown(w);
   }
 }
 
+/** A mole looking out of its heap. */
+export const mole = (w: number) =>
+  S(w, `<path d="M6 100 Q14 72 50 72 Q86 72 94 100Z" fill="#7a4b2a"/><path d="M24 84 Q22 26 50 26 Q78 26 76 84 Q50 94 24 84Z" fill="#4a4458"/><path d="M34 84 Q34 60 50 60 Q66 60 66 84 Q50 90 34 84Z" fill="#6b6480" stroke="none"/>
+  <rect x="26" y="40" width="20" height="13" rx="6" fill="${INK}"/><rect x="54" y="40" width="20" height="13" rx="6" fill="${INK}"/><path d="M46 45 L54 45" stroke-width="4"/><path d="M31 44 L36 44 M59 44 L64 44" stroke="#fff" stroke-width="2"/>
+  <ellipse cx="50" cy="60" rx="8" ry="6" fill="#ff8a9b"/><path d="M44 72 Q50 77 56 72" fill="none"/><path d="M20 82 l-9 -6 M22 87 l-11 0 M80 82 l9 -6 M78 87 l11 0" stroke="#ff8a9b" stroke-width="6"/><path d="M14 98 q6 -6 12 0 M70 98 q6 -6 12 0" fill="none"/>`);
+
 export { unknown };
+
+/** In the Christmas season Bruno wears a hat (not voluntarily). */
+let festive = false;
+export const setFestive = (on: boolean) => void (festive = on);
+const brunosHat = () => (festive ? `<g transform="translate(-1,-7)">${hats.elf}</g>` : "");
 
 export const boss = (w = 64) =>
   S(w, `<path d="M6 100 Q10 70 50 68 Q90 70 94 100Z" fill="#3b3b4f"/>
@@ -222,7 +245,7 @@ export const boss = (w = 64) =>
   <path d="M33 36 L45 40 M67 36 L55 40" stroke-width="5"/>
   <circle cx="41" cy="45" r="3" fill="${INK}" stroke="none"/><circle cx="59" cy="45" r="3" fill="${INK}" stroke="none"/>
   <path d="M28 56 Q38 48 50 54 Q62 48 72 56 Q62 62 50 58 Q38 62 28 56Z" fill="#222"/>
-  <ellipse cx="50" cy="64" rx="8" ry="5" fill="#8c1c2e"/>`);
+  <ellipse cx="50" cy="64" rx="8" ry="5" fill="#8c1c2e"/>${brunosHat()}`, festive ? "0 -22 100 122" : undefined);
 
 export const bossBig = () =>
   S(420, `<g transform="translate(0,6)">
@@ -234,8 +257,8 @@ export const bossBig = () =>
   <circle cx="41" cy="45" r="3" fill="${INK}" stroke="none"/><circle cx="59" cy="45" r="3" fill="${INK}" stroke="none"/>
   <path d="M28 56 Q38 48 50 54 Q62 48 72 56 Q62 62 50 58 Q38 62 28 56Z" fill="#222"/>
   <ellipse cx="50" cy="63" rx="7" ry="4" fill="#8c1c2e"/>
-  <g transform="translate(70,58) rotate(-20)"><path d="M0 4 L10 0 L26 -8 L26 22 L10 14 L0 10Z" fill="#ff5d8f"/><rect x="-6" y="3" width="8" height="8" rx="2" fill="#ddd"/></g>
-  </g>`);
+  <g transform="translate(70,58) rotate(-20)"><path d="M0 4 L10 0 L26 -8 L26 22 L10 14 L0 10Z" fill="#ff5d8f"/><rect x="-6" y="3" width="8" height="8" rx="2" fill="#ddd"/></g>${brunosHat()}
+  </g>`, festive ? "0 -14 100 114" : undefined);
 
 export const crown = () => S(44, `<path d="M8 30 L12 10 L22 22 L30 6 L38 22 L48 10 L52 30Z" fill="#ffc63b" transform="scale(.7) translate(2,6)"/>`, "0 0 40 30");
 export const star = (on: boolean) => S(54, `<path d="M50 6 L62 36 L94 38 L69 58 L78 90 L50 72 L22 90 L31 58 L6 38 L38 36Z" fill="${on ? "#ffc63b" : "#fff"}" stroke-width="5"/>`);
@@ -270,3 +293,16 @@ export const item: Record<string, string> = {
 
 export const phone = (w = 60) =>
   S(w, `<path d="M20 70 Q16 40 50 38 Q84 40 80 70 Z" fill="#ff5d8f"/><rect x="14" y="70" width="72" height="16" rx="6" fill="#ff5d8f"/><path d="M26 30 Q50 14 74 30" fill="none" stroke-width="6"/><rect x="18" y="22" width="16" height="14" rx="5" fill="#fff4dc"/><rect x="66" y="22" width="16" height="14" rx="5" fill="#fff4dc"/><circle cx="50" cy="58" r="8" fill="#fff"/>`);
+
+/** Falling snow behind the panels and a string of lights along the top. */
+export const snow = () => {
+  const flakes = Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 29) % 100}%; width:${5 + (i % 4) * 2}px; height:${5 + (i % 4) * 2}px; animation-duration:${9 + (i % 7) * 1.7}s; animation-delay:-${(i * 1.9) % 16}s"></i>`).join("");
+  const colors = ["#ff4d4d", "#ffc63b", "#5be3b0", "#7cc8ff"];
+  const lights = Array.from({ length: 26 }, (_, i) => {
+    const x = 25 + i * 49.2;
+    const y = 4 + Math.sin(((i % 5) / 4) * Math.PI) * 9;
+    return `<circle cx="${x}" cy="${y + 6}" r="5" fill="${colors[i % 4]}" style="animation-delay:${(i % 4) * 0.4}s"/>`;
+  }).join("");
+  const cord = Array.from({ length: 6 }, (_, k) => `Q${148 + k * 246} 24 ${271 + k * 246} 4`).join(" ");
+  return `<div class="snow" aria-hidden="true">${flakes}<svg width="1280" height="26" viewBox="0 0 1280 26"><path d="M0 2 ${cord}" fill="none" stroke="${INK}" stroke-width="2.500"/><g stroke="${INK}" stroke-width="2">${lights}</g></svg></div>`;
+};
