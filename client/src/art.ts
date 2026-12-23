@@ -1,8 +1,7 @@
 import type { Season } from "@bros/shared";
 /** All game art: original SVG figures drawn in code. */
-const INK = "#1b1530";
-const S = (w: number, inner: string, vb = "0 0 100 100") =>
-  `<svg viewBox="${vb}" width="${w}" height="${w}" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${inner}</svg>`;
+import { figure } from "./figures";
+import { INK, S } from "./svg";
 
 /** These sit in the face and need no room above the head. */
 const FACE = ["shades", "mustache"];
@@ -226,6 +225,8 @@ export const intern = (w: number) =>
 
 export function caller(avatar: string, w: number, reveal = false): string {
   if (avatar.startsWith("donner")) return donner(w, avatar.split("-")[1]);
+  const drawn = figure(avatar, w);
+  if (drawn) return drawn;
   switch (avatar) {
     case "gustav": return gustav(w);
     case "kiki": return kiki(w);
@@ -313,6 +314,8 @@ export const item: Record<string, string> = {
 
 /** In the office from the first day: Gudrun at the window, and the printer. */
 export const pigeon = S(86, `<rect x="8" y="8" width="84" height="76" rx="4" fill="#bfe6ff"/><path d="M50 8 V84 M8 44 H92" stroke-width="4" stroke="#fff4dc"/><path d="M4 86 H96" stroke-width="8" stroke="#a5673f"/><path d="M30 80 Q24 54 44 50 Q48 32 60 34 Q72 36 70 52 Q74 76 54 82Z" fill="#9aa3b8"/><path d="M34 74 Q46 58 58 70 Q50 80 34 74Z" fill="#7a839b"/><circle cx="61" cy="43" r="3" fill="${INK}"/><path d="M70 45 L80 49 L70 51Z" fill="#ffc63b"/><path d="M48 82 V88 M57 82 V88" stroke="#ff5d8f"/>`);
+/** Gudrun again, this time with a receiver in her beak. */
+export const thief = S(120, `<path d="M20 74 Q6 70 4 84 Q18 90 30 82Z" fill="#7a839b"/><path d="M22 80 Q14 44 44 38 Q50 14 68 18 Q84 22 80 42 Q86 76 56 84 Q36 90 22 80Z" fill="#9aa3b8"/><path d="M26 74 Q34 44 60 60 Q56 80 26 74Z" fill="#7a839b"/><path d="M50 40 Q62 48 78 40" fill="none" stroke="#5be3b0" stroke-width="5"/><circle cx="67" cy="30" r="5" fill="#fff"/><circle cx="68" cy="30" r="2.500" fill="${INK}" stroke="none"/><path d="M61 23 L72 25" /><path d="M80 34 L92 38 L80 42Z" fill="#ffc63b"/><path d="M44 86 V95 M58 86 V95" stroke="#ff5d8f"/><g transform="translate(84,30) rotate(28)"><path d="M0 0 Q12 -10 26 0" fill="none" stroke-width="7" stroke="#ff5d8f"/><rect x="-5" y="-2" width="10" height="12" rx="4" fill="#ff5d8f"/><rect x="21" y="-2" width="10" height="12" rx="4" fill="#ff5d8f"/></g>`, "0 8 116 92");
 export const printer = S(86, `<path d="M30 40 V10 H70 V40" fill="#fff"/><path d="M39 24 l3 -6 4 4 h8 l4 -4 3 6 q0 12 -11 12 q-11 0 -11 -12Z" fill="#ffc63b" stroke-width="2"/><path d="M46 28 v1 M54 28 v1" stroke-width="3"/><rect x="12" y="38" width="76" height="38" rx="7" fill="#c3a6ff"/><rect x="24" y="62" width="52" height="24" rx="3" fill="#fff"/><path d="M32 70 H68 M32 77 H58" stroke-width="2.5"/><circle cx="76" cy="50" r="4" fill="#ff4d4d"/><circle cx="64" cy="50" r="4" fill="#5be3b0"/>`);
 
 export const phone = (w = 60) =>

@@ -2,6 +2,8 @@
  * All game content: fictional callers, absurd schemes ("Maschen") and shop items.
  * Everything here is invented and deliberately silly. No real companies, no real methods.
  */
+import { MORE_CALLERS } from "./callers";
+import { MORE_BIG_SCHEMES, MORE_CLIENTS } from "./clients";
 import type { Lang } from "./lang";
 import type { Season } from "./season";
 
@@ -25,6 +27,21 @@ export interface BigMood {
   hint: string;
   /** What he says when the mood starts. */
   enter: string[];
+}
+
+/** What makes a persona a client for the finale. */
+export interface BigClient {
+  moods: BigMood[];
+  /** Their own scheme (see BIG_SCHEMES). */
+  scheme: string;
+  /** Something that always pleases them. match: a regular expression; caps: writing in capitals. */
+  trick: { emoji: string; hint: string; note: string; match?: string; caps?: boolean };
+  /** What Bruno says when they call, when the team has won, and when they hung up. */
+  boss: string;
+  won: string;
+  lost: string;
+  /** "Mood swing! Now he is …" */
+  swing: string;
 }
 
 export interface Persona {
@@ -67,7 +84,7 @@ export interface Persona {
     exposed: string[];
   };
   /** The big client of the finale. */
-  big?: { moods: BigMood[] };
+  big?: BigClient;
 }
 
 export const PERSONAS: Persona[] = [
@@ -466,6 +483,7 @@ export const PERSONAS: Persona[] = [
       exposed: ["Verflixt und zugestrickt! Woher wisst ihr das? Inspektorin Keks zieht sich zurück. *legt auf*"],
     },
   },
+  ...MORE_CALLERS,
 ];
 
 
@@ -698,10 +716,10 @@ export const MISSIONS: MissionDef[] = [
 export const BIG_DEAL = 400;
 
 /** "Oma Lotte Löffel" → "Lotte", "Prof. Dr. Balduin Knopf" → "Balduin", "Bro Bernd" → "Bernd". */
-export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director )/, "").split(" ")[0];
+export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
 
-/** The finale: one caller for the whole team. */
-export const BIG_CLIENT: Persona = {
+/** The finale: one caller for the whole team. More of them are in clients.ts. */
+const DONNER: Persona = {
   id: "donner",
   name: "Direktor Donnerwetter",
   tagline: "Konzernchef, 59 · besitzt 4000 Toaster und einen Vulkan",
@@ -731,6 +749,12 @@ export const BIG_CLIENT: Persona = {
     timeout: ["Fünf Minuten sind um! Zeit ist Geld, und mein Geld bleibt hier. *KNALL*"],
   },
   big: {
+    scheme: "mega",
+    trick: { emoji: "📢", hint: "SCHREIBT GROSS! Er mag es laut.", note: "schön laut", caps: true },
+    boss: "Der GROSSKUNDE! Wenn ihr DEN überzeugt, tanze ich auf dem Tisch!",
+    swing: "Stimmungswechsel! Jetzt ist er",
+    won: "4000 Toaster! VIERTAUSEND! Ich habe etwas im Auge. Das ist nur Kaffee. Bros, ihr seid LEGENDEN! Ab jetzt heisst die Firma «Eure Bros Inc.»!",
+    lost: "Er hat aufgelegt. Der Grosskunde. Hat. Aufgelegt. Ich gehe jetzt auf den Balkon und schreie kurz. Dann versuchen wir es nochmal.",
     moods: [
       { id: "streng", emoji: "🧐", label: "streng", hint: "Er will Zahlen, Fakten und Garantien.", enter: ["Genug geplaudert! Ich will FAKTEN! Zahlen! Beweise! Schwarz auf weiss!", "So, jetzt mal ernsthaft. Mein Vorstand hört mit. Womit belegen Sie das?"] },
       { id: "gelangweilt", emoji: "🥱", label: "gelangweilt", hint: "Er will Witze, Tempo und Geschenke.", enter: ["GÄÄÄHN. Das ist ja langweiliger als mein Vulkan. Unterhalten Sie mich!", "Ich schlafe gleich ein! Mehr Schwung! Mehr Spass! MEHR!"] },
@@ -739,7 +763,7 @@ export const BIG_CLIENT: Persona = {
   },
 };
 
-export const BIG_SCHEME: Scheme = {
+const MEGA: Scheme = {
   id: "mega",
   title: "Alle Ihre Geräte sind gleichzeitig krank",
   emoji: "🏭🤒",
@@ -751,3 +775,7 @@ export const BIG_SCHEME: Scheme = {
   dept: "Grosskunden-Notfälle",
   pitch: ["Alle Ihre Geräte sind gleichzeitig krank, vom Toaster bis zum Kühlschrank!", "Ein Toaster hat die anderen angesteckt. Jetzt haben alle 4000 Fieber!"],
 };
+
+/** Who may call for the finale, and what is wrong at their place. */
+export const BIG_CLIENTS: Persona[] = [DONNER, ...MORE_CLIENTS];
+export const BIG_SCHEMES: Scheme[] = [MEGA, ...MORE_BIG_SCHEMES];

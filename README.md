@@ -38,13 +38,24 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    - ⚡ **Stromausfall** (8 s): Niemand kann tippen oder hacken. Anrufer und Timer warten so lange.
    - ☕ **Kaffee-Rush** (25 s): +3 Vertrauen auf jede Nachricht.
    - 📞 **Ansturm:** Drei Telefone klingeln gleichzeitig.
+   - 🖨️ **Der Drucker druckt Geld** (15 s): Scheine fallen über alle Bildschirme. Wer einen antippt, holt Bro-Bucks.
+   - 🐦 **Gudrun klaut die Hörer:** Kein Telefon geht, bis das Team die Taube oft genug angetippt hat. Danach +4 Vertrauen.
+   - 🛗 **Der Chef steckt im Aufzug** (35 s): Fehler kosten nur halb so viel Vertrauen.
+   - 🔁 **Verdrehte Leitung** (25 s): Alle Anrufer reden rückwärts. Wer trotzdem weiterredet, bekommt +3.
+   - 🤭 **Schluckauf** (25 s): In jedem Satz steht ein *hicks*, und die Anrufer finden es süss: +3.
+   - 🎂 **Bruno hat Geburtstag** (30 s): Jeder Glückwunsch, per Knopf oder im Chat, bringt 40 Bro-Bucks.
+
+   Jedes Ereignis kommt einmal, bevor sich eines wiederholt. Ist ein Bro der Chef, fallen Brunos eigene weg.
 7. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
 8. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
-9. **Das Finale:** Nach Tag 5 ruft der Grosskunde an, Direktor Donnerwetter mit 4000 Toastern. Alle führen dasselbe
+9. **Das Finale:** Nach Tag 5 ruft einer von vier Grosskunden an, und niemand weiss vorher, wer: Direktor
+   Donnerwetter, die Operndiva Aurelia Arie, Botschafter Blubb von Zorp 7 oder Königin Ennuia die Dritte. Jeder hat drei
+   eigene Launen, eine eigene Masche und einen Trick, der immer gut ankommt (singen, «Blubb» sagen, «Eure Majestät»,
+   GROSS schreiben). Wer verliert, versucht es beim selben nochmal. Mit `FINALE=arie` legt der Server jemanden fest. Alle führen dasselbe
    Gespräch, und das Telefon wandert nach jedem Satz zum nächsten Bro. Wer nicht dran ist, hört mit, flüstert Tipps
-   oder hackt. Seine Laune wechselt zweimal (streng, gelangweilt, gerührt), und jede Laune will etwas anderes hören.
+   oder hackt. Die Laune wechselt zweimal (bei Donnerwetter: streng, gelangweilt, gerührt), und jede Laune will etwas anderes hören.
    Wer 45 Sekunden schweigt, verliert Vertrauen und gibt das Telefon ab. Je mehr Sterne ihr gesammelt habt,
-   desto freundlicher startet er.
+   desto besser ist die Laune am Anfang.
 10. **Abspann:** Statistik, ein Titel für jeden Bro und der Spruch des Spiels. Danach entscheidet der Host:
     nochmal versuchen (wenn es schiefging), neues Spiel oder endlos weiter.
 
@@ -63,7 +74,7 @@ jede. Passt die Lösung genau zum Problem, bringt sie 260 statt 190 Bro-Bucks. J
 Eine Eigenbau-Masche besteht nur aus ihrer Kennung (`x-umbrella-haunted-ghosts`), Server und Client setzen sie
 beide aus den Teilen in `shared/src/workshop.ts` zusammen.
 
-**💬 Geschichten:** Fünf Geschichten laufen über mehrere Tage. Mitten im Gespräch fragt ein Anrufer um Rat, zum Beispiel
+**💬 Geschichten:** Zehn Geschichten laufen über mehrere Tage. Mitten im Gespräch fragt ein Anrufer um Rat, zum Beispiel
 ob Gustav die Dame beim Bäcker ansprechen soll. Zwei Antworten stehen zur Wahl, beide geben +4 Vertrauen, aber sie haben
 Folgen: Am nächsten Tag steht es in der Büro-Zeitung, die nächste Frage hängt davon ab, und der Abspann erzählt eins von
 drei Enden. Wer etwas auf dem Herzen hat, trägt in der Leitung das Schild «Braucht Rat» (`shared/src/stories.ts`).
@@ -275,6 +286,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Büro-Ereignisse:** Computer und Handy fangen Scheine, verscheuchen die Taube und gratulieren dem Chef.
 - **Minispiele:** Ein Bot spielt alle sieben im Browser und nutzt nur, was auf dem Bildschirm steht.
 - **Soundboard, Büro und Ton-Menü:** Beide Spieler hören und sehen dasselbe, Einstellungen bleiben gespeichert.
 - **Schicht des Tages:** Zwei Fremde bekommen denselben ersten Anrufer, und das Ergebnis landet in der Zwischenablage.
@@ -378,4 +390,4 @@ node scripts/screenshots.mjs
 ## Später
 
 - Sprache (Text-to-Speech geht im Toki-iframe; für Spracheingabe müsste Toki dem iframe `microphone` erlauben)
-- Mehr Anrufer und Maschen
+- Mehr Maschen und Feste

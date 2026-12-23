@@ -88,6 +88,14 @@ describe("understanding the player", () => {
     expect(duify("Haben Sie das gehört? Sie müssen etwas tun, erinnern Sie sich?")).toBe("Hast du das gehört? Du musst etwas tun, erinnerst du dich?");
   });
 
+  it("harmless words with a bad one inside are harmless", () => {
+    for (const word of ["Ostflügel", "Klavierflügel", "Geflügel", "Klappstuhl", "Klappergestell", "Dummy", "Adressbuch", "Schnellhefter"]) {
+      const c = talk(persona("gustav"));
+      expect(c.say(`Da steht noch ein ${word} im Zimmer.`).notes.filter((n) => /verdächtig|unhöflich|Daten|Druck/.test(n)), word).toEqual([]);
+    }
+    expect(talk(persona("gustav")).say("Das war alles eine Lüge!").notes.join()).toContain("verdächtig");
+  });
+
   it("reads numbers, also as words", () => {
     expect(numberWord("zweihundertfünfzig")).toBe(250);
     expect(numberWord("dreihundert")).toBe(300);

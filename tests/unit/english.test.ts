@@ -4,7 +4,7 @@ import { SmartBrain, createMind, read, viewOf, voiceOf } from "../../server/src/
 
 const de = pack("de");
 const en = pack("en");
-const everyone = [...en.personas, en.bigClient];
+const everyone = [...en.personas, ...en.clients];
 const GERMAN = /[äöüßÄÖÜ«»]|\b(und|der|das|ist|nicht|Sie|Ihr|Ihre|ich|wir|für|mit|ein|eine|noch|auch|aber|Anrufer|Masche|Beweis|Preis)\b/;
 
 /** A call in which the player always takes the sentence that fits. Returns everything that was said. */
@@ -38,7 +38,7 @@ describe("both languages", () => {
     };
     for (const lang of ["de", "en"] as const) {
       const w = pack(lang);
-      const cast: [Persona, string | undefined][] = [...w.personas.map((p) => [p, undefined] as [Persona, undefined]), ...w.bigClient.big!.moods.map((m) => [w.bigClient, `${w.bigClient.id}-${m.id}`] as [Persona, string])];
+      const cast: [Persona, string | undefined][] = [...w.personas.map((p) => [p, undefined] as [Persona, undefined]), ...w.clients.flatMap((c) => c.big!.moods.map((m) => [c, `${c.id}-${m.id}`] as [Persona, string]))];
       for (const [p, voiceId] of cast)
         for (const message of lines[lang]) {
           const mind = createMind(0.4);
@@ -66,7 +66,7 @@ describe("the English version", () => {
       else if (Array.isArray(x)) x.forEach(collect);
       else if (x && typeof x === "object") Object.values(x).forEach(collect);
     };
-    collect([en.personas, en.schemes, en.shop, en.missions, en.intern, en.boss, en.happenings, en.bigClient, en.bigScheme, en.roles]);
+    collect([en.personas, en.schemes, en.shop, en.missions, en.intern, en.boss, en.happenings, en.clients, en.bigSchemes, en.roles]);
     collect(STORIES.map((x) => [x.title.en, x.endings.map((e) => e.en), x.steps.map((q) => [q.ask.en, q.askWell?.en, q.choices.map((c) => [c.text.en, c.say.en, c.news?.en])])]));
     collect(QUIRKS.map((q) => [q.name.en, q.card.en]));
     collect([THINGS, TROUBLES, CURES].map((parts) => parts.map((x) => x.en)));
@@ -85,7 +85,7 @@ describe("the English version", () => {
 
   for (const p of everyone.filter((x) => !x.baiter)) {
     it(`${p.name} can be convinced in English`, () => {
-      const schemes = p.big ? [en.bigScheme] : en.schemes;
+      const schemes = p.big ? [en.scheme(p.big.scheme)!] : en.schemes;
       const calls = schemes.map((sc) => call(p, sc, p.big?.moods.map((m) => `${p.id}-${m.id}`)));
       expect(calls.some((c) => c.stuck)).toBe(false);
       expect(calls.filter((c) => c.paid).length).toBeGreaterThanOrEqual(Math.ceil(schemes.length * 0.6));

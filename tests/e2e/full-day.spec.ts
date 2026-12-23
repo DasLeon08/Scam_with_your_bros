@@ -27,6 +27,8 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
       seen.add(ev);
       log.push(`${role} sees event: ${ev}`);
     }
+    // join in: catch a banknote, shoo the pigeon, congratulate the boss
+    await page.locator("#events [data-join]:not(.gone)").first().dispatchEvent("pointerdown", undefined, { timeout: 100 }).catch(() => {});
     if (await page.locator("#whisper").count()) {
       // listening in: whisper the first idea, then go back to the office
       await tryClick(page, ".sugg [data-act=whisperins]");

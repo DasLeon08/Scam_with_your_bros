@@ -1,6 +1,7 @@
 /** The shift of the day: the same callers, schemes, task and events for everyone, decided by the date alone. */
 import { MISSIONS, PERSONAS, SCHEMES, type MissionDef } from "./content";
 import type { HappeningId } from "./protocol";
+import { HAPPENINGS } from "./rules";
 
 export const DAILY = { seconds: 240, callers: 45 };
 
@@ -58,7 +59,7 @@ export function dailyPlan(date: string): DailyPlan {
   callers.splice(3 + Math.floor(random() * 3), 0, shuffle(PERSONAS.filter((p) => p.baiter).map((p) => p.id))[0]);
   let vip = 1 + Math.floor(random() * 5);
   while (PERSONAS.find((p) => p.id === callers[vip])!.baiter) vip++;
-  const events = shuffle<HappeningId>(["boss", "blackout", "coffee", "rush"]).slice(0, 2);
+  const events = shuffle(Object.keys(HAPPENINGS) as HappeningId[]).slice(0, 2);
   return {
     date,
     callers: callers.slice(0, DAILY.callers),

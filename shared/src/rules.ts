@@ -70,6 +70,8 @@ export const FINALE = {
   trustPerStar: 6,
   /** Seconds the last words stay on screen before the credits. */
   linger: 6,
+  /** For doing what always pleases this client (singing, "Your Majesty", …). */
+  trick: 3,
 };
 
 /** Putting a call through to a colleague who plays a role (once per call). */
@@ -142,7 +144,29 @@ export const HAPPENINGS = {
   blackout: { emoji: "⚡", title: "Stromausfall!", text: "Niemand kann tippen. Die Anrufer warten so lange.", seconds: 8 },
   coffee: { emoji: "☕", title: "Kaffee-Rush!", text: "Alle sind gut drauf: +3 Vertrauen pro Nachricht.", seconds: 25 },
   rush: { emoji: "📞", title: "Ansturm!", text: "Drei Telefone klingeln gleichzeitig!", seconds: 6 },
+  money: { emoji: "🖨️", title: "Der Drucker druckt Geld!", text: "Fangt die Scheine, bevor der Chef sie sieht!", seconds: 15 },
+  pigeon: { emoji: "🐦", title: "Gudrun klaut die Hörer!", text: "Kein Telefon geht mehr. Tippt auf die Taube, bis sie aufgibt!", seconds: 20 },
+  lift: { emoji: "🛗", title: "Der Chef steckt im Aufzug!", text: "Sturmfrei: Fehler kosten nur halb so viel Vertrauen.", seconds: 35 },
+  backwards: { emoji: "🔁", title: "Verdrehte Leitung!", text: "Alle Anrufer reden rückwärts. Wer trotzdem weiterredet, bekommt +3 Vertrauen.", seconds: 25 },
+  hiccup: { emoji: "🤭", title: "Schluckauf!", text: "Alle Bros hicksen am Telefon. Die Anrufer finden das süss: +3 Vertrauen.", seconds: 25 },
+  cake: { emoji: "🎂", title: "Chef Bruno hat Geburtstag!", text: "Schon wieder! Jeder Glückwunsch im Team-Chat bringt Bro-Bucks.", seconds: 30 },
 } as const;
+
+/** Numbers for the events you can join in. */
+export const EVENTS = {
+  /** Banknotes: how many (plus some per player), and what each one is worth (times the size of the team). */
+  notes: 10,
+  notesPerPlayer: 2,
+  note: 12,
+  /** Taps until the pigeon gives up (plus some per player), and the trust every caller gains when she does. */
+  pigeon: 3,
+  pigeonPerPlayer: 2,
+  pigeonTrust: 4,
+  /** For every player who congratulates the boss. */
+  wish: 40,
+  /** backwards, hiccup */
+  trust: 3,
+};
 
 export function starsFor(bucks: number, quota: number): number {
   const r = quota > 0 ? bucks / quota : 0;

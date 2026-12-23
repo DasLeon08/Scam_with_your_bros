@@ -3,6 +3,7 @@ import {
   CHIEF,
   COLORS,
   DAILY,
+  EVENTS,
   FINALE,
   FUN,
   HACK_KINDS,
@@ -89,6 +90,8 @@ export interface EngineIO {
   daySecondsOverride?: number;
   /** false: no random office events (tests that need a calm day). */
   happenings?: boolean;
+  /** Which client calls for the finale (default: somebody new every time). */
+  bigClient?: string;
   /** Which season it is (default: none). */
   season?: () => Season | null;
   /** These callers ring first, in this order (tests). */
@@ -153,6 +156,16 @@ interface Call {
 interface Hack extends HackView {
   closeAt: number;
 }
+
+/** "Hallo Leon!" → "!noeL ollaH" */
+const backwards = (text: string) => [...text].reverse().join("");
+/** Puts a *hicks* somewhere into a sentence. */
+const hiccup = (text: string, random: number, word: string) => {
+  const words = text.split(" ");
+  words.splice(1 + Math.floor(random * Math.max(1, words.length - 1)), 0, word);
+  return words.join(" ");
+};
+const WISHES = /geburtstag|glückwunsch|gratul|alles gute|alles liebe|hoch soll|happy|birthday|congrat|best wishes|🎂|🎉|🥳|🎁/i;
 
 const emptyStats = (): PlayerStats => ({ calls: 0, wins: 0, bucks: 0, hacks: 0, hangups: 0, baited: 0, tips: 0, handovers: 0 });
 const BOSS_PENALTY = 30;
@@ -227,6 +240,9 @@ export class GameEngine {
   private seq = 0;
   private dirty = false;
   private happening: Happening | null = null;
+  /** Events still to come before one repeats, and the Bro-Bucks the current one has brought. */
+  private events: HappeningId[] = [];
+  private eventSum = 0;
   /** The office events still to come today. */
   private plan: { at: number; id: HappeningId }[] = [];
   /** Callers remember Bros Inc. for the whole game. */
@@ -242,6 +258,9 @@ export class GameEngine {
   /** The big client's call: which moods, how far, whose turn. */
   private finale: { callId: string; order: string[]; index: number; turnEndsAt: number } | null = null;
   private finaleDone = false;
+  /** Who calls for the finale; everybody comes once before somebody comes again. */
+  private clientId = "";
+  private clientsLeft: string[] = [];
   private ending: Ending | null = null;
   private history: Ending["days"] = [];
   private best: Ending["best"] = null;
@@ -473,7 +492,7 @@ export class GameEngine {
         this.onScheme(p, msg.callId, msg.schemeId);
         break;
       case "say":
-        if (this.blackout) break;
+        if (this.dead) break;
         await this.onSay(p, msg.callId, msg.text);
         break;
       case "whisper":
@@ -489,10 +508,13 @@ export class GameEngine {
         break;
       }
       case "transfer":
-        if (!this.blackout) this.onTransfer(p, msg.callId, msg.role);
+        if (!this.dead) this.onTransfer(p, msg.callId, msg.role);
         break;
       case "take":
         this.onTake(p, msg.callId);
+        break;
+      case "join":
+        this.onJoin(p, msg.n);
         break;
       case "horn":
         this.onFun(p, { kind: "horn", id: msg.id });
@@ -518,7 +540,7 @@ export class GameEngine {
         else this.toLobby();
         break;
       case "story":
-        if (!this.blackout) this.onStory(p, msg.callId, msg.choice);
+        if (!this.dead) this.onStory(p, msg.callId, msg.choice);
         break;
       case "swap":
         if (this.phase !== "swap" || !this.swap) break;
@@ -583,6 +605,7 @@ export class GameEngine {
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     this.chat.push({ id: ++this.chatId, playerId: p.id, text, at: this.io.now() });
     if (this.chat.length > RULES.chatHistory) this.chat.shift();
+    if (this.happening?.id === "cake" && WISHES.test(text)) this.onJoin(p, undefined);
     this.touch();
   }
 
@@ -814,6 +837,7 @@ export class GameEngine {
       this.tickMole(now);
       this.tickChief(now);
       if (this.happening && now >= this.happening.endsAt) {
+        this.afterHappening(this.happening);
         this.happening = null;
         this.touch();
       }
@@ -892,6 +916,7 @@ export class GameEngine {
   /* ---------------- calls ---------------- */
 
   private onAnswer(p: Player, callId: string) {
+    if (this.happening?.id === "pigeon") return; // she has the receivers
     if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
     const persona = q && this.world.persona(q.personaId);
@@ -967,7 +992,7 @@ export class GameEngine {
       .filter((m) => m.from !== "system")
       .map((m) => ({ from: m.from as "caller" | "player", text: m.text }));
     const role = call.role?.playerId === p.id ? call.role : null;
-    const mine: CallMsg = { from: "player", playerId: p.id, text, at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
+    const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : text, at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
     call.messages.push(mine);
     call.turns++;
 
@@ -1047,6 +1072,19 @@ export class GameEngine {
       delta += CHIEF.coffeeTrust;
       extra.push(this.L("+ Kaffee vom Chef ☕", "+ coffee from the boss ☕"));
     }
+    const trick = this.finale && persona.big?.trick;
+    if (trick && trick.match && new RegExp(trick.match, "iu").test(text)) {
+      delta += FINALE.trick;
+      extra.push(`+ ${trick.emoji} ${trick.note}`);
+    }
+    if (this.happening?.id === "lift" && delta < 0) {
+      delta = Math.round(delta / 2);
+      extra.push(this.L("· sturmfrei: halb so schlimm 🛗", "· the coast is clear: half as bad 🛗"));
+    }
+    if (this.happening?.id === "backwards" || this.happening?.id === "hiccup") {
+      delta += EVENTS.trust;
+      extra.push(this.happening.id === "hiccup" ? this.L("+ süsser Schluckauf 🤭", "+ cute hiccups 🤭") : this.L("+ trotzdem verstanden 🔁", "+ understood it anyway 🔁"));
+    }
     if (this.happening?.id === "coffee") {
       delta += 3;
       extra.push(this.L("+ Kaffee-Rush ☕", "+ coffee rush ☕"));
@@ -1056,7 +1094,7 @@ export class GameEngine {
     if (delta > (this.best?.delta ?? 0)) this.best = { name: p.name, caller: persona.name, text, delta };
     call.trust = clamp(call.trust + delta, 0, 100);
     const at = this.io.now();
-    if (reply.reply) call.messages.push({ from: "caller", text: reply.reply, at });
+    if (reply.reply) call.messages.push({ from: "caller", text: this.happening?.id === "backwards" ? backwards(reply.reply) : reply.reply, at });
 
     if (persona.baiter && (call.turns >= persona.baiter.revealAtTurn || call.trust >= persona.baiter.revealAtTrust)) {
       call.messages.push({ from: "caller", text: this.pick(persona.baiter.reveal), at });
@@ -1689,21 +1727,80 @@ export class GameEngine {
   private get blackout() {
     return this.happening?.id === "blackout";
   }
+  /** No phone works: no power, or the pigeon has the receivers. */
+  private get dead() {
+    return this.blackout || this.happening?.id === "pigeon";
+  }
 
-  /** 2–3 events spread over the day, each kind at most once. */
+  /** 2–3 events spread over the day; every kind comes once before one repeats. */
   private planHappenings(now: number, seconds: number): { at: number; id: HappeningId }[] {
-    const kinds = Object.keys(this.world.happenings) as HappeningId[];
-    for (let i = kinds.length - 1; i > 0; i--) {
-      const j = Math.floor(this.io.random() * (i + 1));
-      [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
-    }
     const count = seconds >= 300 ? 3 : 2;
     const plan: { at: number; id: HappeningId }[] = [];
+    // with a player as the boss, Bruno isn't in the office
+    const away = (id: HappeningId) => !!this.chief && (id === "boss" || id === "lift" || id === "cake");
     for (let i = 0; i < count; i++) {
+      if (!this.events.some((id) => !away(id) && !plan.some((x) => x.id === id))) this.events = [...this.events, ...(Object.keys(this.world.happenings) as HappeningId[])];
+      const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));
+      const id = this.pick(open);
+      this.events.splice(this.events.indexOf(id), 1);
       const slot = 0.2 + (0.6 * (i + this.io.random() * 0.6)) / count;
-      plan.push({ at: now + slot * seconds * 1000, id: kinds[i] });
+      plan.push({ at: now + slot * seconds * 1000, id });
     }
     return plan;
+  }
+
+  /** Nobody can use the phone for a while: everything waits (or goes on earlier, with a negative number). */
+  private pausePhones(ms: number) {
+    for (const c of this.calls) if (!c.ended) c.endsAt += ms;
+    for (const q of this.queue) q.expiresAt += ms;
+  }
+
+  /** Somebody catches a banknote, shoos the pigeon or congratulates the boss. */
+  private onJoin(p: Player, n: unknown) {
+    const h = this.happening;
+    const now = this.io.now();
+    if (!h || this.phase !== "day" || now >= h.endsAt) return;
+    if (h.id === "money" && typeof n === "number" && h.notes!.includes(n)) {
+      h.notes = h.notes!.filter((x) => x !== n);
+      this.eventBucks(p, h.worth!);
+      if (!h.notes.length) h.endsAt = now; // all caught
+    } else if (h.id === "pigeon") {
+      h.taps!--;
+      if (h.taps! <= 0) this.pigeonGone(now, true);
+    } else if (h.id === "cake" && !h.wished!.includes(p.id)) {
+      h.wished = [...h.wished!, p.id];
+      this.eventBucks(p, EVENTS.wish);
+      this.setBoss(this.pick(this.world.lang === "en" ? ["Oh! For me?! There's something in my eye. Cake, probably!", "THANK YOU! Now back to the phones! After the cake!"] : ["Oh! Für mich?! Ich habe etwas im Auge. Kuchen, vermutlich!", "DANKE! Und jetzt zurück an die Telefone! Nach dem Kuchen!"]));
+    } else return;
+    this.touch();
+  }
+
+  private eventBucks(p: Player, amount: number) {
+    this.bucks += amount;
+    p.stats.bucks += amount;
+    this.eventSum += amount;
+  }
+
+  private pigeonGone(now: number, shooed: boolean) {
+    const h = this.happening!;
+    if (shooed) {
+      this.pausePhones(now - h.endsAt); // the rest of the pause isn't needed
+      h.endsAt = now;
+      for (const c of this.calls)
+        if (!c.ended && c.schemeId) {
+          c.trust = clamp(c.trust + EVENTS.pigeonTrust, 0, 100);
+          c.messages.push(this.sys(`🐦 ${this.L("Gudrun gibt den Hörer zurück. Das Gurren kam gut an!", "Gudrun returns the receiver. The cooing went down well!")} (+${EVENTS.pigeonTrust})`));
+        }
+      this.systemChat(this.L("🐦 Gudrun gibt auf und fliegt beleidigt ans Fenster.", "🐦 Gudrun gives up and flies back to the window in a huff."));
+    }
+  }
+
+  /** What's left to say when an event is over. */
+  private afterHappening(h: Happening) {
+    if (h.id === "money") this.systemChat(this.eventSum ? `🖨️ ${this.L("Ihr habt Scheine gefangen", "You caught banknotes")}: +${this.eventSum} Bro-Bucks` : this.L("🖨️ Der Chef hat alle Scheine eingesammelt.", "🖨️ The boss picked up all the notes."));
+    if (h.id === "pigeon" && h.taps! > 0) this.systemChat(this.L("🐦 Gudrun hat genug telefoniert und bringt die Hörer zurück.", "🐦 Gudrun is done with her calls and brings the receivers back."));
+    if (h.id === "lift") this.setBoss(this.L("Ich bin wieder DA! Was habe ich verpasst?!", "I'm BACK! What did I miss?!"));
+    if (h.id === "cake" && !h.wished!.length) this.setBoss(this.L("Niemand? … NIEMAND?! Dann esse ich die Torte allein.", "Nobody? … NOBODY?! Then I'll eat the cake alone."));
   }
 
   /** Starts an office event now (public for tests). */
@@ -1712,15 +1809,27 @@ export class GameEngine {
     const now = this.io.now();
     const h = this.world.happenings[id];
     const seconds = id === "blackout" && this.owned.includes("generator") ? UPGRADES.generatorSeconds : h.seconds;
-    this.happening = { id, emoji: h.emoji, title: h.title, text: h.text, startedAt: now, endsAt: now + seconds * 1000 };
+    const crew = Math.max(1, this.connectedCount);
+    this.eventSum = 0;
+    this.happening = {
+      id,
+      emoji: h.emoji,
+      title: h.title,
+      text: h.text,
+      startedAt: now,
+      endsAt: now + seconds * 1000,
+      notes: id === "money" ? Array.from({ length: EVENTS.notes + EVENTS.notesPerPlayer * crew }, (_, i) => i) : undefined,
+      worth: id === "money" ? Math.max(5, Math.round((EVENTS.note * this.priceFactor) / 5) * 5) : undefined,
+      taps: id === "pigeon" ? EVENTS.pigeon + EVENTS.pigeonPerPlayer * crew : undefined,
+      wished: id === "cake" ? [] : undefined,
+    };
     this.systemChat(`${h.emoji} ${h.title} ${h.text}`);
     if (id === "boss") this.setBoss(this.L("Ich höre jetzt mit. Enttäuscht mich nicht!", "I'm listening now. Don't disappoint me!"));
     if (id === "coffee") this.setBoss(this.L("Frischer Kaffee für alle! Jetzt aber Tempo!", "Fresh coffee for everyone! Now pick up the pace!"));
     if (id === "blackout") {
       // everything waits while the lights are out
       const pause = seconds * 1000;
-      for (const c of this.calls) if (!c.ended) c.endsAt += pause;
-      for (const q of this.queue) q.expiresAt += pause;
+      this.pausePhones(pause);
       for (const hk of this.hacks.values()) {
         if (hk.result !== null) continue;
         hk.endsAt += pause;
@@ -1728,6 +1837,15 @@ export class GameEngine {
       }
       this.setBoss(this.L("Wer hat den Stecker gezogen?!", "Who pulled the plug?!"));
     }
+    if (id === "pigeon") {
+      this.pausePhones(seconds * 1000);
+      this.setBoss(this.L("Wo sind die HÖRER?! Und warum gurrt es hier?!", "Where are the RECEIVERS?! And why is something cooing in here?!"));
+    }
+    if (id === "money") this.setBoss(this.L("Warum brummt der Drucker so? … Egal. Weitermachen!", "Why is the printer humming like that? … Never mind. Carry on!"));
+    if (id === "lift") this.setBoss(this.L("HALLO?! Ich stecke zwischen zwei Stockwerken! HÖRT MICH JEMAND?!", "HELLO?! I'm stuck between two floors! CAN ANYONE HEAR ME?!"));
+    if (id === "backwards") this.setBoss(this.L("?!sol tsi saw redeiW", "?!won tahW"));
+    if (id === "hiccup") this.setBoss(this.L("Hört auf zu hicksen! Das ist an*hicks*steckend!", "Stop the hiccups! They're con*hic*tagious!"));
+    if (id === "cake") this.setBoss(this.L("Ich habe heute Geburtstag. Ich sage es nur. Ganz nebenbei. GEBURTSTAG.", "It's my birthday today. I'm just saying. By the way. BIRTHDAY."));
     if (id === "rush") {
       this.setBoss(this.L("Alle Mann an die Telefone!", "All hands to the phones!"));
       for (let i = 0; i < 3 && this.queue.length < RULES.maxQueue + 2; i++) this.spawnCaller();
@@ -1744,12 +1862,25 @@ export class GameEngine {
     return this.day === FINALE.day && !this.finaleDone;
   }
 
-  /** One call for the whole team: the phone goes round, and the client's mood changes. */
-  private startFinale() {
+  private get client(): Persona {
+    return this.world.persona(this.clientId) ?? this.world.clients[0];
+  }
+  private pickClient() {
+    const all = this.world.clients.map((p) => p.id);
+    if (this.io.bigClient && all.includes(this.io.bigClient)) return (this.clientId = this.io.bigClient);
+    if (!this.clientsLeft.length) this.clientsLeft = all.length > 1 ? all.filter((id) => id !== this.clientId) : all;
+    this.clientId = this.pick(this.clientsLeft);
+    this.clientsLeft = this.clientsLeft.filter((id) => id !== this.clientId);
+  }
+
+  /** One call for the whole team: the phone goes round, and the client's mood changes. again: the same client once more. */
+  private startFinale(again = false) {
     const talker = this.nextTalker(null);
     if (!talker) return;
     const now = this.io.now();
-    const { bigClient: persona, bigScheme: scheme } = this.world;
+    if (!again || !this.clientId) this.pickClient();
+    const persona = this.client;
+    const scheme = this.world.scheme(persona.big!.scheme)!;
     const team = this.connectedCount >= 3;
     this.phase = "day";
     this.ending = null;
@@ -1805,13 +1936,13 @@ export class GameEngine {
     this.calls.push(call);
     talker.callId = call.id;
     this.finale = { callId: call.id, order, index: 0, turnEndsAt: now + FINALE.turnSeconds * 1000 };
-    this.setBoss(this.L("Der GROSSKUNDE! Wenn ihr DEN überzeugt, tanze ich auf dem Tisch!", "The BIG CLIENT! Convince HIM and I'll dance on the table!"));
+    this.setBoss(persona.big!.boss);
     this.systemChat(this.L("🎬 Das Finale beginnt! Das Telefon wandert nach jedem Satz weiter.", "🎬 The finale begins! The phone moves on after every sentence."));
     this.touch();
   }
 
   private moodOf(id: string) {
-    return this.world.bigClient.big!.moods.find((m) => m.id === id)!;
+    return this.client.big!.moods.find((m) => m.id === id)!;
   }
   private moodText(id: string) {
     const m = this.moodOf(id);
@@ -1829,7 +1960,7 @@ export class GameEngine {
     mind.voiceId = `${call.persona.id}-${id}`;
     mind.flatter = mind.pressure = mind.polite = mind.annoy = 0;
     mind.asked = null;
-    call.messages.push(this.sys(`🌩️ ${this.L("Stimmungswechsel! Jetzt ist er", "Mood swing! Now he is")} ${this.moodText(id)}`));
+    call.messages.push(this.sys(`🌩️ ${this.client.big!.swing} ${this.moodText(id)}`));
     call.messages.push({ from: "caller", text: this.pick(this.moodOf(id).enter), at: this.io.now() });
   }
 
@@ -1907,9 +2038,8 @@ export class GameEngine {
     this.ending = {
       won,
       amount: won ? (call.amount ?? 0) : 0,
-      line: won
-        ? this.L("4000 Toaster! VIERTAUSEND! Ich habe etwas im Auge. Das ist nur Kaffee. Bros, ihr seid LEGENDEN! Ab jetzt heisst die Firma «Eure Bros Inc.»!", "4000 toasters! FOUR THOUSAND! There's something in my eye. It's just coffee. Bros, you are LEGENDS! From now on the company is called “Your Bros Inc.”!")
-        : this.L("Er hat aufgelegt. Der Grosskunde. Hat. Aufgelegt. Ich gehe jetzt auf den Balkon und schreie kurz. Dann versuchen wir es nochmal.", "He hung up. The big client. Hung. Up. I'm going to the balcony for a quick scream. Then we try again."),
+      line: won ? this.client.big!.won : this.client.big!.lost,
+      client: { name: this.client.name, avatar: this.client.avatar },
       days: this.history,
       bucks: this.history.reduce((n, d) => n + d.bucks, 0) + (won ? (call.amount ?? 0) : 0),
       deals: rows.reduce((n, p) => n + p.total.wins, 0),
@@ -1925,7 +2055,7 @@ export class GameEngine {
   private afterFinale(what: unknown) {
     if (what === "retry" && !this.ending?.won) {
       this.finaleDone = false;
-      this.startFinale();
+      this.startFinale(true);
     } else if (what === "endless") {
       this.phase = "shop";
       this.touch();
@@ -1942,8 +2072,9 @@ export class GameEngine {
     const call = f && this.calls.find((c) => c.id === f.callId);
     if (!f || !call) return null;
     const { enter: _e, ...mood } = this.moodOf(f.order[f.index]);
+    const { emoji, hint } = this.client.big!.trick;
     const next = this.nextTalker(call.playerId);
-    return { callId: f.callId, mood, moodIndex: f.index, moods: f.order.length, turnEndsAt: f.turnEndsAt, nextId: next && next.id !== call.playerId ? next.id : "" };
+    return { callId: f.callId, trick: `${emoji} ${hint}`, mood, moodIndex: f.index, moods: f.order.length, turnEndsAt: f.turnEndsAt, nextId: next && next.id !== call.playerId ? next.id : "" };
   }
 
   /* ---------------- hacking minigame ---------------- */

@@ -1,5 +1,5 @@
 /** All texts of the game world in one language: callers, schemes, shop, boss, events. */
-import { BIG_CLIENT, BIG_SCHEME, INTERN, MISSIONS, PERSONAS, SCHEMES, SHOP, type MissionDef, type Persona, type Scheme, type ShopItem } from "./content";
+import { BIG_CLIENTS, BIG_SCHEMES, INTERN, MISSIONS, PERSONAS, SCHEMES, SHOP, type MissionDef, type Persona, type Scheme, type ShopItem } from "./content";
 import { EN } from "./content.en";
 import type { Lang } from "./lang";
 import { ROLES, type Role } from "./roles";
@@ -22,8 +22,9 @@ export interface Pack {
   intern: typeof INTERN;
   boss: typeof BOSS;
   happenings: Record<keyof typeof HAPPENINGS, HappeningText>;
-  bigClient: Persona;
-  bigScheme: Scheme;
+  /** For the finale: the clients, and each one's own scheme. */
+  clients: Persona[];
+  bigSchemes: Scheme[];
   roles: Role[];
   persona(id: string): Persona | undefined;
   scheme(id: string): Scheme | undefined;
@@ -34,8 +35,8 @@ type Texts = Omit<Pack, "persona" | "scheme" | "item">;
 
 const make = (t: Texts): Pack => ({
   ...t,
-  persona: (id) => (id === t.bigClient.id ? t.bigClient : t.personas.find((p) => p.id === id)),
-  scheme: (id) => (id === t.bigScheme.id ? t.bigScheme : (t.schemes.find((s) => s.id === id) ?? customScheme(id, t.lang))),
+  persona: (id) => t.personas.find((p) => p.id === id) ?? t.clients.find((p) => p.id === id),
+  scheme: (id) => t.schemes.find((s) => s.id === id) ?? t.bigSchemes.find((s) => s.id === id) ?? customScheme(id, t.lang),
   item: (id) => t.shop.find((s) => s.id === id),
 });
 
@@ -48,19 +49,19 @@ const over = <T extends { id: string }>(list: T[], words: Record<string, Partial
   });
 
 function english(p: Persona, w: (typeof EN.personas)[string]): Persona {
-  const { intel, baiter, moods, ...rest } = w;
+  const { intel, baiter, moods, trick, boss, won, lost, swing, ...rest } = w;
   return {
     ...p,
     ...rest,
     lang: "en",
     intel: p.intel.map((i) => ({ ...i, ...intel[i.id] })),
     ...(p.baiter && baiter ? { baiter: { ...p.baiter, ...baiter } } : {}),
-    ...(p.big && moods ? { big: { moods: p.big.moods.map((m) => ({ ...m, ...moods[m.id] })) } } : {}),
+    ...(p.big && moods ? { big: { ...p.big, boss: boss!, won: won!, lost: lost!, swing: swing!, trick: { ...p.big.trick, ...trick }, moods: p.big.moods.map((m) => ({ ...m, ...moods[m.id] })) } } : {}),
   };
 }
 
 const PACKS: Record<Lang, Pack> = {
-  de: make({ lang: "de", personas: PERSONAS, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, bigClient: BIG_CLIENT, bigScheme: BIG_SCHEME, roles: ROLES.de }),
+  de: make({ lang: "de", personas: PERSONAS, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, clients: BIG_CLIENTS, bigSchemes: BIG_SCHEMES, roles: ROLES.de }),
   en: make({
     lang: "en",
     personas: PERSONAS.map((p) => english(p, EN.personas[p.id])),
@@ -70,8 +71,8 @@ const PACKS: Record<Lang, Pack> = {
     intern: EN.intern,
     boss: EN.boss,
     happenings: Object.fromEntries(Object.entries(HAPPENINGS).map(([id, h]) => [id, { ...h, ...EN.happenings[id as keyof typeof HAPPENINGS] }])) as Pack["happenings"],
-    bigClient: english(BIG_CLIENT, EN.personas[BIG_CLIENT.id]),
-    bigScheme: { ...BIG_SCHEME, ...EN.schemes[BIG_SCHEME.id], lang: "en" },
+    clients: BIG_CLIENTS.map((p) => english(p, EN.personas[p.id])),
+    bigSchemes: over(BIG_SCHEMES, EN.schemes),
     roles: ROLES.en,
   }),
 };

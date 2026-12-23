@@ -6,6 +6,7 @@
  */
 import type { Lang } from "@bros/shared";
 import type { Intent } from "./nlu";
+import { CLIENT_VOICES, MORE_VOICES } from "./voices.more";
 import { FALLBACK_EN, WORDS_EN } from "./voices.en";
 
 export type Stage = "who" | "what" | "proof" | "price" | "pay";
@@ -20,7 +21,7 @@ export type LineKey =
   | "like" | "dislike" | "pressure" | "pressureAgain" | "calm" | "flatter" | "flatterTooMuch" | "empathy" | "joke"
   | "rude" | "data" | "reassure" | "doubt" | "gift" | "apology" | "bye" | "greet" | "greetAgain" | "name"
   | "answered" | "ignored" | "repeat" | "gibberish" | "neutralLow" | "neutralMid" | "neutralHigh" | "warn"
-  | "story" | "slang" | "numbers" | "intel" | "fact" | "whoMissing" | "earlyPrice" | "earlyDeal" | "whatHint" | "myName";
+  | "story" | "polite" | "slang" | "numbers" | "intel" | "fact" | "whoMissing" | "earlyPrice" | "earlyDeal" | "whatHint" | "myName";
 
 export interface SideQuestion {
   q: string;
@@ -158,11 +159,12 @@ const DU: Partial<Record<LineKey, string[]>> = {
 export const fallbackLines = (v: Voice, lang: Lang = "de") => (lang === "en" ? FALLBACK_EN : v.du ? DU : SIE);
 
 /** The big client talks the same way in every mood; what convinces him changes. */
-const DONNER: Pick<Voice, "du" | "proofNeeded" | "annoyLimit" | "payTrust" | "ask" | "ok" | "facts"> & { lines: Voice["lines"] } = {
+const DONNER: Pick<Voice, "du" | "proofNeeded" | "annoyLimit" | "payTrust" | "loud" | "ask" | "ok" | "facts"> & { lines: Voice["lines"] } = {
   du: false,
   proofNeeded: 6,
   annoyLimit: 4,
   payTrust: 65,
+  loud: true, // he likes it when people shout back
   ask: {
     who: ["WER SPRICHT DA?", "Name! Firma! Und zwar zackig!"],
     what: ["Und was ist mit meinen Geräten?!", "Was wollen Sie von einem Mann mit 4000 Toastern?"],
@@ -875,6 +877,9 @@ export const VOICES: Record<string, Voice> = {
     proofTips: ["Ich verstehe Sie gut, das muss sehr schwer für Sie sein.", "Früher hatte jeder Toaster noch einen Namen, erinnern Sie sich?", "Sie haben ein wunderbar grosses Herz, das merkt man.", "Lassen Sie sich Zeit, wir kümmern uns ganz in Ruhe um jeden einzelnen."],
     sideQuestions: [],
   },
+
+  ...MORE_VOICES,
+  ...CLIENT_VOICES,
 };
 
 /** English words on the same numbers. */

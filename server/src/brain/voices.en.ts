@@ -1,5 +1,6 @@
 /** The callers' voices in English. Words only: weights, limits and rules come from voices.ts. */
 import type { Intent } from "./nlu";
+import { CLIENT_WORDS_EN, MORE_WORDS_EN } from "./voices.more.en";
 import type { LineKey, SideQuestion, Stage, Voice } from "./voices";
 
 export interface Words {
@@ -611,4 +612,7 @@ export const WORDS_EN: Record<string, Words> = {
     },
     proofTips: ["I understand, this must be very hard for you.", "In the old days every toaster had a name, remember?", "You have a wonderful big heart, one can tell.", "Take your time, we'll look after every single one."],
   },
+
+  ...MORE_WORDS_EN,
+  ...CLIENT_WORDS_EN,
 };

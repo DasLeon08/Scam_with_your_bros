@@ -2,13 +2,20 @@
  * The game world in English. Only words: numbers and rules come from the German original (content.ts).
  * Everything is invented and silly on purpose. No real companies, countries or methods.
  */
-import type { BigMood, INTERN, Persona, Scheme, ShopItem, MissionDef } from "./content";
+import { CLIENTS_EN, MORE_CALLERS_EN } from "./callers.en";
+import { BIG_SCHEMES_EN } from "./clients";
+import type { BigClient, BigMood, INTERN, Persona, Scheme, ShopItem, MissionDef } from "./content";
 import type { BOSS, HAPPENINGS } from "./rules";
 
-interface PersonaWords extends Pick<Persona, "name" | "tagline" | "traits" | "likes" | "dislikes" | "lines"> {
+export interface PersonaWords extends Pick<Persona, "name" | "tagline" | "traits" | "likes" | "dislikes" | "lines"> {
   intel: Record<string, { label: string; keywords: string[] }>;
   baiter?: Pick<NonNullable<Persona["baiter"]>, "realName" | "realTagline" | "reveal" | "exposed">;
   moods?: Record<string, Pick<BigMood, "label" | "hint" | "enter">>;
+  trick?: Pick<BigClient["trick"], "hint" | "note">;
+  boss?: string;
+  won?: string;
+  lost?: string;
+  swing?: string;
 }
 
 interface English {
@@ -311,15 +318,23 @@ export const EN: English = {
         hangup: ["ENOUGH! I'd rather buy another volcano. *SLAM*"],
         timeout: ["Your five minutes are up! Time is money, and my money stays here. *SLAM*"],
       },
+      trick: { hint: "WRITE IN CAPITALS! He likes it loud.", note: "nice and loud" },
+      boss: "The BIG CLIENT! Convince HIM and I'll dance on the table!",
+      swing: "Mood swing! Now he is",
+      won: "4000 toasters! FOUR THOUSAND! There's something in my eye. It's just coffee. Bros, you are LEGENDS! From now on the company is called “Your Bros Inc.”!",
+      lost: "He hung up. The big client. Hung. Up. I'm going to the balcony for a quick scream. Then we try again.",
       moods: {
         streng: { label: "strict", hint: "He wants numbers, facts and guarantees.", enter: ["Enough chit-chat! I want FACTS! Numbers! Proof! In black and white!", "Right, let's be serious. My board is listening. What do you base that on?"] },
         gelangweilt: { label: "bored", hint: "He wants jokes, speed and presents.", enter: ["YAAAWN. This is more boring than my volcano. Entertain me!", "I'm about to fall asleep! More pep! More fun! MORE!"] },
         geruehrt: { label: "touched", hint: "He wants understanding, compliments and stories of the old days.", enter: ["Oh… you know, it can be lonely with 4000 toasters. *sniff*", "One moment, there's something in my eye. I used to have only ONE toaster. Those were the days…"] },
       },
     },
+    ...MORE_CALLERS_EN,
+    ...CLIENTS_EN,
   },
 
   schemes: {
+    ...BIG_SCHEMES_EN,
     toaster: {
       title: "Your toaster has a virus",
       goal: "“Toaster Vaccination”",
@@ -496,5 +511,11 @@ export const EN: English = {
     blackout: { title: "Blackout!", text: "Nobody can type. The callers wait." },
     coffee: { title: "Coffee rush!", text: "Everyone is in a good mood: +3 trust per message." },
     rush: { title: "Rush hour!", text: "Three phones are ringing at once!" },
+    money: { title: "The printer is printing money!", text: "Catch the notes before the boss sees them!" },
+    pigeon: { title: "Gudrun is stealing the receivers!", text: "No phone works. Tap the pigeon until she gives up!" },
+    lift: { title: "The boss is stuck in the lift!", text: "The coast is clear: mistakes cost only half the trust." },
+    backwards: { title: "Crossed wires!", text: "All callers talk backwards. Keep talking anyway for +3 trust." },
+    hiccup: { title: "Hiccups!", text: "All Bros have the hiccups. The callers find it cute: +3 trust." },
+    cake: { title: "It's Boss Bruno's birthday!", text: "Again! Every congratulation in the team chat brings Bro-Bucks." },
   },
 };

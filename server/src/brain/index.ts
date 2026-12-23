@@ -617,6 +617,7 @@ export class SmartBrain implements CallerBrain {
       mind.polite++;
       delta += Math.round(2 * w("polite"));
       if (w("polite") >= 1.4) note(L("+ höflich", "+ polite"));
+      if (v.lines.polite) react("polite", 40);
     }
     if (has("name") && mind.names < 2) {
       mind.names++;

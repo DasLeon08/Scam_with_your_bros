@@ -4,7 +4,7 @@ import { SmartBrain, createMind, voiceOf } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 import { rightTap, wrongTap } from "../hacker";
 
-function setup(daySeconds = 120, happenings = false, firstCallers: string[] = [], season: "xmas" | null = null) {
+function setup(daySeconds = 120, happenings = false, firstCallers: string[] = [], season: "xmas" | null = null, bigClient?: string) {
   let t = 1_000_000;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -19,6 +19,7 @@ function setup(daySeconds = 120, happenings = false, firstCallers: string[] = []
     happenings,
     season: () => season,
     firstCallers: [...firstCallers],
+    bigClient,
     send: (to, msg) => sent.push({ to, msg }),
     broadcast: (msg) => {
       if (msg.t === "state") last = msg.state;
@@ -550,8 +551,8 @@ describe("GameEngine", () => {
   describe("finale", () => {
     type H = ReturnType<typeof setup>;
     /** Plays up to the finale with empty days; the stars set the reputation. */
-    async function toFinale(names: string[], stars = 4): Promise<{ h: H; ids: string[] }> {
-      const h = setup(600);
+    async function toFinale(names: string[], stars = 4, client = "donner"): Promise<{ h: H; ids: string[] }> {
+      const h = setup(600, false, [], null, client);
       const ids = names.map((name) => h.eng.join({ name, color: "", hair: "" })!.id);
       await h.eng.handle(ids[0], { t: "start" });
       for (let d = 1; d <= 5; d++) {

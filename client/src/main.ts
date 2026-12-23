@@ -48,6 +48,7 @@ import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { markTutorialDone, tour, tutorialDone } from "./tutorial";
+import { showEvent } from "./events";
 import { hackBody, hackHint, hackLines, pickFeed } from "./hack";
 import { musicOn, setTune, toggleMusic, type Tune } from "./music";
 import { lineOf, office, officeKey, pokeThing } from "./office";
@@ -401,7 +402,7 @@ function listen(next: RoomState) {
   if (h && h.startedAt !== heard.happening) {
     heard.happening = h.startedAt;
     sfx.alarm();
-    toast(`${h.emoji} ${h.title}`, h.id === "boss" || h.id === "blackout" ? "bad" : "good");
+    toast(`${h.emoji} ${h.title}`, h.id === "boss" || h.id === "blackout" || h.id === "pigeon" ? "bad" : "good");
   }
 }
 
@@ -729,7 +730,8 @@ function chairRow(players: number) {
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], rentier: ["StallOS 24.12", "StableOS 24.12"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
+  vesper: ["GruftOS 1612", "CryptOS 1612"], blechbert: ["ReimOS 2.0", "RhymeOS 2.0"], buh: ["SpukOS BETA", "SpookOS BETA"], kompass: ["KajütOS Nord", "CabinOS North"], yeti: ["SchneeOS (privat)", "SnowOS (private)"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
 function mountDay(): Mounted {
@@ -742,6 +744,7 @@ function mountDay(): Mounted {
       <div class="col side" id="side"></div>
     </div>
     <nav class="ptabs" id="ptabs"></nav>
+    <div class="events" id="events"></div>
     <div class="blackout" id="blackout"></div>
     <div class="countdown" id="countdown" aria-hidden="true"></div>
   </section>`;
@@ -872,6 +875,7 @@ function mountDay(): Mounted {
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
       bo.innerHTML = dark ? `<div><b>${L("⚡ Stromausfall!", "⚡ Blackout!")}</b><span>${L("Niemand kann tippen. Noch <span", "Nobody can type. Still <span")} data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
+      showEvent($("#events")!, s.happening, me, now(), (n) => send({ t: "join", n }));
       updateChat();
       tickTimers();
     },
@@ -941,7 +945,14 @@ function phoneTabs(key: string, target: boolean) {
 function happeningPanel() {
   const h = S!.happening;
   if (!h || h.id === "blackout") return "";
-  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} <span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span></div>`;
+  const more = h.notes
+    ? L(`Noch ${h.notes.length} Scheine in der Luft`, `${h.notes.length} notes still in the air`)
+    : h.taps !== undefined
+      ? L(`Noch ${h.taps}× tippen, dann gibt sie auf`, `${h.taps} more taps and she gives up`)
+      : h.wished?.length
+        ? `🎉 ${h.wished.map((id) => esc(player(id)?.name ?? "?")).join(", ")}`
+        : "";
+  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} <span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span>${more ? `<span class="more">${more}</span>` : ""}</div>`;
 }
 
 function trustBar(trust: number, h = 26) {
@@ -1228,7 +1239,7 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}</div>` : ""}`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : ""}`;
   const box = $("#msgs")!;
   const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
   const coach = fresh
@@ -1259,10 +1270,12 @@ function updateCall(c: CallView) {
   $("#sugg")!.innerHTML = c.offer ? holdView(c) : pickRole ? rolePicker(c) : chips.join("");
   box.scrollTop = box.scrollHeight; // only now: the suggestions decide how much room is left
   const dark = S?.happening?.id === "blackout";
+  const stolen = S?.happening?.id === "pigeon";
   const btn = $<HTMLButtonElement>("#say-btn")!;
-  btn.disabled = c.thinking || dark || !!c.offer;
+  btn.disabled = c.thinking || dark || stolen || !!c.offer;
   if (c.offer) $("#typing")!.innerHTML = `<span class="concern">🎵 ${esc(first(c.name))} ${L("hört die Warteschleife…", "is listening to the hold music…")}</span>`;
-  $<HTMLInputElement>("#say")!.placeholder = dark ? L("⚡ Kein Strom… gleich geht's weiter.", "⚡ No power… back in a moment.") : L("Was sagst du dem Anrufer?", "What do you say to the caller?");
+  $<HTMLInputElement>("#say")!.placeholder = stolen ? L("🐦 Gudrun hat deinen Hörer!", "🐦 Gudrun has your receiver!") : dark ? L("⚡ Kein Strom… gleich geht's weiter.", "⚡ No power… back in a moment.") : L("Was sagst du dem Anrufer?", "What do you say to the caller?");
+  if (stolen) $("#typing")!.textContent = L("🐦 Gurr… Der Anrufer wartet, bis die Taube aufgibt.", "🐦 Coo… The caller waits until the pigeon gives up.");
   if (dark) $("#typing")!.textContent = L("⚡ Stromausfall: Der Anrufer wartet.", "⚡ Blackout: the caller is waiting.");
 }
 
@@ -1417,7 +1430,7 @@ function finalePanel(f: FinaleView) {
   const c = S!.calls.find((x) => x.id === f.callId);
   const talker = player(c?.playerId);
   const next = player(f.nextId);
-  return `<div class="panel mood-card m-${f.mood.id}"><b><span>${f.mood.emoji}</span>${esc(f.mood.label)}</b><p>${esc(f.mood.hint)}</p>
+  return `<div class="panel mood-card m-${f.mood.id}"><b><span>${f.mood.emoji}</span>${esc(f.mood.label)}</b><p>${esc(f.mood.hint)}</p><p class="trick">${esc(f.trick)}</p>
       <div class="dots3">${Array.from({ length: f.moods }, (_, i) => `<i class="${i < f.moodIndex ? "done" : i === f.moodIndex ? "now" : ""}"></i>`).join("")}<small>${L("Laune", "mood")} ${f.moodIndex + 1}/${f.moods}</small></div></div>
     <div class="panel turn-card"><h3>📞 ${talker?.id === me ? L("Du bist dran!", "Your turn!") : esc(talker?.name ?? "?")} <span class="t" data-ends="${f.turnEndsAt}"></span></h3>${
       next ? `<p class="disc">⏭️ ${L("Danach", "Next")}: <b>${next.id === me ? L("du", "you") : esc(next.name)}</b></p>` : `<p class="disc">${L("Schweigen kostet Vertrauen.", "Silence costs trust.")}</p>`
@@ -1440,13 +1453,13 @@ function mountEnding(): Mounted {
       $("#ending")!.innerHTML = `
         ${e.won ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%; background:${COLORS[i % COLORS.length]}; animation-delay:${(i % 12) * 0.25}s; animation-duration:${3 + (i % 5) * 0.5}s"></i>`).join("")}</div>` : ""}
         <div class="end-l">
-          <h1 class="bigtitle small">${e.won ? L("Geschafft!<span>Legenden!</span>", "You did it!<span>Legends!</span>") : L("Aufgelegt…<span>Knapp daneben</span>", "He hung up…<span>So close</span>")}</h1>
+          <h1 class="bigtitle small">${e.won ? L("Geschafft!<span>Legenden!</span>", "You did it!<span>Legends!</span>") : L("Aufgelegt…<span>Knapp daneben</span>", "Hung up…<span>So close</span>")}</h1>
           <div class="panel speech">${qu(esc(e.line))}</div>
           ${e.stories.length ? `<div class="panel became"><h3>📖 ${L("Was aus ihnen wurde", "What became of them")}</h3>${e.stories.map((x) => `<div class="l${x.level}"><span>${x.emoji}</span><p><b>${esc(x.title)}</b>${esc(x.text)}</p></div>`).join("")}</div>` : `<div class="end-boss">${art.bossBig()}</div>`}
         </div>
         <div class="panel end-r">
           <div class="resgrid">
-            <div><small>${L("Grosskunde", "Big client")}</small><b>${e.won ? `+${e.amount} BB` : "0 BB"}</b></div>
+            <div class="client"><span>${art.caller(e.client.avatar, 40)}</span><small>${esc(e.client.name)}</small><b>${e.won ? `+${e.amount} BB` : "0 BB"}</b></div>
             <div><small>${L("Insgesamt verdient", "Earned in total")}</small><b>${e.bucks} BB</b></div>
             <div><small>${L("Deals · Sterne", "Deals · stars")}</small><b>${e.deals} · ${stars}/${e.days.length * 5}</b></div>
           </div>
@@ -1480,7 +1493,7 @@ function showCareer() {
   if (!box) return;
   const p = progress();
   const w = pack(uiLang());
-  const album = [...w.personas, w.bigClient];
+  const album = [...w.personas, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
   const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row") })[h.deed!]);
   const hats = () => `
@@ -1655,7 +1668,7 @@ function mountReview(): Mounted {
           ${r.daily
             ? `<div class="daily-note"><b class="display" style="font-size:17px">📋 ${L("Für deine Freunde", "For your friends")}</b><pre>${esc(dailyText())}</pre></div>`
             : S!.finaleNext
-            ? `<div class="finale-note"><b class="display" style="font-size:17px">🌩️ ${L("Morgen: DAS FINALE", "Tomorrow: THE FINALE")}</b><br>${L("Der Grosskunde ruft an. Je mehr Sterne ihr habt, desto freundlicher ist er.", "The big client calls. The more stars you have, the friendlier he is.")}</div>`
+            ? `<div class="finale-note"><b class="display" style="font-size:17px">🌩️ ${L("Morgen: DAS FINALE", "Tomorrow: THE FINALE")}</b><br>${L("Ein Grosskunde ruft an, und niemand weiss, wer. Je mehr Sterne ihr habt, desto besser ist die Laune.", "A big client is going to call, and nobody knows who. The more stars you have, the better their mood.")}</div>`
             : `<div><b class="display" style="font-size:17px">📅 ${L("Morgen: Tag", "Tomorrow: Day")} ${r.day + 1}</b><br>${L("Quote", "Quota")}: <b>${r.nextQuota} BB</b><br>${L("Team-Kasse", "Team wallet")}: <b>${S!.wallet} BB</b> ${L("für den Shop", "for the shop")}</div>`}
         </div>
         <div class="row next-row">

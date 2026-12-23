@@ -3,6 +3,7 @@
  * Every story has three steps (at most one per day); the credits tell how it ended.
  */
 import type { Lang } from "./lang";
+import { MORE_STORIES } from "./stories.more";
 
 type Text = Record<Lang, string>;
 
@@ -223,6 +224,7 @@ export const STORIES: Story[] = [
       { de: "Jeden Samstag spielt das Quietsch-Orchester im Schloss. Petra Paragraf dirigiert, mit dem Stempel.", en: "Every Saturday the Squeak Orchestra plays at the castle. Petra Paperclip conducts, with her stamp." },
     ],
   },
+  ...MORE_STORIES,
 ];
 
 export const storyById = (id: string) => STORIES.find((s) => s.id === id);

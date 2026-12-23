@@ -35,7 +35,7 @@ const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer"
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.owned.join(), s.season, s.happening?.id === "blackout", s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.owned.join(), s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && c.playerId === id && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -51,7 +51,7 @@ export function office(s: RoomState, name: (id: string) => string): string {
     .filter((p) => p.connected)
     .map((p) => `<span class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></span>`);
   if (s.intern) bros.push(`<span class="desk-bro busy">${art.intern(46)}<i>💻</i></span>`);
-  return `<div class="room ${s.happening?.id === "blackout" ? "dark" : ""}">
+  return `<div class="room ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
     <div class="shelf">${row(SHELF)}<span class="room-sign">${L("Euer Büro", "Your office")} · 🛒 ${s.owned.length}/${SHOP.length}</span></div><div class="floor">${row(FLOOR.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(FLOOR.slice(2))}</div></div>`;
 }
 

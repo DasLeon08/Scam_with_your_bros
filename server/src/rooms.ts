@@ -37,6 +37,7 @@ export class Room {
       random: Math.random,
       brain,
       daySecondsOverride: cfg.testDaySeconds,
+      bigClient: cfg.finale,
       season: () => (cfg.season === undefined ? seasonOf(new Date()) : cfg.season),
       send: (id, msg) => this.sendTo(id, msg),
       broadcast: (msg) => this.broadcast(msg),

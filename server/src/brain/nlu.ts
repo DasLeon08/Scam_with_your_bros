@@ -81,9 +81,13 @@ function inCompound(t: string, part: string): boolean {
   return at === 0 || (at >= 3 && /[aeiouy]/.test(t.slice(0, at)));
 }
 
+/** Harmless words with a bad one inside: "Ostflügel" is no "Lüge", a "Klappstuhl" is no "Klappe". */
+const INNOCENT = /flügel|klappstuhl|klappstühl|klappergestell|klapprig|dummy|adressbuch|notfallkoffer|schnellhefter/;
+
 function tokenMatches(t: string, lw: string, lang: Lang): boolean {
   const sw = stem(lw, lang);
   if (t === lw || stem(t, lang) === sw) return true;
+  if (lang === "de" && INNOCENT.test(t)) return false;
   // German glues words together ("Toastervirus", "Möwenfutter"); English only adds endings ("ideal" is no "deal")
   if (sw.length >= 4 && (lang === "de" ? inCompound(fold(t), sw) : t.startsWith(sw) && t.length - sw.length <= 3)) return true;
   const typos = lw.length >= 9 ? 2 : 1;

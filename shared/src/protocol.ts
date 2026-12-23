@@ -265,6 +265,8 @@ export interface Secret {
 export interface FinaleView {
   callId: string;
   mood: { id: string; emoji: string; label: string; hint: string };
+  /** What always pleases this client. */
+  trick: string;
   /** 0, 1, 2 and how many there are. */
   moodIndex: number;
   moods: number;
@@ -287,7 +289,8 @@ export interface EndingRow {
 /** The credits after the finale. */
 export interface Ending {
   won: boolean;
-  /** What the big client paid. */
+  /** Who the big client was, and what they paid. */
+  client: { name: string; avatar: string };
   amount: number;
   line: string;
   days: { day: number; stars: number; bucks: number; quota: number }[];
@@ -313,7 +316,7 @@ export interface Mission {
 /** How a caller remembers the last call with Bros Inc. */
 export type Regular = "happy" | "angry";
 
-export type HappeningId = "boss" | "blackout" | "coffee" | "rush";
+export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake";
 
 /** Something that happens in the office for a short time. */
 export interface Happening {
@@ -323,6 +326,14 @@ export interface Happening {
   text: string;
   startedAt: number;
   endsAt: number;
+  /** money: the numbers of the banknotes that are still in the air. */
+  notes?: number[];
+  /** money: what one of them brings. */
+  worth?: number;
+  /** pigeon: taps until she gives up. */
+  taps?: number;
+  /** cake: who has congratulated the boss (player ids). */
+  wished?: string[];
 }
 
 /** codes: tap them in order · icons: the same with look-alike symbols · memory: the order disappears. */
@@ -469,6 +480,8 @@ export type ClientMsg =
   | { t: "chair"; take: boolean }
   | { t: "chief"; act: ChiefAct; playerId?: string; text?: string }
   | { t: "verdict"; stars: number; line: string; bestId: string }
+  /** Joining in when something happens: catch a banknote, shoo the pigeon, congratulate the boss. */
+  | { t: "join"; n?: number }
   /** The soundboard, and tapping things in the office: everybody hears and sees it. */
   | { t: "horn"; id: HornId }
   | { t: "poke"; id: string }

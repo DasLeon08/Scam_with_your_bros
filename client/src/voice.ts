@@ -22,6 +22,14 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   donner: { pitch: 0.4, rate: 1.1 },
   zisch: { pitch: 1.7, rate: 1.1 },
   rentier: { pitch: 0.75, rate: 0.85 },
+  vesper: { pitch: 0.6, rate: 0.75 },
+  blechbert: { pitch: 0.9, rate: 0.95 },
+  buh: { pitch: 1.6, rate: 0.95 },
+  kompass: { pitch: 1.1, rate: 1.25 },
+  yeti: { pitch: 0.8, rate: 0.8 },
+  arie: { pitch: 1.5, rate: 0.9 },
+  blubb: { pitch: 1.9, rate: 1.1 },
+  regina: { pitch: 1.2, rate: 0.7 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
 };
 
