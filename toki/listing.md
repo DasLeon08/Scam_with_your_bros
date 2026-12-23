@@ -1,4 +1,4 @@
-# Toki-Eintrag: Scam with your Bros · Version 2.2
+# Toki-Eintrag: Scam with your Bros · Version 2.3
 
 Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werden beim Upload übernommen.
 
@@ -12,7 +12,7 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 | Engine | HTML/TypeScript (Vite) |
 | Sprachen | Deutsch und Englisch (Menüs und Anrufer) |
 | Geräte | Computer, Tablet und Handy (hochkant mit eigener Ansicht) |
-| Version | 2.2 «Duo-Anruf, Mond und Schiff» |
+| Version | 2.3 «Paul zeigt dir alles» |
 | Cover (16:9) | `client/public/cover.png` (1280×720) |
 | Titelbild (quadratisch) | `toki/square.png` (1024×1024) |
 | Banner Startseite | `toki/banner.png` (1600×800, 2:1) |
@@ -41,6 +41,13 @@ In English and German. Plays on computers and phones. Rooms are private: create 
 
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
+
+## Update-Notizen 2.3
+
+- Neu: Praktikant Paul führt dich Schritt für Schritt durch die erste Schicht. Neue Funktionen kommen Tag für Tag dazu
+- Neu: Bro der Woche! Die beste Tagesschicht jedes Tages zählt, und du siehst, wo deine Freunde stehen
+- Neu: Der beste Spruch als Bild für den Gruppenchat
+- Neu: Gemütlich, normal oder Chaos? Der Host wählt in der Lobby
 
 ## Update-Notizen 2.2
 

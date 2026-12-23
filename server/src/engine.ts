@@ -1,4 +1,10 @@
 import {
+  DIFFICULTY,
+  cleanWeek,
+  isDifficulty,
+  type BestLine,
+  type Difficulty,
+  type WeekScore,
   BRANCHES,
   DUO,
   DUO_ROLES,
@@ -127,6 +133,7 @@ interface Player {
   lastWhisper: number;
   lastFun: number;
   phone: boolean;
+  week: WeekScore | null;
   /** Minigames still to come before one repeats. */
   games: HackKind[];
   /** Left on purpose: whoever comes back with this name gets the seat again. */
@@ -289,6 +296,8 @@ export class GameEngine {
   /** On the ship: start of the current or next wave. */
   private waveAt = 0;
   private duos = 0;
+  private difficulty: Difficulty = "normal";
+  private dayBest: BestLine | null = null;
   private startedAt = 0;
   private most = 0;
   private lastSeen = 0;
@@ -365,6 +374,9 @@ export class GameEngine {
     return n;
   }
 
+  private get hard() {
+    return DIFFICULTY[this.daily ? "normal" : this.difficulty];
+  }
   /** Is the office there right now? The shift of the day is always at home. */
   private at(branch: BranchId) {
     return this.branch === branch && !this.daily;
@@ -390,7 +402,7 @@ export class GameEngine {
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
-  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; lang?: unknown; phone?: unknown; token?: unknown }): { id: string; token: string } | null {
+  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; lang?: unknown; phone?: unknown; week?: unknown; token?: unknown }): { id: string; token: string } | null {
     let back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
     // someone who left (not just lost the line) and comes back under the same name
     const name = sanitizeName(hello.name).toLowerCase();
@@ -398,6 +410,7 @@ export class GameEngine {
     if (back) {
       back.connected = true;
       back.left = false;
+      back.week = cleanWeek(hello.week, dateOf(this.io.now())) ?? back.week;
       this.ensureHost();
       this.touch();
       this.flush();
@@ -428,6 +441,7 @@ export class GameEngine {
       lastWhisper: 0,
       lastFun: 0,
       phone: hello.phone === true,
+      week: cleanWeek(hello.week, dateOf(this.io.now())),
       games: [],
       left: false,
       goneAt: 0,
@@ -501,7 +515,12 @@ export class GameEngine {
         if (msg.daySeconds !== undefined && (RULES.dayOptions as readonly number[]).includes(msg.daySeconds)) this.daySeconds = msg.daySeconds;
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
+        if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
         if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily") this.mode = msg.mode;
+        this.touch();
+        break;
+      case "week":
+        p.week = cleanWeek(msg.week, dateOf(this.io.now())) ?? p.week;
         this.touch();
         break;
       case "look":
@@ -685,7 +704,7 @@ export class GameEngine {
   /* ---------------- day flow ---------------- */
 
   private quotaOf(day: number) {
-    return quotaFor(day, this.crewSize, this.daily ? DAILY.seconds : this.daySeconds);
+    return Math.round((quotaFor(day, this.crewSize, this.daily ? DAILY.seconds : this.daySeconds) * this.hard.quota) / 50) * 50;
   }
 
   private startDay() {
@@ -724,6 +743,7 @@ export class GameEngine {
       p.callId = null;
     }
     this.duos = 0;
+    this.dayBest = null;
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
     this.spawnCaller();
     this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
@@ -839,12 +859,13 @@ export class GameEngine {
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.stats }, award: awards.get(p.id) ?? this.L("☕ Solide Schicht", "☕ Solid Shift") })),
       notes: notes.slice(0, 4),
       nextQuota: this.quotaOf(this.day + 1),
+      best: this.dayBest,
       mole,
       chief: chief ? { playerId: chief.id, name: chief.name, orders: this.chief!.done, bestId: verdict?.best?.id ?? "" } : undefined,
       daily: this.daily ? { date: this.daily.date, team: this.crewSize, calls: this.outcomes } : undefined,
     };
     if (!this.daily) this.wallet += this.bucks;
-    this.io.stat?.({ e: "day", mode: this.mode, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, secs: this.shiftSeconds });
+    this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, secs: this.shiftSeconds });
     this.chief = null;
     this.phase = "review";
     this.handOutSave();
@@ -1020,10 +1041,10 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus - harder + memory, 5, 95),
+      trust: clamp(persona.startTrust + bonus - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
-      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0)) * 1000,
+      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + this.hard.seconds) * 1000,
       ended: false,
       endedAt: 0,
       turns: 0,
@@ -1136,7 +1157,7 @@ export class GameEngine {
     if (call.ended) return; // day ended or player left meanwhile
 
     let delta = reply.delta;
-    if (delta < 0 && this.owned.includes("cactus")) delta = Math.round(delta * RULES.cactusFactor);
+    if (delta < 0) delta = Math.round(delta * (this.owned.includes("cactus") ? RULES.cactusFactor : 1) * this.hard.bad);
     delta += bonus;
     const extra: string[] = [];
     if (intelHit) extra.push(this.L("+ Intel genutzt", "+ used intel"));
@@ -1192,7 +1213,9 @@ export class GameEngine {
     call.quiet = 0;
     mine.delta = delta;
     mine.notes = [...extra, ...place, ...reply.notes].slice(0, duo || place.length ? 4 : 3);
-    if (delta > (this.best?.delta ?? 0)) this.best = { name: p.name, caller: persona.name, text, delta };
+    const line: BestLine = { name: p.name, caller: persona.name, personaId: persona.id, text, delta };
+    if (delta > (this.best?.delta ?? 0) && !this.daily) this.best = line;
+    if (delta > (this.dayBest?.delta ?? 0)) this.dayBest = line;
     call.trust = clamp(call.trust + delta, 0, 100);
     const at = this.io.now();
     if (reply.reply) call.messages.push({ from: "caller", text: this.happening?.id === "backwards" ? backwards(reply.reply) : reply.reply, at });
@@ -1209,7 +1232,7 @@ export class GameEngine {
       // the agreed price, adjusted by how much money the caller has
       const doubled = this.happening?.id === "boss";
       const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1);
-      const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor) / 10) * 10);
+      const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
@@ -1570,6 +1593,7 @@ export class GameEngine {
       // a lost finale can be tried again
       weeks: this.ending && !this.ending.won ? this.weeks - 1 : this.weeks,
       branch: this.branch,
+      difficulty: this.difficulty,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -1603,6 +1627,7 @@ export class GameEngine {
     this.news = s.news;
     this.weeks = s.weeks;
     this.branch = s.branch;
+    this.difficulty = s.difficulty;
     this.best = s.best;
     this.votes = {};
     this.oldTotals = new Map(s.totals.map((x) => [x.name, x.stats]));
@@ -1981,7 +2006,7 @@ export class GameEngine {
 
   /** 2–3 events spread over the day; every kind comes once before one repeats. */
   private planHappenings(now: number, seconds: number): { at: number; id: HappeningId }[] {
-    const count = seconds >= 300 ? 3 : 2;
+    const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events);
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
     const away = (id: HappeningId) => !!this.chief && (id === "boss" || id === "lift" || id === "cake");
@@ -2536,7 +2561,8 @@ export class GameEngine {
     const players: PlayerView[] = this.order
       .map((id) => this.players.get(id)!)
       .filter(Boolean)
-      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level,
+      week: p.week, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,
       personaId: c.persona.id,
@@ -2601,6 +2627,7 @@ export class GameEngine {
       schemes: this.openSchemes,
       season: this.season,
       mode: this.mode,
+      difficulty: this.daily || this.mode === "daily" ? "normal" : this.difficulty,
       chiefId: this.players.get(this.chiefId)?.connected ? this.chiefId : "",
       chief: this.chief && {
         playerId: this.chiefId,

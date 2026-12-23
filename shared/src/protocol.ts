@@ -6,7 +6,9 @@ import type { SaveGame } from "./save";
 import type { PassHints } from "./hackgames";
 import type { HornId } from "./office";
 import type { BranchId } from "./branches";
+import type { Difficulty } from "./difficulty";
 import type { DuoRole } from "./duo";
+import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
@@ -35,6 +37,8 @@ export interface PlayerView {
   hat: string;
   /** Career level, 1–10. */
   level: number;
+  /** Shifts of the day this week, for the Bro of the week. */
+  week: WeekScore | null;
   host: boolean;
   connected: boolean;
   status: string;
@@ -302,6 +306,16 @@ export interface EndingRow {
   title: string;
 }
 
+/** The sentence that moved a caller the most. */
+export interface BestLine {
+  name: string;
+  caller: string;
+  /** The caller's portrait (missing in older saves). */
+  personaId?: string;
+  text: string;
+  delta: number;
+}
+
 /** The credits after the finale. */
 export interface Ending {
   won: boolean;
@@ -315,7 +329,7 @@ export interface Ending {
   deals: number;
   rows: EndingRow[];
   /** The sentence that moved a caller the most. */
-  best: { name: string; caller: string; text: string; delta: number } | null;
+  best: BestLine | null;
   /** What became of the callers. level: 0 small, 1 medium, 2 big ending. */
   stories: { id: string; emoji: string; title: string; text: string; level: number }[];
 }
@@ -410,6 +424,8 @@ export interface Review {
   rows: ReviewRow[];
   notes: string[];
   nextQuota: number;
+  /** The best sentence of the day. */
+  best: BestLine | null;
   mole?: MoleResult;
   /** Written by a player: who, how many orders were carried out, and the employee of the day. */
   chief?: { playerId: string; name: string; orders: number; bestId: string };
@@ -456,6 +472,7 @@ export interface RoomState {
   game: number;
   season: Season | null;
   mode: Mode;
+  difficulty: Difficulty;
   /** Whose chair the boss' chair is ("" = Bruno's), and what the boss can do in this shift. */
   chiefId: string;
   chief: ChiefView | null;
@@ -478,9 +495,10 @@ export interface RoomState {
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; phone?: boolean; token?: string }
-  | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode }
+  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; phone?: boolean; week?: WeekScore | null; token?: string }
+  | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode; difficulty?: Difficulty }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
+  | { t: "week"; week: WeekScore }
   | { t: "start" }
   /** Host, in the lobby: go on with a saved game (null = start from scratch after all). */
   | { t: "restore"; save: SaveGame | null }

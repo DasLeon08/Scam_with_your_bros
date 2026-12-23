@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard } from "@bros/shared";
+import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard, type WeekScore } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -33,6 +33,8 @@ export interface Profile {
   hair: string;
   hat?: string;
   level?: number;
+  /** My shifts of the day this week. */
+  week?: WeekScore | null;
   /** The language the callers of a new room speak. */
   lang?: Lang;
 }

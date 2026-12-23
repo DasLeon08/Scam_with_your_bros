@@ -142,6 +142,18 @@ Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisie
 **Sprachen:** Deutsch und Englisch. Die Menüs stellt jeder für sich auf dem Titelscreen um (beim ersten Mal entscheidet
 der Browser). Welche Sprache die Anrufer sprechen und verstehen, gilt für den ganzen Raum; der Host wählt es in der Lobby.
 
+**🎚️ Schwierigkeit:** Der Host tippt in der Lobby zwischen 🛋️ Gemütlich (Quote −30 %, Anrufer freundlicher und 30 Sekunden
+länger dran), 🎯 Normal und 🌪️ Chaos (Quote +30 %, misstrauische Anrufer, mehr Ereignisse, dafür zahlen Deals 15 % mehr).
+Die Schicht des Tages ist immer «Normal», damit sie für alle gleich bleibt (`shared/src/difficulty.ts`).
+
+**🏆 Bro der Woche:** Von Montag bis Sonntag zählt an jedem Tag die beste Schicht des Tages. Die Liste steht in der Lobby
+(bei «Heute»), nach der Schicht und in der Karriere. Freunde erscheinen, sobald ihr zusammen in einem Raum wart, mit dem
+Stand vom letzten Treffen. Die Punkte liegen nur im Browser der Spieler, der Server speichert nichts. Grössere Teams
+verdienen mehr, deshalb werden ihre Punkte umgerechnet (`shared/src/week.ts`).
+
+**🖼️ Spruch als Bild:** Nach jeder Schicht und im Abspann gibt es den besten Satz als Bild zum Speichern oder Teilen. Es
+wird im Browser gezeichnet und nirgends hochgeladen (`client/src/card.ts`).
+
 **📅 Schicht des Tages:** Eine einzelne Schicht von 4 Minuten, die an diesem Tag für alle gleich ist: dieselben Anrufer in
 derselben Reihenfolge, dieselben Maschen, dieselbe Tagesaufgabe und dieselben Ereignisse. Alles ergibt sich nur aus dem
 Datum (`shared/src/daily.ts`), der Tag wechselt um Mitternacht Schweizer Zeit. Sie startet mit dem blauen Knopf auf dem
@@ -227,9 +239,15 @@ Mit `STATS=none` bleibt es still.
 
 ## Tutorial
 
-Beim ersten Öffnen erscheint eine kurze Anleitung mit 7 Schritten: Raum per Code, Abnehmen, Gespräch, Team-Hilfe,
-Scambaiter, Quote, Chef, Shop und Finale. Sie lässt sich jederzeit mit «Überspringen» oder Esc schliessen und kommt danach
-nicht mehr von selbst. Über **«❓ So geht's»** auf dem Titelscreen und in der Lobby öffnet man sie wieder
+Beim ersten Öffnen fragt Praktikant Paul: «Spielst du zum ersten Mal?»
+
+- **Ja, hilf mir:** Paul begleitet die erste Schicht in einer Leiste über dem Schreibtisch. Er sagt immer den nächsten
+  Schritt, und der passende Knopf leuchtet. Wer so einen Raum erstellt, beginnt auf «Gemütlich». Neue Funktionen kommen
+  nach und nach: Weiterverbinden und Werkstatt am zweiten Tag, der Duo-Anruf am dritten. Danach ist alles frei. Mit ✕
+  lässt sich die Hilfe jederzeit ausschalten, dann ist sofort alles da (`client/src/guide.ts`).
+- **Nein, ich kenn das:** Alles ist von Anfang an da, und die Frage kommt nicht wieder.
+
+Über **«❓ So geht's»** auf dem Titelscreen und in der Lobby öffnet sich eine kurze Anleitung mit 7 Schritten zum Lesen
 (`client/src/tutorial.ts`).
 
 ## Schlaue Anrufer ohne KI
@@ -323,6 +341,8 @@ Playwright-Tests, unter anderem:
 - **Büro-Ereignisse:** Computer und Handy fangen Scheine, verscheuchen die Taube und gratulieren dem Chef.
 - **Minispiele:** Ein Bot spielt alle sieben im Browser und nutzt nur, was auf dem Bildschirm steht.
 - **Soundboard, Büro und Ton-Menü:** Beide Spieler hören und sehen dasselbe, Einstellungen bleiben gespeichert.
+- **Geführte erste Schicht:** Paul führt vom ersten Klingeln bis zum ersten Satz, und am zweiten Tag kommt Neues dazu.
+- **Spruch als Bild:** Der beste Satz lässt sich als PNG speichern.
 - **Schicht des Tages:** Zwei Fremde bekommen denselben ersten Anrufer, und das Ergebnis landet in der Zwischenablage.
 - **Feedback:** Eine Meldung kommt beim Server an, ein Absturz meldet sich genau einmal, beides ohne Namen.
 - **Server-Neustart:** Der Test schiesst den Server mitten im Spiel ab, startet ihn neu und spielt weiter.

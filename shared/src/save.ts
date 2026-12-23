@@ -6,7 +6,8 @@ import { isBranch, type BranchId } from "./branches";
 import { normalizeCode } from "./codes";
 import { PERSONAS, SCHEMES, SHOP } from "./content";
 import { isLang, type Lang } from "./lang";
-import type { PlayerStats } from "./protocol";
+import { isDifficulty, type Difficulty } from "./difficulty";
+import type { BestLine, PlayerStats } from "./protocol";
 import { FINALE, RULES } from "./rules";
 import { sanitizeName, sanitizeText } from "./safety";
 import { STORIES } from "./stories";
@@ -34,7 +35,8 @@ export interface SaveGame {
   /** How many finales are behind you, and where the office is. */
   weeks: number;
   branch: BranchId;
-  best: { name: string; caller: string; text: string; delta: number } | null;
+  difficulty: Difficulty;
+  best: BestLine | null;
   /** Everybody's numbers so far, by name. */
   totals: { name: string; stats: PlayerStats }[];
 }
@@ -85,7 +87,8 @@ export function cleanSave(raw: unknown): SaveGame | null {
     // older saves only knew whether the (one) finale was over
     weeks: int(s.weeks, 0, 9999, s.finaleDone === true ? Math.max(1, Math.floor(day / FINALE.day)) : 0),
     branch: isBranch(s.branch) ? s.branch : "office",
-    best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99) } : null,
+    difficulty: isDifficulty(s.difficulty) ? s.difficulty : "normal",
+    best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99), ...(PERSONAS.some((p) => p.id === best.personaId) ? { personaId: best.personaId as string } : {}) } : null,
     totals: list(s.totals, 16).map((x) => ({ name: sanitizeName(obj(x).name), stats: Object.fromEntries(STATS.map((k) => [k, int(obj(obj(x).stats)[k], k === "bucks" ? -99_999 : 0, 9_999_999, 0)])) as unknown as PlayerStats })),
   };
 }

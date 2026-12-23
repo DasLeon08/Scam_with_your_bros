@@ -2,9 +2,17 @@
  * What stays after a game: experience, level, unlocked hats and the album of callers.
  * Lives in localStorage (Toki syncs it). Only for looks, so nobody gains anything by cheating.
  */
-import { HATS, LEVELS, dayBefore, isDate, isPerfect, levelFor, type Hat, type PlayerStats } from "@bros/shared";
+import { HATS, LEVELS, cleanWeek, dayBefore, isDate, isPerfect, levelFor, mondayOf, weekBefore, type Hat, type PlayerStats, type WeekScore } from "@bros/shared";
 
 const KEY = "bros.career";
+
+/** Somebody on the list of the week. */
+export interface Mate extends WeekScore {
+  name: string;
+  color: string;
+  hair: string;
+  hat: string;
+}
 
 interface Career {
   xp: number;
@@ -23,12 +31,16 @@ interface Career {
   endings: string[];
   /** The shift of the day: last date, its best result, and how many days in a row. */
   daily: { date: string; best: number; stars: number; streak: number };
+  /** Points of the shifts of the day: date → best result. This week and the last one. */
+  week: Record<string, number>;
+  /** Friends I played with, and their weeks as I last saw them. Stays on this device. */
+  mates: Mate[];
   /** Other deeds that unlock a hat ("xmas", "mole"). */
   deeds: string[];
   hat: string;
 }
 
-const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, deeds: [], hat: "none" });
+const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none" });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -45,6 +57,8 @@ function load(): Career {
       inventions: count(c.inventions),
       endings: texts(c.endings),
       daily: isDate(c.daily?.date) ? { date: c.daily.date, best: Number(c.daily.best) || 0, stars: Number(c.daily.stars) || 0, streak: Number(c.daily.streak) || 1 } : empty().daily,
+      week: Object.fromEntries(Object.entries(count(c.week)).filter(([d]) => isDate(d))),
+      mates: (Array.isArray(c.mates) ? c.mates : []).filter((m: Partial<Mate> | null) => m && typeof m.name === "string" && isDate(m.id) && Number(m.sum) >= 0 && Number(m.days) >= 0).map((m: Mate) => ({ id: m.id, sum: Number(m.sum), days: Number(m.days), name: m.name.slice(0, 16), color: String(m.color), hair: String(m.hair), hat: String(m.hat) })),
       deeds: texts(c.deeds),
       hat: typeof c.hat === "string" ? c.hat : "none",
     };
@@ -120,6 +134,37 @@ export function dailyDone(date: string, bucks: number, stars: number): { record:
   save();
   return { record, hat };
 }
+
+/* ---------------- the Bro of the week ---------------- */
+
+/** My points in the week that began on this Monday. */
+export function weekScore(monday: string): WeekScore | null {
+  const days = Object.entries(career.week).filter(([d]) => mondayOf(d) === monday);
+  return days.length ? { id: monday, sum: days.reduce((n, [, x]) => n + x, 0), days: days.length } : null;
+}
+/** A shift of the day counts for the week if it was the best one of its day. */
+export function weekAdd(date: string, points: number) {
+  if (points <= 0) return;
+  const from = weekBefore(mondayOf(date));
+  career.week = Object.fromEntries(Object.entries({ ...career.week, [date]: Math.max(career.week[date] ?? 0, points) }).filter(([d]) => d >= from));
+  save();
+}
+/** Remembers what the others in the room have reached this week. */
+export function meetMates(list: Mate[], today: string) {
+  const old = weekBefore(mondayOf(today));
+  const next = [...career.mates];
+  for (const m of list) {
+    if (!cleanWeek(m, today)) continue;
+    const i = next.findIndex((x) => x.id === m.id && x.name.toLowerCase() === m.name.toLowerCase());
+    if (i < 0) next.push(m);
+    else if (next[i].sum <= m.sum) next[i] = m;
+  }
+  const kept = next.filter((m) => m.id >= old).slice(-40);
+  if (JSON.stringify(kept) === JSON.stringify(career.mates)) return;
+  career.mates = kept;
+  save();
+}
+
 /** Days in a row, as long as the row can still go on today. */
 export const streak = (today: string) => (career.daily.date === today || career.daily.date === dayBefore(today) ? career.daily.streak : 0);
 

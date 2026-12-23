@@ -37,7 +37,10 @@ test("the shift of the day: two strangers get the same first caller; the result 
   expect(text).toContain("👤 alleine");
   expect(text).not.toMatch(/https?:|Leon/);
 
+  await expect(A.locator(".week-note .me")).toContainText("Leon (du)");
+
   await A.click("[data-act=dailynext][data-v=lobby]");
+  await expect(A.locator(".week-lobby .me")).toContainText("Leon (du)");
   await expect(A.locator(".modes .on")).toContainText("Heute");
   await A.click("[data-act=leave]");
   await expect(A.locator("[data-act=daily]")).toContainText("✔");
