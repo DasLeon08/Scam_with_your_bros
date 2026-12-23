@@ -50,7 +50,9 @@ test("a colleague plays through all seven minigames", async ({ browser }) => {
   await A.click("[data-act=start]");
 
   const kinds = new Set<string>();
-  for (let i = 0; i < 60 && kinds.size < 7; i++) {
+  // by the clock, not by the number of steps: how many files there are depends on who calls
+  const until = Date.now() + 65_000;
+  while (Date.now() < until && kinds.size < 7) {
     // Leon takes whatever call there is and keeps it going
     if (await A.locator("[data-act=dismiss]").count()) await A.locator("[data-act=dismiss]").first().click({ timeout: 800 }).catch(() => {});
     if (await A.locator(".office [data-act=answer]").count()) await A.locator(".office [data-act=answer]").first().click({ timeout: 800 }).catch(() => {});
