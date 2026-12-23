@@ -1,0 +1,60 @@
+/** Where the office is. After a finale you win, Bros Inc. moves: a new week, a new place, a rule of its own. */
+import type { Lang } from "./lang";
+
+export type BranchId = "office" | "moon" | "ship";
+
+export interface Branch {
+  id: BranchId;
+  emoji: string;
+  name: Record<Lang, string>;
+  /** On the button after the finale. */
+  go: Record<Lang, string>;
+  /** What is different there. */
+  rule: Record<Lang, string>;
+}
+
+export const BRANCHES: Record<BranchId, Branch> = {
+  office: {
+    id: "office",
+    emoji: "🏢",
+    name: { de: "Hauptbüro", en: "Main office" },
+    go: { de: "Zurück ins Büro", en: "Back to the office" },
+    rule: { de: "Alles wie immer. Der Kaffee ist lauwarm.", en: "Everything as usual. The coffee is lukewarm." },
+  },
+  moon: {
+    id: "moon",
+    emoji: "🚀",
+    name: { de: "Filiale Mond", en: "Moon branch" },
+    go: { de: "Auf den Mond", en: "To the moon" },
+    rule: { de: "Schwerelos: Vertrauen steigt 25 % schneller. Aber wer zu lange schweigt, dessen Anrufer schwebt davon!", en: "Weightless: trust rises 25% faster. But stay silent for too long and your caller floats away!" },
+  },
+  ship: {
+    id: "ship",
+    emoji: "🚢",
+    name: { de: "Filiale MS Bruno", en: "MS Bruno branch" },
+    go: { de: "Aufs Schiff", en: "Onto the ship" },
+    rule: { de: "Seegang: Kommt eine Welle, zählt jeder Satz doppelt. Im Guten wie im Schlechten!", en: "Rough sea: when a wave comes, every sentence counts double. For better or worse!" },
+  },
+};
+export const isBranch = (x: unknown): x is BranchId => typeof x === "string" && Object.hasOwn(BRANCHES, x);
+
+export const MOON = {
+  gain: 1.25,
+  /** Seconds of silence until a caller starts to float away; with the magnetic boots. */
+  grace: 15,
+  graceBoots: 30,
+  /** Then this much trust, every so many seconds. */
+  every: 4,
+  loss: 2,
+  /** The giant antenna: longer calls, in seconds. */
+  antenna: 40,
+};
+export const SHIP = {
+  /** A wave every so many seconds, and how long it lasts. */
+  every: 45,
+  wave: 13,
+  first: 20,
+  factor: 2,
+  /** The parrot: extra trust for every sentence in a wave. */
+  parrot: 2,
+};

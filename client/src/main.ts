@@ -1,5 +1,9 @@
 import "./style.css";
 import {
+  BRANCHES,
+  SHIP,
+  isBranch,
+  type DuoRole,
   CHIEF,
   COLORS,
   CURES,
@@ -48,6 +52,7 @@ import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
 import { markTutorialDone, tour, tutorialDone } from "./tutorial";
+import { duoBar, duoSentences, roleChoice } from "./duo";
 import { showEvent } from "./events";
 import { hackBody, hackHint, hackLines, pickFeed } from "./hack";
 import { musicOn, setTune, toggleMusic, type Tune } from "./music";
@@ -80,6 +85,8 @@ let swapCard: SwapCard | null = null;
 let workshop: { thing: string; trouble: string; cure: string } | null = null;
 /** The shift of the day was chosen on the title screen. */
 let wantsDaily = false;
+/** The call for which I'm choosing a duo role. */
+let pickDuo = "";
 /** What I was typing before I went hacking in the middle of my call. */
 let sayDraft = "";
 let careerTab: "hats" | "album" | "stories" | "inventions" = "hats";
@@ -150,7 +157,10 @@ const now = () => (conn ? conn.serverNow() : Date.now());
 const player = (id: string | null | undefined) => S?.players.find((p) => p.id === id);
 const meP = () => player(me);
 const isHost = () => S?.hostId === me;
-const myCall = () => S?.calls.find((c) => c.playerId === me && !c.ended);
+/** I'm on this call, alone or as one of two. */
+const onCall = (c: CallView, id: string) => c.playerId === id || c.duo?.id === id;
+const myCall = () => S?.calls.find((c) => onCall(c, me) && !c.ended);
+const nameOf = (id: string) => (id === "paul" ? world().intern.name : esc(player(id)?.name ?? "?"));
 /** Nobody else is here (except Paul the intern). */
 const alone = () => !!S && !S.finale && S.players.filter((p) => p.connected).length === 1;
 const myHack = () => S?.hacks.find((h) => h.playerId === me);
@@ -360,7 +370,7 @@ function send(msg: Parameters<Connection["send"]>[0]) {
 function listen(next: RoomState) {
   if (next.phase === "day" && next.queue.length > heard.queue) sfx.ring();
   heard.queue = next.queue.length;
-  const c = next.calls.find((x) => x.playerId === me && !x.ended);
+  const c = next.calls.find((x) => onCall(x, me) && !x.ended);
   const n = c?.messages.length ?? 0;
   if (c && n > heard.msgs) {
     const mine = [...c.messages].reverse().find((m) => m.from === "player" && m.playerId === me);
@@ -487,6 +497,7 @@ let screen: Mounted | null = null;
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
 function render(again = false) {
   const key = !S ? "title" : S.phase;
+  for (const b of ["moon", "ship"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
@@ -552,7 +563,7 @@ function dailyButton() {
 function goOnButton() {
   const save = invited ? null : loadSave();
   if (!save) return "";
-  const finale = save.day === FINALE.day && !save.finaleDone;
+  const finale = save.day % FINALE.day === 0 && save.day / FINALE.day > save.weeks;
   const mates = save.totals.map((x) => x.name).filter((n) => n.toLowerCase() !== profile.name.toLowerCase()).slice(0, 3);
   return `<div class="goon"><button type="button" class="btn mint" data-act="goon">💾 ${L("Weiterspielen", "Continue")}: ${finale ? L("Finale", "Finale") : `${L("Tag", "Day")} ${save.day + 1}`}</button>
     <span>💰 ${save.wallet} BB${mates.length ? ` · ${L("mit", "with")} ${esc(mates.join(", "))}` : ""}</span><button type="button" class="x" data-act="forget" title="${L("Spielstand löschen", "Delete saved game")}">✕</button></div>`;
@@ -770,7 +781,7 @@ function mountDay(): Mounted {
       // top bar
       $("#top")!.innerHTML = `
         <div class="logo-s">Bros Inc.<small>CALLCENTER</small></div>
-        ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
+        ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
         <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
           <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>`}
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
@@ -860,6 +871,7 @@ function mountDay(): Mounted {
                 .join("")
             : `<p class="hint">${L("Gerade ruhig…", "Quiet right now…")}</p>`
         }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${boss ? L("Dein Team soll abnehmen, nicht du.", "Your team should pick up, not you.") : L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
+        ${placePanel()}
         ${happeningPanel()}
         ${missionPanel()}
         ${suspectPanel()}
@@ -908,7 +920,7 @@ function suspectPanel() {
 function molePanel() {
   const s = S!;
   if (!s.moleActive || !secret?.mole) return "";
-  const others = s.calls.filter((c) => !c.ended && c.playerId !== me);
+  const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const can: Record<SabotageId, boolean> = {
     pipes: others.some((c) => c.schemeId && !c.offer),
     firewall: s.hacks.some((h) => h.result === null && h.playerId !== me),
@@ -941,6 +953,19 @@ function phoneTabs(key: string, target: boolean) {
   $("#day")!.dataset.tab = phoneTab;
   $("#ptabs")!.innerHTML = tabs.map(([id, em, name, badge]) => `<button class="${phoneTab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join("");
 }
+
+/** On the moon and on the ship: what's special there. */
+function placePanel() {
+  const s = S!;
+  if (s.branch === "office" || s.finale) return "";
+  if (s.branch === "moon") {
+    const away = s.calls.find((c) => c.drifting && onCall(c, me));
+    return `<div class="panel place moon ${away ? "alert" : ""}"><b>${away ? "🎈" : "🚀"} ${away ? L("Dein Anrufer schwebt davon!", "Your caller is floating away!") : L("Schwerelos", "Weightless")}</b><span>${away ? L("Schnell, sag etwas!", "Quick, say something!") : L("Vertrauen +25 %, aber nicht zu lange schweigen", "Trust +25%, but don't stay silent for too long")}</span></div>`;
+  }
+  const wave = inWave();
+  return `<div class="panel place ship ${wave ? "alert" : ""}"><b>🌊 ${wave ? L("WELLE!", "WAVE!") : L("Nächste Welle", "Next wave")} <span class="t" data-ends="${wave ? s.waveAt + SHIP.wave * 1000 : s.waveAt}"></span></b><span>${wave ? L("Jeder Satz zählt doppelt!", "Every sentence counts double!") : L("Dann zählt jeder Satz doppelt", "Then every sentence counts double")}</span></div>`;
+}
+const inWave = () => !!S?.waveAt && now() >= S.waveAt && now() < S.waveAt + SHIP.wave * 1000;
 
 function happeningPanel() {
   const h = S!.happening;
@@ -975,13 +1000,13 @@ function missionPanel() {
 function callerCard(c: CallView) {
   const persona = world().persona(c.personaId);
   const revealed = c.outcome === "baited" && persona?.baiter;
-  return `<div class="panel caller">
+  return `<div class="panel caller ${c.drifting ? "drifting" : ""}">
     <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 112, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
     <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
     <div class="trust-l"><span>${L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
     ${trustBar(c.trust)}
-    <div class="sub">${L("Stimmung", "Mood")}: <b>${esc(c.mood)}</b>${c.playerId !== me ? ` · ${L("am Telefon", "on the phone")}: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
+    <div class="sub">${L("Stimmung", "Mood")}: <b>${esc(c.mood)}</b>${!onCall(c, me) ? ` · ${L("am Telefon", "on the phone")}: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
     ${c.intel.map((i) => `<div class="intel ${i.used ? "used" : ""}"><b>🔓 ${L("Intel von", "Intel from")} ${esc(i.by)}${i.used ? L(" · benutzt", " · used") : ""}</b>${esc(i.label)}</div>`).join("")}
     ${c.hiddenIntel > 0 ? `<div class="sub">💻 ${L(`Auf dem PC sind noch ${c.hiddenIntel} Datei${c.hiddenIntel === 1 ? "" : "en"} versteckt.`, `${c.hiddenIntel} more file${c.hiddenIntel === 1 ? "" : "s"} hidden on the PC.`)}</div>` : ""}
   </div>`;
@@ -1040,7 +1065,7 @@ function updateChief() {
   $("#chief-crew")!.innerHTML = s.players
     .filter((p) => p.connected && p.id !== me)
     .map((p) => {
-      const call = s.calls.find((x) => !x.ended && x.playerId === p.id);
+      const call = s.calls.find((x) => !x.ended && onCall(x, p.id));
       return `<div class="crew-row">${art.bro(p.color, p.hair, 44, p.hat)}<div class="who"><b>${esc(p.name)}</b><span>${call ? `${esc(first(call.name))}${call.schemeId ? ` · ${Math.round(call.trust)} %` : ""}` : esc(p.status)}</span>${call?.schemeId ? trustBar(call.trust, 12) : ""}</div>
         <div class="crew-acts">${call?.schemeId ? `<button class="btn xs ghost" data-act="listen" data-v="${call.id}" title="${L("Mithören", "Listen in")}">👂</button>` : ""}
         <button class="btn xs" data-act="chief" data-v="coffee" data-who="${p.id}" ${can("coffee") && !c.coffee ? "" : "disabled"} title="${L(`${CHIEF.coffeeSeconds} Sekunden lang +${CHIEF.coffeeTrust} Vertrauen pro Satz`, `+${CHIEF.coffeeTrust} trust per sentence for ${CHIEF.coffeeSeconds} seconds`)}">☕ ${L("Kaffee", "Coffee")} <small>⚡${CHIEF.costs.coffee}</small></button>
@@ -1139,9 +1164,12 @@ function deskCard() {
   </div>`;
 }
 
+/** There is room for a second one on this call. */
+const canJoin = (c: CallView) => !!c.schemeId && !c.duo && !c.role && !c.offer && !c.ended && !S!.finale;
+
 function officeView() {
   const s = S!;
-  const others = s.calls.filter((c) => !c.ended && c.playerId !== me);
+  const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
   return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
@@ -1155,12 +1183,13 @@ function officeView() {
       ? others
           .map((c) => {
             const p = player(c.playerId);
-            return `<div class="livecall">${art.caller(c.avatar, 44)}<div class="info"><b style="font-size:14px">${esc(c.name)}</b> ${L("mit", "with")} ${esc(p?.name ?? "?")}${c.schemeId ? ` · ${qu(esc(world().scheme(c.schemeId)?.title))}` : L(" · wählt Masche", " · choosing a scheme")}
+            return `<div class="livecall">${art.caller(c.avatar, 44)}<div class="info"><b style="font-size:14px">${esc(c.name)}</b> ${L("mit", "with")} ${esc(p?.name ?? "?")}${c.duo ? ` &amp; ${nameOf(c.duo.id)}` : ""}${c.schemeId ? ` · ${qu(esc(world().scheme(c.schemeId)?.title))}` : L(" · wählt Masche", " · choosing a scheme")}
               <div class="bar"><i style="width:${c.trust}%; background:var(--mustard)"></i></div></div>
               <div class="lc-btns">${c.schemeId ? `<button class="btn xs" data-act="listen" data-v="${c.id}">${L("👂 Mithören", "👂 Listen in")}</button>` : ""}
               ${c.hiddenIntel > 0
                 ? `<button class="btn xs mint" data-act="hack" data-v="${c.id}" ${hackBusy ? "disabled" : ""}>${L("💻 PC hacken", "💻 Hack PC")}</button>`
-                : `<span class="chip">${L("🔒 Alles gefunden", "🔒 All found")}</span>`}</div></div>`;
+                : `<span class="chip">${L("🔒 Alles gefunden", "🔒 All found")}</span>`}
+              ${canJoin(c) ? `<button class="btn xs duo" data-act="duopick" data-v="${c.id}">${L("👯 Mitreden", "👯 Join in")}</button>` : ""}</div>${pickDuo === c.id && canJoin(c) ? roleChoice(c.id, L("Welche Rolle spielst du?", "Which role do you play?")) : ""}</div>`;
           })
           .join("")
       : s.intern
@@ -1226,6 +1255,7 @@ const short = (x: string, max: number) => (phone || x.length <= max ? x : `${x.s
 
 function callSkeleton() {
   return `<div class="chat-h" id="call-h"></div>
+    <div class="duo-bar" id="duo-bar"></div>
     <div class="msgs scroll" id="msgs"></div>
     <div class="composer">
       <div class="typing" id="typing"></div>
@@ -1239,7 +1269,8 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : ""}`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : ""}`;
+  $("#duo-bar")!.innerHTML = duoBar(c, me, nameOf);
   const box = $("#msgs")!;
   const fresh = !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
   const coach = fresh
@@ -1259,15 +1290,18 @@ function updateCall(c: CallView) {
   chips.unshift(...tips);
   // a personal question: the advice has consequences, and it costs nothing
   if (c.story) chips.unshift(`<div class="advice"><b>${c.story.emoji} ${L("Dein Rat hat Folgen", "Your advice has consequences")}: ${qu(esc(c.story.title))}</b>${c.story.choices.map((x) => `<button class="chip story" data-act="story" data-v="${x.choice}">${esc(x.text)}</button>`).join("")}</div>`);
+  for (const x of duoSentences(c, me, nameOf, S!.lang)) chips.push(`<button class="chip say duo" data-act="insert" data-v="${esc(x)}">👯 ${esc(short(x, 58))}</button>`);
   for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(short(x, 58))}</button>`);
-  if (!S?.finale && !c.role) {
-    const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && p.id !== S!.chief?.playerId && !S!.calls.some((x) => !x.ended && x.playerId === p.id));
+  if (alone() && !c.duo && !c.role && !c.offer) chips.push(`<button class="chip duo" data-act="duopick" data-v="${c.id}" title="${L("Paul spielt die andere Rolle. Meistens gut.", "Paul plays the other role. Usually well.")}">${L("👯 Paul dazuholen", "👯 Bring in Paul")}</button>`);
+  if (!S?.finale && !c.role && !c.duo) {
+    const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && p.id !== S!.chief?.playerId && !S!.calls.some((x) => !x.ended && onCall(x, p.id)));
     chips.push(`<button class="chip link" data-act="pickrole" data-v="${c.id}" ${free ? "" : "disabled"} title="${free ? L("Gib den Anruf an einen Kollegen, der eine Rolle spielt", "Give the call to a colleague who plays a role") : L("Gerade telefonieren alle", "Everyone is on the phone right now")}">${L("🔀 Weiterverbinden", "🔀 Put through")}</button>`);
   }
   if (alone() && c.hiddenIntel > 0) chips.push(`<button class="chip hackme" data-act="hack" data-v="${c.id}" title="${L("Der Anrufer wartet so lange", "The caller waits meanwhile")}">${L("💻 Selber hacken", "💻 Hack it yourself")}</button>`);
   if (!S?.finale) chips.push(`<button class="chip" data-act="hangup" data-v="${c.id}">${L("📴 Auflegen", "📴 Hang up")}</button>`);
   if (pickRole && (pickRole !== c.id || c.role || c.offer)) pickRole = "";
-  $("#sugg")!.innerHTML = c.offer ? holdView(c) : pickRole ? rolePicker(c) : chips.join("");
+  if (pickDuo && (pickDuo !== c.id || c.duo)) pickDuo = "";
+  $("#sugg")!.innerHTML = c.offer ? holdView(c) : pickRole ? rolePicker(c) : pickDuo ? roleChoice(c.id, L("Welche Rolle spielst du?", "Which role do you play?")) : chips.join("");
   box.scrollTop = box.scrollHeight; // only now: the suggestions decide how much room is left
   const dark = S?.happening?.id === "blackout";
   const stolen = S?.happening?.id === "pigeon";
@@ -1345,9 +1379,10 @@ function msgHtml(c: CallView, m: CallView["messages"][number]) {
     return `<div class="msg"><span>${art.caller(c.avatar, 36, c.outcome === "baited")}</span><div class="bubble ${m.story ? "story" : ""}"><span class="who">${esc(first(c.name))}${m.story ? " 💬" : ""}</span>${esc(m.text)}</div></div>`;
   }
   const p = player(m.playerId);
+  const paul = m.playerId === "paul";
   const d = m.delta === undefined ? "" : `<span class="delta ${m.delta < 0 ? "neg" : ""}">${m.delta > 0 ? "+" : ""}${m.delta}</span>`;
   const notes = m.notes?.length ? `<div class="why">${m.notes.map((n) => `<span class="${n.startsWith("+") ? "good" : n.startsWith("−") ? "bad" : ""}">${esc(n)}</span>`).join("")}</div>` : "";
-  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : ""}<div class="bubble"><span class="who">${esc(p?.name ?? "?")} · ${m.as ? esc(m.as) : "Bros Inc."}</span>${esc(m.text)}${d}${notes}</div></div>`;
+  return `<div class="msg ${m.playerId === me ? "me" : "mate"}">${p ? avatar(p, 36) : paul ? `<span>${art.intern(36)}</span>` : ""}<div class="bubble"><span class="who">${paul ? world().intern.name : esc(p?.name ?? "?")} · ${m.as ? esc(m.as) : "Bros Inc."}</span>${esc(m.text)}${d}${notes}</div></div>`;
 }
 
 const missCost = (h: HackView) => (h.kind === "password" ? RULES.hackMissPassword : RULES.hackMissPenalty);
@@ -1447,7 +1482,7 @@ function mountEnding(): Mounted {
     update() {
       const s = S!;
       const e = s.ending!;
-      const reward = earn(`${dayKey()}:${e.won ? "won" : "lost"}`, e.won ? XP_FINALE.won : XP_FINALE.lost, e.won, e.stories.some((x) => x.level === 2) ? ["story"] : []);
+      const reward = earn(`${dayKey()}:${e.won ? "won" : "lost"}`, e.won ? XP_FINALE.won : XP_FINALE.lost, e.won, [...(e.stories.some((x) => x.level === 2) ? ["story"] : []), ...(e.won && e.branch !== "office" ? [e.branch] : [])]);
       storiesEnded(e.stories);
       const stars = e.days.reduce((n, d) => n + d.stars, 0);
       $("#ending")!.innerHTML = `
@@ -1469,7 +1504,7 @@ function mountEnding(): Mounted {
           ${careerStrip(reward)}
           <div class="row" style="margin-top:auto; justify-content:flex-end; flex-wrap:wrap">
             ${isHost()
-              ? `${e.won ? "" : `<button class="btn" data-act="after" data-v="retry">🔁 ${L("Nochmal versuchen", "Try again")}</button>`}<button class="btn ghost" data-act="after" data-v="new">🏠 ${L("Neues Spiel", "New game")}</button><button class="btn pink" data-act="after" data-v="endless">♾ ${L("Endlos weiter", "Keep playing")}</button>`
+              ? `${e.won ? `<div class="moves"><b>🚚 ${L("Bros Inc. zieht um! Wohin?", "Bros Inc. is moving! Where to?")}</b>${Object.values(BRANCHES).filter((b) => b.id !== s.branch).map((b) => `<button class="btn pink" data-act="after" data-v="${b.id}" title="${esc(b.rule[uiLang()])}">${b.emoji} ${b.go[uiLang()]}</button>`).join("")}</div>` : ""}${e.won ? "" : `<button class="btn" data-act="after" data-v="retry">🔁 ${L("Nochmal versuchen", "Try again")}</button>`}<button class="btn ghost" data-act="after" data-v="new">🏠 ${L("Neues Spiel", "New game")}</button><button class="btn ${e.won ? "ghost" : "pink"}" data-act="after" data-v="endless">${e.won ? L("🪑 Hier bleiben", "🪑 Stay here") : `♾ ${L("Einfach weiter", "Just go on")}`}</button>`
               : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(s.hostId)?.name ?? "")}…</p><button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
           </div>
         </div>`;
@@ -1495,7 +1530,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -1682,7 +1717,7 @@ function mountReview(): Mounted {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "schemes" = "upgrades";
+let shopTab: "upgrades" | "schemes" | "here" = "upgrades";
 
 function mountShop(): Mounted {
   shopTab = "upgrades";
@@ -1699,8 +1734,9 @@ function mountShop(): Mounted {
         <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? L("Kauf Upgrades und neue Maschen für die nächste Schicht.", "Buy upgrades and new schemes for the next shift.") : L("Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.", "The team buys together: everyone votes, the host pays.")}</div></div>
         ${soundButton("sm")}<div class="wallet">💰 ${s.wallet} BB</div>${chairRow(s.players.filter((p) => p.connected).length)}
         ${isHost() ? `<button class="btn pink" data-act="nextday">${s.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : `▶ ${L("Tag", "Day")} ${s.day + 1}`}</button>` : `<span class="hint">${L("Warte auf den Host…", "Waiting for the host…")}</span>`}`;
-      const inTab = (tab: typeof shopTab) => world().shop.filter((it) => !!it.scheme === (tab === "schemes"));
-      const tabs = [["upgrades", "🛠️ Upgrades"], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")]] as const;
+      const inTab = (tab: typeof shopTab) => world().shop.filter((it) => (tab === "here" ? it.branch === s.branch : !it.branch && !!it.scheme === (tab === "schemes")));
+      if (shopTab === "here" && s.branch === "office") shopTab = "upgrades";
+      const tabs = [["upgrades", "🛠️ Upgrades"], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")], ...(s.branch === "office" ? [] : [["here", `${BRANCHES[s.branch].emoji} ${L("Nur hier", "Only here")}`]])] as [typeof shopTab, string][];
       $("#shop-tabs")!.innerHTML = tabs
         .map(([id, label]) => {
           const list = inTab(id);
@@ -1832,7 +1868,7 @@ stage.addEventListener("click", async (e) => {
       }
       break;
     case "after":
-      send({ t: "after", what: v === "retry" ? "retry" : v === "new" ? "new" : "endless" });
+      send({ t: "after", what: v === "retry" || v === "new" || isBranch(v) ? v : "endless" });
       break;
     case "create":
       await createAndJoin();
@@ -1941,6 +1977,16 @@ stage.addEventListener("click", async (e) => {
     case "mole":
       send({ t: "settings", mole: !S!.moleMode });
       break;
+    case "duopick":
+      pickDuo = v;
+      render();
+      break;
+    case "duo":
+      pickDuo = "";
+      listenId = null;
+      resultCall = null;
+      send({ t: "duo", callId: v, role: (el.dataset.role ?? "") as DuoRole | "" });
+      break;
     case "pickrole":
       pickRole = v;
       render();
@@ -2041,7 +2087,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" ? "schemes" : "upgrades";
+      shopTab = v === "schemes" || v === "here" ? v : "upgrades";
       render();
       break;
     case "vote":
@@ -2140,8 +2186,16 @@ stage.addEventListener("submit", (e) => {
 /* timers                                                             */
 /* ================================================================== */
 
+let waving = false;
 function tickTimers() {
   const t = now();
+  // the ship rolls with the waves; the panel changes at the same moment
+  if (inWave() !== waving) {
+    waving = !waving;
+    document.body.classList.toggle("wave", waving);
+    if (waving) sfx.wave();
+    if (S?.phase === "day") render();
+  }
   setTune(tune(), (S?.season ?? seasonOf(new Date(t))) === "xmas");
   chatter();
   stage.querySelectorAll<HTMLElement>("[data-hide]").forEach((el) => el.classList.toggle("secret", t >= Number(el.dataset.hide)));

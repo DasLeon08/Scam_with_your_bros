@@ -2,6 +2,7 @@ import { CLOSE, MAX_SAVE_BYTES, normalizeCode, randomCode, seasonOf, type Client
 import { SmartBrain } from "./brain";
 import type { ServerConfig } from "./config";
 import { GameEngine } from "./engine";
+import { statLogger } from "./stats";
 
 /** A room lives this long after its last player left. */
 const EMPTY_TTL = 5 * 60_000;
@@ -38,6 +39,7 @@ export class Room {
       brain,
       daySecondsOverride: cfg.testDaySeconds,
       bigClient: cfg.finale,
+      stat: cfg.quiet ? undefined : statLogger(),
       season: () => (cfg.season === undefined ? seasonOf(new Date()) : cfg.season),
       send: (id, msg) => this.sendTo(id, msg),
       broadcast: (msg) => this.broadcast(msg),
@@ -123,6 +125,7 @@ export class Room {
 
   dispose() {
     clearInterval(this.timer);
+    this.engine.ended();
     if (this.expiry) clearTimeout(this.expiry);
     for (const c of this.conns) c.ws.close(1001, "gone");
     this.conns.clear();

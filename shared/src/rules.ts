@@ -5,6 +5,8 @@ export const RULES = {
   defaultDaySeconds: 360,
   quotaStart: 1000,
   quotaGrowth: 1.5,
+  /** Every new week starts this much higher than the first one. */
+  quotaWeek: 0.5,
   /** Seconds a caller waits in the queue before giving up. */
   queueWait: 45,
   /** Max seconds of one call. */
@@ -180,10 +182,12 @@ export function starsFor(bucks: number, quota: number): number {
 /** Bigger teams earn more: alone → 0.6, 2 Bros → 1, 4 → 1.8, 8 → 3.4. */
 export const teamFactor = (players: number) => 1 + 0.4 * (Math.max(1, Math.min(RULES.maxPlayers, players)) - 2);
 
-/** The day's quota: grows every day, with the team and with the length of the shift. */
+/** The day's quota: grows every day of the week, a little from week to week, with the team and with the length of the shift. */
 export function quotaFor(day: number, players: number, daySeconds: number): number {
   const length = daySeconds / RULES.defaultDaySeconds;
-  return Math.round((RULES.quotaStart * RULES.quotaGrowth ** (day - 1) * teamFactor(players) * length) / 50) * 50;
+  const week = Math.floor((day - 1) / FINALE.day);
+  const growth = RULES.quotaGrowth ** ((day - 1) % FINALE.day) * (1 + RULES.quotaWeek * week);
+  return Math.round((RULES.quotaStart * growth * teamFactor(players) * length) / 50) * 50;
 }
 
 /** Shop prices follow the size of the team, too. */
@@ -209,6 +213,18 @@ export const BOSS = {
     "Ich trage diese Mütze NICHT freiwillig!",
     "Frohes Telefonieren! Und jetzt ran an die Hörer, das Christkind zahlt eure Quote nicht!",
     "Es schneit. IM BÜRO. Wer hat das Fenster offen gelassen?!",
+  ],
+  moon: [
+    "Wer hat die Tür offen gelassen?! Mir ist die Krawatte davongeflogen!",
+    "Ein kleiner Schritt für mich, ein GROSSER Umsatz für Bros Inc.! LOS!",
+    "Hier hört dich niemand brüllen. Das ist SCHRECKLICH!",
+    "Mein Kaffee schwebt. Ich trinke ihn jetzt mit dem Schmetterlingsnetz.",
+  ],
+  ship: [
+    "ALLE MANN AN DIE TELEFONE! Das wollte ich schon immer mal sagen!",
+    "Mir ist nicht schlecht. Mir ist nur… GRÜN!",
+    "Wer hat das Steuerrad gegen einen Bürostuhl getauscht?!",
+    "Backbord, Steuerbord, KEYBOARD! Tippt schneller!",
   ],
   newyear: [
     "Mein Vorsatz fürs neue Jahr: weniger brüllen. AB MORGEN!",

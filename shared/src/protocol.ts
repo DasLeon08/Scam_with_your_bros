@@ -5,6 +5,8 @@ import type { Fit, Role } from "./roles";
 import type { SaveGame } from "./save";
 import type { PassHints } from "./hackgames";
 import type { HornId } from "./office";
+import type { BranchId } from "./branches";
+import type { DuoRole } from "./duo";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
@@ -124,6 +126,20 @@ export interface CallView {
   role: RoleView | null;
   offer: OfferView | null;
   story: StoryView | null;
+  /** A second Bro is on the line, too ("paul" = the intern). */
+  duo: DuoView | null;
+  /** On the moon: too quiet, the caller is floating away. */
+  drifting: boolean;
+}
+
+export interface DuoView {
+  /** The second one; role = what they play. The first one (playerId) plays the other role. */
+  id: string;
+  role: DuoRole;
+  /** Who spoke last ("" = nobody yet): the bonus is for taking turns. */
+  last: string;
+  /** 0–5: how well the two fit; it makes the deal pay more. */
+  harmony: number;
 }
 
 export interface Whisper {
@@ -289,6 +305,7 @@ export interface EndingRow {
 /** The credits after the finale. */
 export interface Ending {
   won: boolean;
+  branch: BranchId;
   /** Who the big client was, and what they paid. */
   client: { name: string; avatar: string };
   amount: number;
@@ -432,6 +449,9 @@ export interface RoomState {
   ending: Ending | null;
   /** The next shift is the finale. */
   finaleNext: boolean;
+  branch: BranchId;
+  /** On the ship: when the current or next wave starts (0 = no waves). */
+  waveAt: number;
   /** Which game in this room this is (1, 2, …), so that every game counts for the career. */
   game: number;
   season: Season | null;
@@ -458,7 +478,7 @@ export interface RoomState {
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; token?: string }
+  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; phone?: boolean; token?: string }
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "start" }
@@ -482,6 +502,8 @@ export type ClientMsg =
   | { t: "verdict"; stars: number; line: string; bestId: string }
   /** Joining in when something happens: catch a banknote, shoo the pigeon, congratulate the boss. */
   | { t: "join"; n?: number }
+  /** Joining a colleague's call in a role, or leaving it again (role ""). Alone: Paul joins, and role is what you play. */
+  | { t: "duo"; callId: string; role: DuoRole | "" }
   /** The soundboard, and tapping things in the office: everybody hears and sees it. */
   | { t: "horn"; id: HornId }
   | { t: "poke"; id: string }
@@ -504,7 +526,7 @@ export type ClientMsg =
   | { t: "buy"; itemId: string }
   | { t: "nextDay" }
   /** After the finale: once more, on without end, or a new game. */
-  | { t: "after"; what: "retry" | "endless" | "new" }
+  | { t: "after"; what: "retry" | "endless" | "new" | BranchId }
   | { t: "ping"; c: number };
 
 export type GameEvent =

@@ -5,6 +5,7 @@ import { configFromEnv, originAllowed, type ServerConfig } from "./config";
 import { loadDotEnv } from "./dotenv";
 import { MAX_FEEDBACK, cleanFeedback } from "./feedback";
 import { RoomRegistry } from "./rooms";
+import { visitCounter } from "./stats";
 
 /** Best-effort limit per IP. */
 function limiter(perMinute = 10) {
@@ -23,6 +24,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
   const rooms = new RoomRegistry(cfg);
   const allowCreate = limiter(cfg.roomsPerMinute);
   const allowFeedback = limiter(6);
+  const visits = visitCounter(cfg.quiet ? () => {} : undefined);
   const clientIp = (req: IncomingMessage) => {
     const fwd = cfg.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
     return fwd || req.socket.remoteAddress || "?";
@@ -50,6 +52,8 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
     if (req.method === "OPTIONS") return reply(res, allowed ? 204 : 403, null, cors);
     if (!allowed) return reply(res, 403, { error: "origin_not_allowed" });
 
+    // the title screen says so when it wakes the server up
+    if (path === "/api/health" && (req.url ?? "").endsWith("?title")) visits.count();
     if (path === "/api/health" || path === "/") return reply(res, 200, { ok: true, rooms: rooms.count }, cors);
 
     if (path === "/api/rooms" && req.method === "POST") {
@@ -140,6 +144,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
   });
 
   const stop = () => {
+    visits.stop();
     rooms.closeAll();
     wss.close();
     http.close();

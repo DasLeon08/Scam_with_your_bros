@@ -13,6 +13,8 @@ export interface ServerConfig {
   roomsPerMinute: number;
   /** Forces a season, or none ("none"); normally the calendar decides (SEASON=xmas|newyear|none). */
   season?: Season | null;
+  /** No statistics in the log (tests). */
+  quiet?: boolean;
   /** Always the same client for the finale (FINALE=donner|arie|blubb|regina); normally somebody new every time. */
   finale?: string;
   /** How long callers "think" before answering, in ms (tests use 0; default 0.5–1.4 s). */
@@ -35,6 +37,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     testDaySeconds: Number(env.TEST_DAY_SECONDS) > 0 ? Number(env.TEST_DAY_SECONDS) : undefined,
     season: env.SEASON === "xmas" || env.SEASON === "newyear" ? env.SEASON : env.SEASON === "none" ? null : undefined,
     roomsPerMinute: num("ROOMS_PER_MINUTE", 10),
+    quiet: env.STATS === "none",
     finale: env.FINALE || undefined,
     trustProxy: env.TRUST_PROXY !== "false",
     env,

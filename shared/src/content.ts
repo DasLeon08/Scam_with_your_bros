@@ -4,6 +4,7 @@
  */
 import { MORE_CALLERS } from "./callers";
 import { MORE_BIG_SCHEMES, MORE_CLIENTS } from "./clients";
+import type { BranchId } from "./branches";
 import type { Lang } from "./lang";
 import type { Season } from "./season";
 
@@ -650,6 +651,8 @@ export interface ShopItem {
   bg: string;
   /** Unlocks this scheme when bought. */
   scheme?: string;
+  /** Only sold, and only useful, in this branch. */
+  branch?: BranchId;
 }
 
 /** What the new office upgrades do. */
@@ -669,6 +672,10 @@ export const SHOP: ShopItem[] = [
   { id: "scheme_vacuum", title: "Masche: «Ihr Staubsauger ist verliebt»", text: "Er seufzt jede Nacht den Besen an. Da hilft nur eine Paartherapie.", price: 550, art: "vacuum", bg: "#ff8ac6", scheme: "vacuum" },
   { id: "scheme_shadow", title: "Masche: «Ihr Schatten parkt falsch»", text: "Die teuerste Masche: Auch Schatten brauchen eine Parkerlaubnis.", price: 700, art: "shadow", bg: "#c9c3e0", scheme: "shadow" },
   { id: "earmuffs", title: "Chef-Ohrenschützer", text: "Chef Bruno brüllt nur noch halb so laut. Rein kosmetisch, aber herrlich.", price: 150, art: "earmuffs", bg: "#e6dcff" },
+  { id: "boots", title: "Magnetstiefel", text: "Anrufer schweben auf dem Mond erst nach 30 statt 15 Sekunden davon.", price: 400, art: "boots", bg: "#c9c3e0", branch: "moon" },
+  { id: "antenna", title: "Riesen-Antenne", text: "Endlich Empfang auf dem Mond: Jedes Gespräch dauert 40 Sekunden länger.", price: 500, art: "antenna", bg: "#7cc8ff", branch: "moon" },
+  { id: "anchor", title: "Anker Adelheid", text: "Hält das Schiff ruhig: Schlechte Sätze zählen in der Welle nur noch einfach.", price: 400, art: "anchor", bg: "#8ed1e6", branch: "ship" },
+  { id: "parrot", title: "Papagei Krächz", text: "Ruft auf dem Schiff dazwischen: +2 Vertrauen für jeden Satz in einer Welle.", price: 500, art: "parrot", bg: "#b9e3a0", branch: "ship" },
 ];
 
 /** Helps players who are alone in the shift. */
@@ -690,7 +697,7 @@ export const HACK_ICONS = ["🧀", "🍕", "🥐", "🥨", "🦆", "🐧", "🐔
 
 /** One bonus task per day for the whole team. {n} is the target. */
 export interface MissionDef {
-  id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal" | "handover";
+  id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal" | "handover" | "duo";
   emoji: string;
   title: string;
   /** Target for a small team; `more` is added for 5 or more players. */
@@ -709,6 +716,7 @@ export const MISSIONS: MissionDef[] = [
   { id: "intel", emoji: "🔓", title: "Erwähnt {n}× Intel im Gespräch", goal: 2, more: 2, reward: 150, fromDay: 1 },
   { id: "tips", emoji: "🤫", title: "{n} Flüster-Tipps, die gesagt werden", goal: 2, more: 1, reward: 150, fromDay: 1, team: true },
   { id: "handover", emoji: "🔀", title: "Verbindet {n}× weiter und schliesst den Deal ab", goal: 1, more: 1, reward: 180, fromDay: 1, team: true },
+  { id: "duo", emoji: "👯", title: "Schliesst {n} Deals zu zweit ab", goal: 1, more: 1, reward: 180, fromDay: 1, team: true },
   { id: "variety", emoji: "🎭", title: "Verkauft {n} verschiedene Maschen", goal: 2, more: 1, reward: 150, fromDay: 1 },
   { id: "vip", emoji: "👑", title: "Überzeugt den VIP-Anrufer", goal: 1, more: 0, reward: 200, fromDay: 2 },
   { id: "bigdeal", emoji: "💰", title: "Ein einzelner Deal über 400 Bro-Bucks", goal: 1, more: 0, reward: 200, fromDay: 2 },

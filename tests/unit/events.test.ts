@@ -146,7 +146,7 @@ describe("things that happen in the office", () => {
     const plan = (h: ReturnType<typeof room>) => (h.inner.plan as { id: HappeningId }[]).map((x) => x.id);
     const h = room(true);
     const ids = ["Leon", "Mia", "Jonas"].map(h.join);
-    h.inner.finaleDone = true;
+    h.inner.weeks = 999;
     const seen: HappeningId[] = [];
     await h.eng.handle(ids[0], { t: "start" });
     for (let d = 0; d < 3; d++) {

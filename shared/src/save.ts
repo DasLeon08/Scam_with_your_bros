@@ -2,11 +2,12 @@
  * A game to go on with later. The server hands it to every player at the end of a day, the browser keeps it,
  * and the host brings it back. It comes from outside, so nothing in it is believed without a look.
  */
+import { isBranch, type BranchId } from "./branches";
 import { normalizeCode } from "./codes";
 import { PERSONAS, SCHEMES, SHOP } from "./content";
 import { isLang, type Lang } from "./lang";
 import type { PlayerStats } from "./protocol";
-import { RULES } from "./rules";
+import { FINALE, RULES } from "./rules";
 import { sanitizeName, sanitizeText } from "./safety";
 import { STORIES } from "./stories";
 import { isCustom } from "./workshop";
@@ -30,7 +31,9 @@ export interface SaveGame {
   known: Record<string, { mood: "happy" | "angry"; sold: string[] }>;
   stories: Record<string, { step: number; points: number; day: number }>;
   news: NewsRef[];
-  finaleDone: boolean;
+  /** How many finales are behind you, and where the office is. */
+  weeks: number;
+  branch: BranchId;
   best: { name: string; caller: string; text: string; delta: number } | null;
   /** Everybody's numbers so far, by name. */
   totals: { name: string; stats: PlayerStats }[];
@@ -79,7 +82,9 @@ export function cleanSave(raw: unknown): SaveGame | null {
       }),
     ),
     news: list(s.news, 8).filter((x): x is NewsRef => Array.isArray(x) && x.length === 3 && !!newsText(x as NewsRef, "de")),
-    finaleDone: s.finaleDone === true,
+    // older saves only knew whether the (one) finale was over
+    weeks: int(s.weeks, 0, 9999, s.finaleDone === true ? Math.max(1, Math.floor(day / FINALE.day)) : 0),
+    branch: isBranch(s.branch) ? s.branch : "office",
     best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99) } : null,
     totals: list(s.totals, 16).map((x) => ({ name: sanitizeName(obj(x).name), stats: Object.fromEntries(STATS.map((k) => [k, int(obj(obj(x).stats)[k], k === "bucks" ? -99_999 : 0, 9_999_999, 0)])) as unknown as PlayerStats })),
   };

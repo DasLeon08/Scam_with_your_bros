@@ -48,7 +48,7 @@ describe("saved games", () => {
     const { g, a, b } = await played();
     expect(g.saves.map((x) => x.to)).toEqual([a, b, a, b]);
     const save = g.saves.at(-1)!.save!;
-    expect(save).toMatchObject({ v: 1, code: "K7QX2", day: 1, mole: true, daySeconds: 180, finaleDone: false });
+    expect(save).toMatchObject({ v: 1, code: "K7QX2", day: 1, mole: true, daySeconds: 180, weeks: 0, branch: "office" });
     expect(save.wallet).toBeLessThan(1500);
     expect(cleanSave(save)).toEqual(save); // the check changes nothing in an honest save
     expect(JSON.stringify(save).length).toBeLessThan(MAX_SAVE_BYTES / 4);
@@ -90,8 +90,11 @@ describe("saved games", () => {
     expect(h.state().finale).not.toBeNull();
     h.advance(400);
     expect(h.state().phase).toBe("ending");
-    expect(h.saves.at(-1)!.save).toMatchObject({ day: 5, finaleDone: false });
-    expect((await phase({ ...save, finaleDone: true })).state()).toMatchObject({ day: 6, finale: null });
+    expect(h.saves.at(-1)!.save).toMatchObject({ day: 5, weeks: 0 });
+    // a save from before there were weeks
+    const { weeks: _w, branch: _b, ...old } = save;
+    expect((await phase({ ...old, finaleDone: true } as never)).state()).toMatchObject({ day: 6, finale: null });
+    expect((await phase({ ...save, weeks: 1 })).state()).toMatchObject({ day: 6, finale: null });
   });
 
   it("only the host in the lobby can bring a game back, and can change their mind", async () => {

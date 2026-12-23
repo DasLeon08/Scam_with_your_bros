@@ -450,11 +450,16 @@ export const EN: English = {
     scheme_vacuum: { title: "Scheme: “Your vacuum cleaner is in love”", text: "It sighs at the broom every night. Only couples therapy can help." },
     scheme_shadow: { title: "Scheme: “Your shadow is badly parked”", text: "The most expensive scheme: even shadows need a parking permit." },
     earmuffs: { title: "Boss Earmuffs", text: "Boss Bruno only yells half as loud. Purely cosmetic, but glorious." },
+    boots: { title: "Magnetic Boots", text: "On the moon callers only float away after 30 seconds instead of 15." },
+    antenna: { title: "Giant Antenna", text: "Finally a signal on the moon: every call lasts 40 seconds longer." },
+    anchor: { title: "Annabel the Anchor", text: "Keeps the ship steady: bad sentences in a wave only count once." },
+    parrot: { title: "Squawk the Parrot", text: "Butts in on the ship: +2 trust for every sentence in a wave." },
   },
 
   missions: {
     deals: { title: "Close {n} deals" },
     hacks: { title: "Hack {n} files" },
+    duo: { title: "Close {n} deals as a pair" },
     intel: { title: "Mention intel {n} times on the phone" },
     tips: { title: "Get {n} whispered tips said out loud" },
     handover: { title: "Put a call through and close the deal, {n}×" },
@@ -485,6 +490,18 @@ export const EN: English = {
       "I am NOT wearing this hat voluntarily!",
       "Merry phoning! Now grab those receivers, Santa isn't paying your quota!",
       "It's snowing. IN THE OFFICE. Who left the window open?!",
+    ],
+    moon: [
+      "Who left the door open?! My tie just floated away!",
+      "One small step for me, one GIANT profit for Bros Inc.! GO!",
+      "Nobody can hear you yell up here. It's TERRIBLE!",
+      "My coffee is floating. I'm drinking it with a butterfly net now.",
+    ],
+    ship: [
+      "ALL HANDS TO THE PHONES! I've always wanted to say that!",
+      "I'm not feeling sick. I'm just… GREEN!",
+      "Who swapped the ship's wheel for an office chair?!",
+      "Port, starboard, KEYBOARD! Type faster!",
     ],
     newyear: [
       "My New Year's resolution: yell less. STARTING TOMORROW!",

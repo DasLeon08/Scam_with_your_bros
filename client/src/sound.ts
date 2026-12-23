@@ -136,6 +136,11 @@ export const sfx = {
   intel() {
     [523, 659, 784].forEach((f, i) => tone(f, i * 0.06, 0.1, "triangle", 0.05));
   },
+  /** A wave rolls in. */
+  wave() {
+    noise(0, 1.5, 420, 0.1, 0.5);
+    noise(0.5, 1.6, 900, 0.06, 0.5);
+  },
   /** A mistake in a minigame. */
   oops() {
     tone(210, 0, 0.13, "square", 0.035, 140);

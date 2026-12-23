@@ -57,7 +57,14 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Wer 45 Sekunden schweigt, verliert Vertrauen und gibt das Telefon ab. Je mehr Sterne ihr gesammelt habt,
    desto besser ist die Laune am Anfang.
 10. **Abspann:** Statistik, ein Titel für jeden Bro und der Spruch des Spiels. Danach entscheidet der Host:
-    nochmal versuchen (wenn es schiefging), neues Spiel oder endlos weiter.
+    nochmal versuchen (wenn es schiefging), umziehen (wenn ihr gewonnen habt), bleiben oder ein neues Spiel.
+11. **Neue Woche, neue Filiale:** Nach einem gewonnenen Finale zieht Bros Inc. um, und nach fünf weiteren Tagen kommt das
+    nächste Finale (`shared/src/branches.ts`):
+    - 🚀 **Mond:** Vertrauen steigt 25 % schneller. Wer aber 15 Sekunden schweigt, dessen Anrufer schwebt langsam davon.
+    - 🚢 **MS Bruno:** Alle 45 Sekunden rollt eine Welle an und schaukelt den Bildschirm. Dann zählt jeder Satz doppelt,
+      im Guten wie im Schlechten.
+    - Im Shop gibt es unter «Nur hier» je zwei Sachen, die dort helfen. Die Quote beginnt jede Woche wieder tiefer,
+      aber höher als in der Woche davor (Tag 1: 1000, Tag 6: 1500, Tag 11: 2000 zu zweit).
 
 **Anrufer:** Gustav Grummelbart (Leuchtturmwärter), Kiki Sternschnuppe (Influencerin), Prof. Dr. Balduin Knopf
 (Knopfforscher), Wilma Wirbelwind (Rennschnecken-Trainerin), Oma Lotte Löffel (Backweltmeisterin a. D.),
@@ -103,6 +110,13 @@ Bonus, sonst verliert es Bro-Bucks. Wer der Maulwurf ist, schickt der Server nur
 überarbeitete Renate Rentier als Anruferin und die Masche «Ihr Christbaum hat Höhenangst». Das Datum entscheidet
 (`shared/src/season.ts`); mit `SEASON=xmas` oder `SEASON=none` lässt es sich auf dem Server erzwingen.
 
+**👯 Duo-Anruf:** Wer gerade frei ist, drückt bei einem laufenden Gespräch «Mitreden» und spielt den netten 😇 oder den
+strengen 😎 Kollegen, der andere spielt die andere Rolle. Abwechseln gibt +3 Vertrauen, ein Satz, der zur Rolle passt,
+nochmal +3. Beides zusammen füllt die Harmonie, und jedes Herz bringt 6 % mehr beim Deal, den sich die zwei teilen. Wer
+einen anderen Preis nennt als der Kollege, fliegt auf (−8). Fällt einer aus der Leitung, macht der andere weiter. Wer
+alleine spielt, holt Praktikant Paul dazu: Er redet nach jedem Satz dazwischen, und in einem von fünf Fällen geht es
+schief. Solange er telefoniert, hackt er nicht (`shared/src/duo.ts`).
+
 **Alleine spielen:** Wer keine Freunde da hat, startet eine Solo-Schicht. Praktikant Paul hackt dann die PCs der
 Anrufer (meistens klappt es), es klingeln weniger Telefone, die Anrufer warten länger, und Quote und Preise sind
 kleiner. Freunde können jederzeit per Code dazukommen, dann macht Paul Pause.
@@ -120,7 +134,7 @@ verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 19 Hüte für den eigenen Bro. Zehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 21 Hüte für den eigenen Bro. Zwölf davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
@@ -192,6 +206,24 @@ sonst wird nichts gespeichert. Auf Render: Dienst öffnen → **Logs** → nach 
 
 Name, Raumcode und IP-Adresse stehen nicht drin, Links und Mailadressen im Text werden herausgeschnitten
 (`server/src/feedback.ts`). Render hebt Logs nur begrenzte Zeit auf, also ab und zu hineinschauen.
+
+## Statistik ohne Namen
+
+Damit klar ist, was gespielt wird, schreibt der Server eine Zeile ins Log, wenn ein Spiel beginnt, eine Schicht oder ein
+Finale endet und wenn alle gegangen sind. Dazu zählt er, wie oft das Titelbild geöffnet wurde.
+
+```
+[stat] {"g":"4f2a","e":"day","mode":"shift","day":3,"branch":"office","players":2,"stars":4,"share":118,"calls":7,"wins":5,…}
+```
+
+Namen, Raumcodes, IP-Adressen und Texte kommen nicht vor; `g` ist eine Zufallszahl pro Raum (`server/src/stats.ts`).
+Logs in eine Datei kopieren und zusammenfassen:
+
+```bash
+node scripts/stats.mjs log.txt
+```
+
+Mit `STATS=none` bleibt es still.
 
 ## Tutorial
 
@@ -286,6 +318,8 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
+  dürfen in der Statistik keine Namen stehen.
 - **Büro-Ereignisse:** Computer und Handy fangen Scheine, verscheuchen die Taube und gratulieren dem Chef.
 - **Minispiele:** Ein Bot spielt alle sieben im Browser und nutzt nur, was auf dem Bildschirm steht.
 - **Soundboard, Büro und Ton-Menü:** Beide Spieler hören und sehen dasselbe, Einstellungen bleiben gespeichert.

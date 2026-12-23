@@ -51,7 +51,7 @@ async function hackIt(h: { eng: GameEngine; state: () => RoomState }, id: string
 }
 
 /** Goes on without the finale (for tests that need many days). */
-const endless = (h: { eng: GameEngine }) => ((h.eng as unknown as { finaleDone: boolean }).finaleDone = true);
+const endless = (h: { eng: GameEngine }) => ((h.eng as unknown as { weeks: number }).weeks = 999);
 
 describe("GameEngine", () => {
   let g: ReturnType<typeof setup>;

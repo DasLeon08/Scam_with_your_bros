@@ -53,7 +53,7 @@ export function showFeedback(box: HTMLElement) {
     <h2>💬 ${L("Sag uns die Meinung!", "Tell us what you think!")}</h2>
     <div class="fb-kinds"></div>
     <textarea class="input" id="fb-text" maxlength="500" rows="4" placeholder="${L("Was ist passiert? Ein Satz reicht.", "What happened? One sentence is enough.")}"></textarea>
-    <p class="disc">${L("Geht ohne deinen Namen an die Entwickler. Schreib bitte keine Adressen oder Nummern hinein. Stürzt das Spiel ab, meldet es das ebenfalls ohne Namen.", "Goes to the developers without your name. Please don't include addresses or numbers. If the game crashes, it reports that without your name, too.")}</p>
+    <p class="disc">${L("Geht ohne deinen Namen an die Entwickler. Schreib bitte keine Adressen oder Nummern hinein. Stürzt das Spiel ab, meldet es das ebenfalls ohne Namen. Der Server zählt ausserdem, was gespielt wird, aber nie, von wem.", "Goes to the developers without your name. Please don't include addresses or numbers. If the game crashes, it reports that without your name, too. The server also counts what gets played, but never by whom.")}</p>
     <button class="btn pink" id="fb-send">${L("Abschicken", "Send")} ➤</button></form></div>`;
   const root = box.querySelector<HTMLElement>("[data-feedback]")!;
   const text = root.querySelector<HTMLTextAreaElement>("#fb-text")!;

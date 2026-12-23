@@ -12,6 +12,8 @@ export * from "./rules";
 export * from "./pack";
 export * from "./protocol";
 export * from "./save";
+export * from "./branches";
 export * from "./daily";
+export * from "./duo";
 export * from "./hackgames";
 export * from "./office";

@@ -14,7 +14,7 @@ export function serverUrl(): string {
 
 /** Free hosting puts the server to sleep: knock early so it is awake when the player clicks. */
 export function wakeServer() {
-  fetch(`${serverUrl()}/api/health`, { cache: "no-store" }).catch(() => {});
+  fetch(`${serverUrl()}/api/health?title`, { cache: "no-store" }).catch(() => {});
 }
 
 /** Opens a room; with `again` the one with this code (a friend may have been faster, then it's the same room). */
@@ -97,7 +97,7 @@ export class Connection {
         token = sessionStorage.getItem(tokenKey(this.code)) ?? undefined;
       } catch {}
       if (token) this.known = true;
-      this.send({ t: "hello", ...this.profile, token });
+      this.send({ t: "hello", ...this.profile, phone: document.body.classList.contains("phone"), token });
       this.pingTimer = setInterval(() => this.send({ t: "ping", c: Date.now() }), 5000);
     };
     ws.onmessage = (e) => {

@@ -1,11 +1,11 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
-import { L } from "./i18n";
+import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
-const FLOOR = ["printer", "coffee", "generator", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
-const SHELF = ["pigeon", "cactus", "radio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
+const FLOOR = ["printer", "coffee", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
+const SHELF = ["pigeon", "parrot", "cactus", "radio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
@@ -19,6 +19,10 @@ const LINES: Record<string, [de: string, en: string][]> = {
   orchestra: [["Fidel, fidel… Der Geiger macht Pause.", "Fiddle, fiddle… the violinist is on a break."], ["Unser Hit: «Bitte bleiben Sie in der Leitung».", "Our hit: “Please Hold the Line”."], ["Das war kein falscher Ton. Das war Jazz.", "That wasn't a wrong note. That was jazz."]],
   goldphone: [["Nicht anfassen! Fingerabdrücke!", "Don't touch! Fingerprints!"], ["Ich klingle nur für VIPs.", "I only ring for VIPs."], ["24 Karat. Innen drin: ganz normales Telefon.", "24 carat. On the inside: a perfectly normal phone."]],
   earmuffs: [["Pssst.", "Shhh."], ["Bruno brüllt gerade. Hört man gar nicht, oder?", "Bruno is yelling right now. You can't hear a thing, can you?"], ["Flauschig und bitter nötig.", "Fluffy and badly needed."]],
+  boots: [["*klack* Wir kleben am Boden. Und an dir.", "*clack* We're stuck to the floor. And to you."], ["Rechts will nach Hause, links will tanzen.", "Right wants to go home, left wants to dance."]],
+  antenna: [["Ich empfange… Fahrstuhlmusik. Aus dem Weltall.", "I'm receiving… lift music. From outer space."], ["Hier Erde, hier Erde! Haben Sie Kekse?", "This is Earth, this is Earth! Do you have cookies?"]],
+  anchor: [["Ich lasse dich nicht hängen. Ich hänge selbst.", "I won't let you down. I'm down already."], ["Adelheid findet Wellen ordinär.", "Annabel finds waves vulgar."]],
+  parrot: [["KRÄCHZ! Quote! Quote! KEKS!", "SQUAWK! Quota! Quota! COOKIE!"], ["Bruno brüllt! Bruno brüllt!", "Bruno is yelling! Bruno is yelling!"], ["Das habe ich nicht gesagt. Das hat DER gesagt.", "I didn't say that. HE said that."]],
   scheme_cloud: [["Ich bin gar nicht voll. Ich habe nur viel gegessen.", "I'm not full at all. I just had a big lunch."], ["Morgen regne ich über der Buchhaltung.", "Tomorrow I'll rain on accounting."]],
   scheme_goldfish: [["Blubb. Wo ist mein Pokal?", "Blub. Where is my trophy?"], ["Er hat vergessen, was er sagen wollte.", "He forgot what he wanted to say."]],
   scheme_gnome: [["Der Koffer ist gepackt. Es fehlt nur der Mut.", "The suitcase is packed. Only the courage is missing."], ["Er lernt schon eine Fremdsprache: Zwergisch mit Akzent.", "He's learning a foreign language: gnomish with an accent."]],
@@ -35,13 +39,14 @@ const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer"
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.owned.join(), s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.owned.join(), s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
-  s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && c.playerId === id && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
+  s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
 
 export function office(s: RoomState, name: (id: string) => string): string {
-  const have = [...OFFICE_BASICS, ...s.owned];
+  const have = [...OFFICE_BASICS, ...s.owned.filter((id) => (SHOP.find((x) => x.id === id)?.branch ?? s.branch) === s.branch)];
+  const sold = SHOP.filter((x) => !x.branch || x.branch === s.branch).length;
   const row = (ids: string[]) =>
     ids
       .filter((id) => have.includes(id))
@@ -51,8 +56,8 @@ export function office(s: RoomState, name: (id: string) => string): string {
     .filter((p) => p.connected)
     .map((p) => `<span class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></span>`);
   if (s.intern) bros.push(`<span class="desk-bro busy">${art.intern(46)}<i>💻</i></span>`);
-  return `<div class="room ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    <div class="shelf">${row(SHELF)}<span class="room-sign">${L("Euer Büro", "Your office")} · 🛒 ${s.owned.length}/${SHOP.length}</span></div><div class="floor">${row(FLOOR.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(FLOOR.slice(2))}</div></div>`;
+  return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
+    <div class="shelf">${row(SHELF)}<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span></div><div class="floor">${row(FLOOR.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(FLOOR.slice(2))}</div></div>`;
 }
 
 /** Lets a thing jump and say something. */
