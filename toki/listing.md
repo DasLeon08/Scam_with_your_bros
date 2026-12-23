@@ -1,4 +1,4 @@
-# Toki-Eintrag: Scam with your Bros · Version 2.4
+# Toki-Eintrag: Scam with your Bros · Version 2.5
 
 Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werden beim Upload übernommen.
 
@@ -12,7 +12,7 @@ Diese Angaben stehen auch maschinenlesbar in `toki.json` (Hauptordner) und werde
 | Engine | HTML/TypeScript (Vite) |
 | Sprachen | Deutsch und Englisch (Menüs und Anrufer) |
 | Geräte | Computer, Tablet und Handy (hochkant mit eigener Ansicht) |
-| Version | 2.4 «Der Vulkan und ein Wachdackel» |
+| Version | 2.5 «Der Vulkan und ein Wachdackel» |
 | Cover (16:9) | `client/public/cover.png` (1280×720) |
 | Titelbild (quadratisch) | `toki/square.png` (1024×1024) |
 | Banner Startseite | `toki/banner.png` (1600×800, 2:1) |
@@ -42,9 +42,9 @@ In English and German. Plays on computers and phones. Rooms are private: create 
 - **DE:** Maus/Touch: Anrufe annehmen, Masche wählen, hacken (Codes der Reihe nach antippen). Tastatur: Text eintippen, Enter sendet. Beitritt nur mit Raumcode.
 - **EN:** Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Join with a room code only.
 
-## Update-Notizen 2.4
+## Update-Notizen 2.5
 
-- Neu: Bros Inc. zieht in den Vulkan! Je heisser, desto mehr zahlen die Anrufer. Aber fächelt rechtzeitig, sonst bricht er aus
+- Neu: Bros Inc. zieht in den Vulkan! Je heisser, desto mehr zahlen die Anrufer. Aber fächelt rechtzeitig, sonst bricht er aus und verbrennt eure Bro-Bucks
 - Neu: Zehn Sachen für euer Büro, vom Wachdackel bis zum Glücksschwein. Jede kann etwas
 - Neu: Drei Scambaiter in Verkleidung, zehn Tagesaufgaben und drei Hüte
 - Im Februar: Fasnacht und Valentinstag mit eigenen Anrufern

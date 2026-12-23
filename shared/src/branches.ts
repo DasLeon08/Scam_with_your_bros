@@ -40,7 +40,7 @@ export const BRANCHES: Record<BranchId, Branch> = {
     emoji: "🌋",
     name: { de: "Filiale Vulkan", en: "Volcano branch" },
     go: { de: "In den Vulkan", en: "Into the volcano" },
-    rule: { de: "Es wird immer heisser: Je heisser, desto mehr zahlen Deals. Aber fächelt rechtzeitig, sonst bricht er aus!", en: "It gets hotter and hotter: the hotter, the more deals pay. But start fanning in time or it erupts!" },
+    rule: { de: "Es wird immer heisser: Je heisser, desto mehr zahlen Deals. Aber fächelt rechtzeitig, sonst bricht er aus und verbrennt eure Bro-Bucks!", en: "It gets hotter and hotter: the hotter, the more deals pay. But start fanning in time or it erupts and burns your Bro-Bucks!" },
   },
 };
 export const isBranch = (x: unknown): x is BranchId => typeof x === "string" && Object.hasOwn(BRANCHES, x);
@@ -66,10 +66,12 @@ export const VOLCANO = {
   coolFan: 24,
   wait: 4,
   /** What a deal pays more right before the eruption. */
-  pay: 0.6,
+  pay: 0.5,
   /** An eruption: trust every caller loses; with the ice cream machine. */
   loss: 12,
   lossIce: 4,
+  /** And this share of the quota goes up in smoke: ignoring the volcano must not pay off. */
+  burn: 0.1,
 };
 /** 0 (cold) to 1 (about to erupt). */
 export const heatAt = (eruptsAt: number, now: number) => (eruptsAt ? Math.max(0, Math.min(1, 1 - (eruptsAt - now) / (VOLCANO.seconds * 1000))) : 0);

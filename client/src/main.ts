@@ -482,7 +482,7 @@ function onEvent(e: GameEvent) {
       break;
     case "erupt":
       sfx.erupt();
-      float("🌋", L("RUMMS!", "BOOM!"));
+      float("🌋", e.burned ? `−${e.burned} Bro-Bucks` : L("RUMMS!", "BOOM!"));
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;

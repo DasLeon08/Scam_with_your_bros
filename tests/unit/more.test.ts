@@ -165,12 +165,14 @@ describe("the volcano", () => {
     expect(heatAt(g.state().eruptsAt, g.now())).toBeCloseTo(VOLCANO.start, 1);
     await g.answer();
     const trust = g.call().trust;
+    g.inner.bucks = 500;
     g.advance(Math.ceil((1 - VOLCANO.start) * VOLCANO.seconds) - 2);
     expect(heatAt(g.state().eruptsAt, g.now())).toBeGreaterThan(0.95);
     expect(g.call().trust).toBe(trust);
     g.advance(3);
     expect(g.events.some((e) => e.kind === "erupt")).toBe(true);
     expect(g.call().trust).toBe(trust - VOLCANO.loss);
+    expect(g.inner.bucks).toBe(500 - Math.round((g.inner.quota * VOLCANO.burn) / 10) * 10);
     expect(heatAt(g.state().eruptsAt, g.now())).toBeLessThan(0.3);
   });
 
@@ -202,7 +204,7 @@ describe("the volcano", () => {
       return (await g.sell()).amount;
     };
     const normal = await amount("office", 0);
-    expect(await amount("volcano", 0.9)).toBeGreaterThan(normal * 1.45);
+    expect(await amount("volcano", 0.9)).toBeGreaterThan(normal * 1.35);
     expect(await amount("volcano", 0)).toBeLessThan(normal * 1.05);
     const g = room();
     await g.start();
@@ -220,9 +222,11 @@ describe("the volcano", () => {
     g.advance(1);
     expect(trust - g.call().trust).toBe(VOLCANO.lossIce);
     g.call().trust = 3;
+    g.inner.bucks = 20;
     g.inner.eruptsAt = g.now();
     g.advance(1);
     expect(g.call().outcome).toBe("hangup");
+    expect(g.inner.bucks).toBe(0); // never less than nothing
   });
 
   it("has its own two things in the shop, a hat and a place in the list", () => {
@@ -240,6 +244,11 @@ describe("the new daily tasks", () => {
     const seen = new Set(Array.from({ length: 400 }, (_, i) => dailyPlan(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)).mission));
     for (const id of seen) expect(MISSIONS.find((m) => m.id === id)!.team ?? false).toBe(false);
     expect(seen.size).toBeGreaterThan(10);
+  });
+
+  it("read well when the goal is one: no \"1 Deals\", no \"1 callers\"", () => {
+    for (const lang of ["de", "en"] as const)
+      for (const m of pack(lang).missions.filter((x) => x.goal === 1)) expect(m.title, `${lang} ${m.id}`).not.toMatch(/\{n\} /);
   });
 
   it("a row of deals breaks when somebody hangs up", async () => {

@@ -6,10 +6,10 @@
   "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
   "category": "other",
   "engine": "HTML/TypeScript (Vite)",
-  "version": "2.4",
+  "version": "2.5",
   "update_title": "Der Vulkan und ein Wachdackel",
   "notes": [
-    "Neu: Bros Inc. zieht in den Vulkan! Je heisser, desto mehr zahlen die Anrufer. Aber fächelt rechtzeitig, sonst bricht er aus",
+    "Neu: Bros Inc. zieht in den Vulkan! Je heisser, desto mehr zahlen die Anrufer. Aber fächelt rechtzeitig, sonst bricht er aus und verbrennt eure Bro-Bucks",
     "Neu: Zehn Sachen für euer Büro, vom Wachdackel bis zum Glücksschwein. Jede kann etwas",
     "Neu: Drei Scambaiter in Verkleidung, zehn Tagesaufgaben und drei Hüte",
     "Im Februar: Fasnacht und Valentinstag mit eigenen Anrufern"

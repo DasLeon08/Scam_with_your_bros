@@ -570,7 +570,7 @@ export type GameEvent =
   | { kind: "poke"; playerId: string; id: string; line: number }
   /** Somebody fanned some air, or the volcano erupted. */
   | { kind: "cool"; playerId: string }
-  | { kind: "erupt" }
+  | { kind: "erupt"; burned: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

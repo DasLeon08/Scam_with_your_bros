@@ -1505,8 +1505,10 @@ export class GameEngine {
   private erupt(now: number) {
     const loss = this.owned.includes("icecream") ? VOLCANO.lossIce : VOLCANO.loss;
     this.eruptsAt = now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000;
-    this.event({ kind: "erupt" });
-    this.systemChat(this.L("🌋 AUSBRUCH! Überall Asche. Beim nächsten Mal rechtzeitig fächeln!", "🌋 ERUPTION! Ash everywhere. Start fanning in time next time!"));
+    const burned = Math.min(this.bucks, Math.round((this.quota * VOLCANO.burn) / 10) * 10);
+    this.bucks -= burned;
+    this.event({ kind: "erupt", burned });
+    this.systemChat(`🌋 ${this.L("AUSBRUCH!", "ERUPTION!")} ${burned ? this.L(`${burned} Bro-Bucks sind verbrannt.`, `${burned} Bro-Bucks went up in smoke.`) : this.L("Überall Asche.", "Ash everywhere.")} ${this.L("Beim nächsten Mal rechtzeitig fächeln!", "Start fanning in time next time!")}`);
     for (const c of this.calls) {
       if (c.ended || !c.schemeId) continue;
       c.trust = clamp(c.trust - loss, 0, 100);

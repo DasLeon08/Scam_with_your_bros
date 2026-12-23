@@ -63,8 +63,8 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
     - 🚀 **Mond:** Vertrauen steigt 25 % schneller. Wer aber 15 Sekunden schweigt, dessen Anrufer schwebt langsam davon.
     - 🚢 **MS Bruno:** Alle 45 Sekunden rollt eine Welle an und schaukelt den Bildschirm. Dann zählt jeder Satz doppelt,
       im Guten wie im Schlechten.
-    - 🌋 **Vulkan:** Es wird immer heisser. Je heisser, desto mehr zahlen Deals (bis +60 %), aber nach 100 Sekunden bricht er
-      aus, und jeder Anrufer verliert 12 Vertrauen. Mit «💨 Fächeln» kühlt ihn jeder ab, alle paar Sekunden einmal.
+    - 🌋 **Vulkan:** Es wird immer heisser. Je heisser, desto mehr zahlen Deals (bis +50 %), aber nach 100 Sekunden bricht er
+      aus: Jeder Anrufer verliert 12 Vertrauen, und ein Zehntel der Quote verbrennt. Mit «💨 Fächeln» kühlt ihn jeder ab, alle paar Sekunden einmal.
     - Im Shop gibt es unter «Nur hier» je zwei Sachen, die dort helfen. Die Quote beginnt jede Woche wieder tiefer,
       aber höher als in der Woche davor (Tag 1: 1000, Tag 6: 1500, Tag 11: 2000 zu zweit).
 
