@@ -226,6 +226,24 @@ export const BOSS = {
     "Wer hat das Steuerrad gegen einen Bürostuhl getauscht?!",
     "Backbord, Steuerbord, KEYBOARD! Tippt schneller!",
   ],
+  volcano: [
+    "Bisschen warm hier. WER HAT DEN BODEN ANGEZÜNDET?!",
+    "Meine Krawatte brennt! Weitertelefonieren, das sieht GUT aus!",
+    "Heisse Angebote! Endlich darf ich das sagen und es STIMMT!",
+    "Wer nicht fächelt, holt den Kaffee. Aus dem KRATER!",
+  ],
+  fasnacht: [
+    "Wer hat meinen Stuhl gegen eine Pauke getauscht?! BUMM! … Oh. Das ist ja schön.",
+    "Ich bin nicht verkleidet! Das ist mein GESICHT!",
+    "Konfetti in der Tastatur! Ich kann nur noch bunt tippen!",
+    "Feiert ruhig! Aber mit QUOTE!",
+  ],
+  valentine: [
+    "Ich habe eine Valentinskarte bekommen! Von MIR! Sehr schöne Schrift!",
+    "Liebe ist gut. QUOTE ist besser!",
+    "Wer hat hier Pralinen liegen lassen?! … Zu spät. Sie waren köstlich.",
+    "Herzchen im Kuchendiagramm?! Das bleibt. DAS BLEIBT!",
+  ],
   newyear: [
     "Mein Vorsatz fürs neue Jahr: weniger brüllen. AB MORGEN!",
     "Wer hat Konfetti in die Kaffeemaschine getan?! … Schmeckt gar nicht schlecht.",

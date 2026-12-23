@@ -1,4 +1,4 @@
-import type { Season } from "@bros/shared";
+import { SEASONS, type Season } from "@bros/shared";
 
 /** Server settings, all from environment variables (locally from the root .env). */
 export interface ServerConfig {
@@ -11,7 +11,7 @@ export interface ServerConfig {
   env: Record<string, string | undefined>;
   /** New rooms per minute and address (the browser tests all come from one address and need more). */
   roomsPerMinute: number;
-  /** Forces a season, or none ("none"); normally the calendar decides (SEASON=xmas|newyear|none). */
+  /** Forces a season, or none ("none"); normally the calendar decides (SEASON=xmas|newyear|fasnacht|valentine|none). */
   season?: Season | null;
   /** No statistics in the log (tests). */
   quiet?: boolean;
@@ -35,7 +35,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     allowedOrigins: env.ALLOWED_ORIGINS || DEFAULT_ORIGINS,
     thinkMs: env.THINK_MS !== undefined && env.THINK_MS !== "" ? Math.max(0, Number(env.THINK_MS) || 0) : undefined,
     testDaySeconds: Number(env.TEST_DAY_SECONDS) > 0 ? Number(env.TEST_DAY_SECONDS) : undefined,
-    season: env.SEASON === "xmas" || env.SEASON === "newyear" ? env.SEASON : env.SEASON === "none" ? null : undefined,
+    season: SEASONS.includes(env.SEASON as Season) ? (env.SEASON as Season) : env.SEASON === "none" ? null : undefined,
     roomsPerMinute: num("ROOMS_PER_MINUTE", 10),
     quiet: env.STATS === "none",
     finale: env.FINALE || undefined,

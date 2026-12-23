@@ -6,6 +6,7 @@
  */
 import type { Lang } from "@bros/shared";
 import type { Intent } from "./nlu";
+import { GUEST_VOICES } from "./voices.guests";
 import { CLIENT_VOICES, MORE_VOICES } from "./voices.more";
 import { FALLBACK_EN, WORDS_EN } from "./voices.en";
 
@@ -879,6 +880,7 @@ export const VOICES: Record<string, Voice> = {
   },
 
   ...MORE_VOICES,
+  ...GUEST_VOICES,
   ...CLIENT_VOICES,
 };
 

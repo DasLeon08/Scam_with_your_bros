@@ -63,6 +63,8 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
     - 🚀 **Mond:** Vertrauen steigt 25 % schneller. Wer aber 15 Sekunden schweigt, dessen Anrufer schwebt langsam davon.
     - 🚢 **MS Bruno:** Alle 45 Sekunden rollt eine Welle an und schaukelt den Bildschirm. Dann zählt jeder Satz doppelt,
       im Guten wie im Schlechten.
+    - 🌋 **Vulkan:** Es wird immer heisser. Je heisser, desto mehr zahlen Deals (bis +60 %), aber nach 100 Sekunden bricht er
+      aus, und jeder Anrufer verliert 12 Vertrauen. Mit «💨 Fächeln» kühlt ihn jeder ab, alle paar Sekunden einmal.
     - Im Shop gibt es unter «Nur hier» je zwei Sachen, die dort helfen. Die Quote beginnt jede Woche wieder tiefer,
       aber höher als in der Woche davor (Tag 1: 1000, Tag 6: 1500, Tag 11: 2000 zu zweit).
 
@@ -127,14 +129,14 @@ verkaufen ist schwer (−15).
 
 **VIP:** Ab Tag 2 ruft einmal pro Schicht ein VIP an 👑: schwerer zu überzeugen, zahlt aber doppelt.
 
-**Tagesaufgabe:** Jeden Tag gibt es eine Zusatzaufgabe fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
+**Tagesaufgabe:** Jeden Tag gibt es eine von 19 Zusatzaufgaben fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
 verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 
 **Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 600 Bro-Bucks alleine, 1000 zu zweit
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 21 Hüte für den eigenen Bro. Zwölf davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 24 Hüte für den eigenen Bro. Fünfzehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
@@ -171,6 +173,11 @@ Stern mehr oder weniger als die Zahlen und wählt den Mitarbeiter des Tages. Die
 vor dem Knall hat), und «Ihre guten Vorsätze sind entlaufen». Die letzten zehn Sekunden der Schicht sind ein Countdown.
 Erzwingen lässt es sich mit `SEASON=newyear`.
 
+**🎊 Fasnacht und 💘 Valentinstag:** Vom Schmutzigen Donnerstag bis zum Mittwoch nach Aschermittwoch regnet es Konfetti,
+und Konrad Konfetti ruft an, der seit der letzten Fasnacht unterm Sofa klebt. Das Datum richtet sich nach Ostern. Vom 12.
+bis 14. Februar steigen Herzchen auf, und Armin Amor sucht jemanden, der ihm zuhört. Beide haben eine eigene Masche, Sprüche
+vom Chef und einen Hut (`SEASON=fasnacht`, `SEASON=valentine`).
+
 **📱 Handy:** Hochkant bekommt das Spiel eine eigene Ansicht: eine Spalte, grosse Knöpfe und in der Schicht vier Reiter
 (Anruf, Anrufer, Team, Chat) mit Zählern. Vorschläge antippen öffnet die Tastatur nicht, und ist sie offen, rückt alles
 Wichtige darüber. Quer und am Computer bleibt die skalierte Bühne mit 1280×720. Alles steckt in `fit()` in
@@ -197,6 +204,15 @@ Stille. Browser erlauben Ton erst nach dem ersten Antippen.
 
 **📯 Soundboard:** Im Team-Chat gibt es Tröte, Applaus, Trommelwirbel, Ente, Drama und eine traurige Geige. Alle im
 Raum hören und sehen es, höchstens alle 2 Sekunden pro Person.
+
+**🪴 Einrichtung:** Ein eigener Reiter im Shop mit zehn Sachen, die etwas können und danach im Büro stehen: Kuckucksuhr
+(längere Gespräche), Pinnwand (Tagesaufgabe +50 %), Wachdackel (Scambaiter klauen halb so viel), roter Teppich (nette
+VIPs), Glücksschwein (jeder vierte Deal +50 %), Discokugel (Witze), Rohrpost (Weiterverbinden), Doppelhörer (Duo-Anruf),
+Ölgemälde (Quote −5 %) und Kundenkartei (Stammkunden). Die Werte stehen in `FURNITURE` in `shared/src/content.ts`.
+
+**🕵️ Fünf Scambaiter:** Neben Herrn Blümchen und Tante Trudi rufen auch Baron von Bargeld (findet seinen Tresorschlüssel
+nie), Wanda Warteschleife (legt EUCH in die Warteschleife) und Bodo Neumann an, der behauptet, der neue Kollege zu sein
+(`shared/src/guests.ts`).
 
 **🪴 Euer Büro:** Alles aus dem Shop steht sichtbar im Büro (`client/src/office.ts`), dazu die Bros und was sie gerade
 tun. Wer etwas antippt, bringt es zum Reden, und alle sehen denselben Spruch.
@@ -336,6 +352,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Vulkan und Einrichtung:** Kaufen, aufstellen, fächeln, Ausbruch; am Handy während der Fasnacht.
 - **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
   dürfen in der Statistik keine Namen stehen.
 - **Büro-Ereignisse:** Computer und Handy fangen Scheine, verscheuchen die Taube und gratulieren dem Chef.

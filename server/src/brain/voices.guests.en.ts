@@ -1,0 +1,171 @@
+/** English words for voices.guests.ts. */
+import type { Voice } from "./voices";
+import type { Words } from "./voices.en";
+
+const some = (share: number, extra: string[]): Voice["quirk"] => (reply, _msg, rnd) => (rnd() < share ? `${reply} ${extra[Math.floor(rnd() * extra.length)]}` : reply);
+
+export const GUEST_WORDS_EN: Record<string, Words> = {
+  konfetti: {
+    ask: {
+      who: ["And who are you? Not a broom, I hope?", "Who am I fluttering with?"],
+      what: ["And what's the colourful news?", "What is it about? Is the next parade coming?"],
+      proof: ["Really? And why should a little piece of confetti believe that?", "Hm. You'll have to sell me on that."],
+      price: ["And how much is the fun?", "How much? I'm only three millimetres tall."],
+      pay: ["Great! And how does confetti pay?", "Okay! Where shall I sprinkle the Bro-Bucks?"],
+    },
+    ok: {
+      who: ["Bros Inc.? Sounds like a fun bunch!", "{player}! Hello! You don't sound like a vacuum cleaner at all."],
+      what: ["What, {echo}? And right in the middle of carnival!", "{Echo}? Ta-daa, how about that!"],
+      proof: ["Okay, I believe you. I'm spinning already.", "Yippee, convinced! That was colourful."],
+      price: ["{price} Bro-Bucks? There's that much behind the sofa cushion!", "{price}! Deal, without a rustle."],
+    },
+    lines: {
+      like: ["{w}! That makes my heart flutter! And the rest of me!", "Oh, {w}! Almost as nice as a parade!"],
+      dislike: ["{w}?! Help! I'm holding on to the peanut!", "Don't say {w}! That's not funny!"],
+      pressure: ["Not so stormy or I'll fly away!", "Don't rush me, I have a whole year until the next carnival."],
+      calm: ["Nice and quiet under the sofa, isn't it?", "Yes, just don't make any wind."],
+      empathy: ["You understand me. Everybody wants to throw us, nobody picks us up.", "Sigh. Finally somebody asks the confetti."],
+      joke: ["Heehee! That was more colourful than me!", "Haha! I'm laughing myself round! Oh wait, I already am."],
+      flatter: ["Me? Pretty? I'm a hole from a hole punch! But thanks!"],
+      reassure: ["Promise? No brooms?", "Guaranteed? Then I'm in."],
+      rude: ["Hey! Being small isn't a crime!", "Mean. I'll get stuck in your hair. For weeks."],
+      data: ["My details? No! There's only room for a dot on me.", "Nope, that stays under the sofa."],
+      tooEarly: ["Stop, first the parade, then the confetti!", "Slow down! We haven't fluttered that far yet."],
+      warn: ["I can feel a draught. Keep it short!", "One more sentence like that and I'll let myself be blown away."],
+      story: ["I used to be a page in the phone book. The letter Q. Nothing going on there.", "The best moment was the flight. Four seconds. But what a four seconds!"],
+      fact: ["I'm a piece of confetti. Red, round, single.", "I live under the sofa, between a peanut and a toy brick.", "I've been waiting here for the next carnival since the last one."],
+    },
+    proofTips: ["Don't worry, it's guaranteed to be colourful and it doesn't hurt.", "I understand you, it's no fun being all alone under the sofa.", "On top you get a free handful of new friends!"],
+    sideQuestions: [
+      { q: "Do you think I'm too small for big dreams?", expects: ["no", "empathy", "flatter"], words: ["no", "never", "big"] },
+      { q: "You're really not going to blow, are you?", expects: ["yes", "no", "reassure"], words: ["promise", "never", "no"] },
+    ],
+    quirk: some(0.18, ["*rustle*", "*flutter*", "Ta-daa!"]),
+  },
+  amor: {
+    ask: {
+      who: ["And you are? In love, engaged or a wrong number?", "With whom do I have the heartfelt pleasure?"],
+      what: ["And what is it about? Love, I hope?", "What is on your heart?"],
+      proof: ["That's easily said. Why should my heart believe you?", "Do you swear it by all my arrows?"],
+      price: ["And what does it cost? Love is free, sadly, I hardly earn anything.", "The price, please. I'm sitting down."],
+      pay: ["So be it! And how do I pay without hitting anybody?", "Oh, yes! Where do I put the Bro-Bucks?"],
+    },
+    ok: {
+      who: ["Bros Inc.? That sounds like a great friendship.", "{player}! A name like a love letter."],
+      what: ["{Echo}?! That is heartbreaking!", "Oh dear, {echo}! And so close to Valentine's Day!"],
+      proof: ["That hit home. Right in the heart. So that's how you aim!", "I believe you. My left wing is trembling."],
+      price: ["{price} Bro-Bucks? I usually miss for three days to earn that.", "{price}. Nothing is too expensive for love."],
+    },
+    lines: {
+      like: ["{w}! Sigh! Do go on!", "Oh, {w}. That makes me go all soft."],
+      dislike: ["{w}? That's a sore point.", "Please, not {w}. I'm sensitive."],
+      pressure: ["You can't rush love! You can rush arrows. But then they miss.", "Don't push, or I'll hit the postman again."],
+      calm: ["Yes. First breathe, then aim. That's what my coach says.", "Nobody has talked to me so calmly in ages."],
+      empathy: ["You understand me! Everybody wants hearts, but who asks about mine?", "Thank you. It's lonely on the cloud."],
+      joke: ["Haha! I'll tell that one to my cloud.", "Heehee. I almost dropped my bow."],
+      flatter: ["You like my wings? I brushed them specially!", "Stop it. No, go on!"],
+      numbers: ["Numbers? The only thing I count is misses."],
+      reassure: ["Promise? With a little heart on it?"],
+      rude: ["Ouch! And I thought I was the one with the pointy arrows.", "That's no way to talk to a god of love."],
+      data: ["I don't give away anything personal. A gentleman flutters and stays silent.", "No, details like that stay on the cloud."],
+      tooEarly: ["Slowly! First candles, then contracts.", "On our very first call? I beg you!"],
+      warn: ["My heart is cooling down.", "One more sentence like that and I'll draw my bow."],
+      story: ["My best hit was a cactus and a balloon. It didn't last.", "I didn't use to need glasses. And I don't need any now! Who says that?"],
+      fact: ["I'm a part-time Cupid. The rest of the time I look for my arrows.", "I hit 4 percent of the time. And falling.", "I live on cloud eight. Nine was too expensive."],
+    },
+    proofTips: ["Take your time, true love needs peace and quiet.", "I understand you so well, you have a big heart.", "My grandmother did it and has been happily in love ever since."],
+    sideQuestions: [
+      { q: "Do you believe in love at first ring?", expects: ["yes", "flatter", "empathy", "joke"], words: ["yes", "sure", "of course"] },
+      { q: "Do you think I should tell the tooth fairy?", expects: ["yes", "empathy", "reassure"], words: ["yes", "definitely", "brave"] },
+    ],
+    quirk: some(0.18, ["*sigh*", "Ah, love.", "*drops an arrow*"]),
+  },
+  bargeld: {
+    ask: {
+      who: ["And who is after my money, I mean, on my line?", "Your name, please? I'll have it engraved in gold."],
+      what: ["What are you selling? I'll take everything.", "And what is it about? Something expensive, I hope!"],
+      proof: ["Tell me more! I'm bored on my gold bars.", "Very nice. And then? I have time until Thursday."],
+      price: ["And what does it cost? A lot, please!", "Name a price. And then a higher one."],
+      pay: ["Sold! Now where is that key…", "Certainly! The butler is getting the ladder for the safe."],
+    },
+    ok: {
+      who: ["Bros Inc.! I might buy that as well.", "{player}! May I adopt you?"],
+      what: ["{Echo}? Delightful! I'll take three.", "Oh, {echo}! Finally something is happening here."],
+      proof: ["Convinced! I'm always convinced.", "Wonderful. My butler is nodding, too."],
+      price: ["{price} Bro-Bucks? That's just the tip.", "{price}? Let's round it up. One moment, the key…"],
+    },
+    lines: {
+      like: ["{w}! You speak my language!", "Ah, {w}. I have two cellars full of that."],
+      pressure: ["Hurry is for people without a butler.", "In a minute, in a minute. The safe has 48 locks."],
+      data: ["My details? I don't even tell my butler.", "I never say things like that on the phone. My safe would cry."],
+      tooEarly: ["But no, first the champagne.", "So soon? I haven't even shown off yet!"],
+      warn: ["You sound stressed. Shall I buy you an island?"],
+      story: ["As a child I only had ONE castle. Hard times."],
+      fact: ["I'm a baron. It says so on my pillow.", "My dog has his own account. He's thriftier than I am.", "I have a lot of money. Really. It's right… somewhere."],
+    },
+    proofTips: ["For somebody with your taste this is exactly right!", "It's guaranteed to be exclusive, I promise."],
+    sideQuestions: [
+      { q: "You haven't seen the key to my safe by any chance?", expects: ["yes", "no", "joke"] },
+      { q: "Do you take gold coins made of chocolate?", expects: ["yes", "joke", "polite"] },
+    ],
+    quirk: some(0.4, ["One moment, the key…", "James! The ladder!", "Money is no object.", "Could you repeat that? The champagne was so loud."]),
+  },
+  warteschleife: {
+    ask: {
+      who: ["Which name may I put on the waiting ticket?", "Whom may I put through to me?"],
+      what: ["In what matter are you waiting?", "And what is it about? Please choose: one, two or three."],
+      proof: ["I'll be happy to check that. It will only take a moment. 🎵 Anything else?", "Do you have form 7a for that? No? Then please tell me everything again."],
+      price: ["And the cost? I'll put it in the box I'm drawing right now.", "The price, please. Slowly, so I can hum along."],
+      pay: ["With pleasure! Your payment is important to us. Please hold.", "Of course. I'll put you through to my purse."],
+    },
+    ok: {
+      who: ["{player}, you are number 1. Ahead of you: nobody. Please wait anyway.", "Bros Inc., noted. With a B as in “Be patient”."],
+      what: ["{Echo}, I see. That goes into the tray called “Later”.", "Aha, {echo}. I'd better put you through to myself."],
+      proof: ["Thank you, that sounds correct. I'm stamping it. *stamp*", "Wonderful. Your case is almost being handled."],
+      price: ["{price} Bro-Bucks. I'll book that. Shortly. Soon.", "{price}, noted. Under “Things that can wait”."],
+    },
+    lines: {
+      like: ["{w}! My favourite subject. May I hum?", "Oh, {w}. That's actually our motto."],
+      pressure: ["We handle urgent matters at the very end.", "I understand that it's urgent. Please wait."],
+      data: ["I don't give out personal details. Data protection, box four.", "I'm not allowed to say that. I forbade it myself."],
+      tooEarly: ["The contract comes after the music. 🎵", "We haven't got to your number yet."],
+      warn: ["You sound tired. Would you like us to call back in May?"],
+      fact: ["I work in service. Since forever. Be right back.", "I have a degree in triangle.", "My longest hold took eleven days. The gentleman was very nice."],
+    },
+    proofTips: ["No problem, I have time, nice and calm.", "It's officially tested, I promise."],
+    sideQuestions: [
+      { q: "Would you like the music with or without triangle?", expects: ["yes", "no", "joke", "polite"], words: ["triangle", "with", "without"] },
+      { q: "May I put you on hold for a moment?", expects: ["yes", "no", "polite", "joke"] },
+    ],
+    quirk: some(0.5, ["🎵 Doodly-doo, doodly-dee. 🎵", "Please hold.", "Your call is important to us.", "Just one little moment."]),
+  },
+  neuling: {
+    ask: {
+      who: ["And who are you? Are you my boss? Or the other one?", "What's your name? I'll write it on my hand."],
+      what: ["And what do you tell people? Just for my notes.", "Okay, I'll play the caller! What is it about?"],
+      proof: ["Aha! And if the caller doesn't believe it, what do you do then?", "Clever! Do you have another example? There's still room on my pad."],
+      price: ["And how do you say the price? Just like that?", "And what does it cost? For the record. Er, for my diary."],
+      pay: ["And then people really say yes? Wow! And then?", "Okay, I'm saying deal now. Was that right?"],
+    },
+    ok: {
+      who: ["{player}! Cool! Do you write that with a pencil?", "Bros Inc., exactly, I work there, too. Since… earlier."],
+      what: ["{Echo}? Heehee, you have to come up with that first! Noted.", "Haha, {echo}! Did you make that up yourself?"],
+      proof: ["Wow. I'm underlining that twice.", "All right, page four is full."],
+      price: ["{price}, aha. I'm drawing a circle around it.", "{price} Bro-Bucks! And they pay that? Crazy."],
+    },
+    lines: {
+      like: ["{w}? I was just there, too! Well, almost.", "Oh, {w}! That's on page one of my notebook."],
+      pressure: ["Slow down, I'm still writing!", "How do you spell “urgent”?"],
+      data: ["My details? No, er, HR has those. I think.", "I'm not allowed to say that, Bruno told me. Surely."],
+      tooEarly: ["Wait, you skipped a step! Or is that the trick?", "Stop, that comes later in the handbook."],
+      warn: ["You sound tired. Shall I get coffee? Where is it again?"],
+      fact: ["I'm the new one! My desk is the one with the box.", "I used to work in a gherkin factory. Er, bakery.", "Bruno is nice. He has only yelled at me twice so far."],
+    },
+    proofTips: ["Don't worry, you'll learn it quickly, I promise.", "I used to be new, too, you just have to practise."],
+    sideQuestions: [
+      { q: "May I mention you in my report? Er, diary?", expects: ["yes", "no", "joke"] },
+      { q: "And what was your best trick?", expects: ["story", "joke", "yes", "flatter"] },
+    ],
+    quirk: some(0.45, ["*scribble, scribble*", "Can you say that again? For my notebook.", "Noted!", "And how do you spell that?"]),
+  },
+};

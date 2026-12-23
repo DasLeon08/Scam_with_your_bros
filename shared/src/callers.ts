@@ -14,7 +14,7 @@ export const MORE_CALLERS: Persona[] = [
     wallet: 1.1,
     likes: ["nacht", "dunkel", "dunkelheit", "mond", "mondschein", "tomatensaft", "tomate", "tomaten", "sarg", "umhang", "kerze", "gruft", "samt", "mitternacht"],
     dislikes: ["sonne", "knoblauch", "fledermaus", "fledermäuse", "tageslicht", "spiegel", "hell", "strand"],
-    schemeAffinity: { toaster: -5, fridge: 10, cloud: 5, goldfish: -5, socks: 5, gnome: 5, vacuum: -10, shadow: 15, tree: 0, vows: 5 },
+    schemeAffinity: { toaster: -5, fridge: 10, cloud: 5, goldfish: -5, socks: 5, gnome: 5, vacuum: -10, shadow: 15, tree: 0, vows: 5, drum: 5, mailbox: 0 },
     intel: [
       { id: "saft", label: "Er mixt seinen Drink «Rote Gräfin» aus Tomatensaft und Himbeersirup.", keywords: ["rote gräfin", "himbeersirup", "himbeer"], bonus: 14 },
       { id: "licht", label: "Er schläft mit Nachtlicht. Es heisst «Lumpi».", keywords: ["lumpi", "nachtlicht"], bonus: 15 },
@@ -41,7 +41,7 @@ export const MORE_CALLERS: Persona[] = [
     wallet: 0.95,
     likes: ["gedicht", "gedichte", "reim", "reime", "reimt", "dichter", "vers", "rose", "rosen", "feder", "muse", "ölkanne", "tablett"],
     dislikes: ["rost", "schrott", "neustart", "ausschalten", "update", "altmetall", "dosenöffner"],
-    schemeAffinity: { toaster: 15, fridge: 5, cloud: 10, goldfish: -5, socks: -5, gnome: 0, vacuum: 15, shadow: 0, tree: 0, vows: 5 },
+    schemeAffinity: { toaster: 15, fridge: 5, cloud: 10, goldfish: -5, socks: -5, gnome: 0, vacuum: 15, shadow: 0, tree: 0, vows: 5, drum: 5, mailbox: 15 },
     intel: [
       { id: "ode", label: "Sein bestes Werk heisst «Ode an eine Schraube».", keywords: ["ode", "schraube"], bonus: 15 },
       { id: "gluehbirne", label: "Er schwärmt für eine Glühbirne namens «Annabelle».", keywords: ["annabelle", "glühbirne"], bonus: 14 },
@@ -68,7 +68,7 @@ export const MORE_CALLERS: Persona[] = [
     wallet: 0.85,
     likes: ["gruselig", "spuk", "spuken", "spukt", "kette", "ketten", "laken", "mitternacht", "keller", "gänsehaut", "schauder", "erschreckt", "buh"],
     dislikes: ["süss", "niedlich", "putzig", "knuffig", "waschen", "bügeln", "fleckenmittel"],
-    schemeAffinity: { toaster: 0, fridge: 5, cloud: 10, goldfish: 0, socks: 5, gnome: 5, vacuum: -15, shadow: 15, tree: 5, vows: 0 },
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 10, goldfish: 0, socks: 5, gnome: 5, vacuum: -15, shadow: 15, tree: 5, vows: 0, drum: 0, mailbox: 10 },
     intel: [
       { id: "quietsche", label: "Sie übt heimlich vor ihrem Plüschhasen «Herr Schlotter».", keywords: ["schlotter", "plüschhase", "plüschhasen"], bonus: 15 },
       { id: "schluckauf", label: "Wenn sie sich erschreckt, bekommt sie Schluckauf.", keywords: ["schluckauf"], bonus: 13 },
@@ -95,7 +95,7 @@ export const MORE_CALLERS: Persona[] = [
     wallet: 1,
     likes: ["kompass", "karte", "seekarte", "hafen", "wind", "segel", "wellen", "insel", "schatz", "papagei", "kurs", "abenteuer", "rum"],
     dislikes: ["autobahn", "stau", "rückwärts", "parkplatz", "formular", "tunnel", "bürostuhl"],
-    schemeAffinity: { toaster: 0, fridge: 5, cloud: 5, goldfish: 15, socks: 0, gnome: -10, vacuum: -5, shadow: 5, tree: -5, vows: 5 },
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 5, goldfish: 15, socks: 0, gnome: -10, vacuum: -5, shadow: 5, tree: -5, vows: 5, drum: 15, mailbox: 0 },
     intel: [
       { id: "papagei", label: "Ihr Papagei heisst «Links» und ruft immer «Rechts!».", keywords: ["papagei", "links"], bonus: 14 },
       { id: "karte", label: "Ihre Schatzkarte ist in Wahrheit eine Pizza-Speisekarte.", keywords: ["pizza", "speisekarte"], bonus: 15 },
@@ -122,7 +122,7 @@ export const MORE_CALLERS: Persona[] = [
     wallet: 1.15,
     likes: ["schnee", "höhle", "fell", "kamm", "ruhe", "heimlich", "geheim", "diskret", "leise", "eis", "gipfel", "versteckt", "kakao"],
     dislikes: ["foto", "kamera", "selfie", "berühmt", "suchen", "fussspuren", "sommer", "laut", "sensation", "reporter"],
-    schemeAffinity: { toaster: 0, fridge: 15, cloud: 5, goldfish: -5, socks: 10, gnome: 0, vacuum: 5, shadow: -10, tree: 10, vows: -5 },
+    schemeAffinity: { toaster: 0, fridge: 15, cloud: 5, goldfish: -5, socks: 10, gnome: 0, vacuum: 5, shadow: -10, tree: 10, vows: -5, drum: 5, mailbox: -5 },
     intel: [
       { id: "shampoo", label: "Sie benutzt das Shampoo «Alpenveilchen Nr. 9».", keywords: ["alpenveilchen", "shampoo"], bonus: 14 },
       { id: "schuh", label: "Sie hat Schuhgrösse 78 und geniert sich dafür.", keywords: ["schuhgrösse", "78"], bonus: 13 },

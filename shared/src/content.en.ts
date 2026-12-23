@@ -4,6 +4,7 @@
  */
 import { CLIENTS_EN, MORE_CALLERS_EN } from "./callers.en";
 import { BIG_SCHEMES_EN } from "./clients";
+import { GUESTS_EN, GUEST_SCHEMES_EN } from "./guests.en";
 import type { BigClient, BigMood, INTERN, Persona, Scheme, ShopItem, MissionDef } from "./content";
 import type { BOSS, HAPPENINGS } from "./rules";
 
@@ -330,10 +331,12 @@ export const EN: English = {
       },
     },
     ...MORE_CALLERS_EN,
+    ...GUESTS_EN,
     ...CLIENTS_EN,
   },
 
   schemes: {
+    ...GUEST_SCHEMES_EN,
     ...BIG_SCHEMES_EN,
     toaster: {
       title: "Your toaster has a virus",
@@ -454,6 +457,18 @@ export const EN: English = {
     antenna: { title: "Giant Antenna", text: "Finally a signal on the moon: every call lasts 40 seconds longer." },
     anchor: { title: "Annabel the Anchor", text: "Keeps the ship steady: bad sentences in a wave only count once." },
     parrot: { title: "Squawk the Parrot", text: "Butts in on the ship: +2 trust for every sentence in a wave." },
+    clock: { title: "Cordelia the Cuckoo Clock", text: "The cuckoo stops time: every call lasts 20 seconds longer." },
+    board: { title: "Pinboard of Glory", text: "Everybody tries harder: the daily task pays 50% more." },
+    dog: { title: "Waldo the Guard Dachshund", text: "Growls at scambaiters: they only steal half as much." },
+    carpet: { title: "Red Carpet", text: "VIP callers feel welcome and are no more suspicious than others." },
+    pig: { title: "Gisela the Lucky Pig", text: "Oink! Every fourth deal of the day pays 50% more Bro-Bucks." },
+    disco: { title: "Disco Ball", text: "Party time: jokes that land bring +3 trust." },
+    tube: { title: "Pneumatic Post", text: "Whoosh! When a colleague takes over a call, you get +6 trust.", soloText: "Whoosh! When you put a call through and change your voice, you get +6 trust." },
+    twin: { title: "Double Receiver", text: "Two receivers, one cord: every duo call starts with one heart." },
+    portrait: { title: "Oil Painting of Bruno", text: "He is so touched that he lowers the daily quota by 5%." },
+    files: { title: "Card Index", text: "You remember every birthday: happy regulars +6 trust, angry ones are only half as angry." },
+    fan: { title: "Finn the Fan", text: "Helps you blow: every fanning cools the volcano twice as much." },
+    icecream: { title: "Frosty the Ice Cream Machine", text: "Ice cream for all: in an eruption callers lose only 4 trust instead of 12." },
   },
 
   missions: {
@@ -466,6 +481,16 @@ export const EN: English = {
     variety: { title: "Sell {n} different schemes" },
     vip: { title: "Convince the VIP caller" },
     bigdeal: { title: "A single deal of over 400 Bro-Bucks" },
+    combo: { title: "{n} deals in a row without anybody hanging up" },
+    fast: { title: "A deal in under 75 seconds" },
+    trust: { title: "Get {n} callers to 90% trust" },
+    invent: { title: "Sell something from the workshop" },
+    expose: { title: "Expose the scambaiter" },
+    jokes: { title: "Tell {n} jokes that land" },
+    early: { title: "Reach the quota by 3 p.m." },
+    pet: { title: "Chat with the things in the office {n} times" },
+    clean: { title: "Nobody hangs up, in at least 3 calls" },
+    pickup: { title: "Pick up {n} calls in the first 10 seconds" },
   },
 
   intern: {
@@ -502,6 +527,24 @@ export const EN: English = {
       "I'm not feeling sick. I'm just… GREEN!",
       "Who swapped the ship's wheel for an office chair?!",
       "Port, starboard, KEYBOARD! Type faster!",
+    ],
+    volcano: [
+      "It's a bit warm in here. WHO LIT THE FLOOR?!",
+      "My tie is on fire! Keep calling, it looks GOOD!",
+      "Hot offers! Finally I can say that and MEAN it!",
+      "Whoever stops fanning gets to fetch the coffee. From the CRATER!",
+    ],
+    fasnacht: [
+      "Who swapped my chair for a drum?! BOOM! … Oh. That's rather nice.",
+      "I'm not wearing a costume! This is my FACE!",
+      "Confetti in the keyboard! I can only type in colour now!",
+      "Party all you like! But with a QUOTA!",
+    ],
+    valentine: [
+      "I got a Valentine's card! From ME! Lovely handwriting!",
+      "Love is good. A QUOTA is better!",
+      "Who left the chocolates here?! … Too late. They were delicious.",
+      "Hearts on the pie chart?! Leave them. LEAVE THEM!",
     ],
     newyear: [
       "My New Year's resolution: yell less. STARTING TOMORROW!",

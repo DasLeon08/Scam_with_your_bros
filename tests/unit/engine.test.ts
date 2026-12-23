@@ -371,7 +371,7 @@ describe("GameEngine", () => {
     endless(h);
     // skip days until the task is about hacking; no task comes twice in a row
     let last = "";
-    for (let d = 0; d < 40 && !h.state().mission!.title.startsWith("Hackt"); d++) {
+    for (let d = 0; d < 200 && !h.state().mission!.title.startsWith("Hackt"); d++) {
       const m = h.state().mission!;
       expect(m.title).not.toContain("{");
       expect(m.title).not.toBe(last);

@@ -31,6 +31,11 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   blubb: { pitch: 1.9, rate: 1.1 },
   regina: { pitch: 1.2, rate: 0.7 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
+  bargeld: { pitch: 0.65, rate: 0.85 },
+  warteschleife: { pitch: 1.3, rate: 0.9 },
+  neuling: { pitch: 1.15, rate: 1.1 },
+  konfetti: { pitch: 1.9, rate: 1.2 },
+  amor: { pitch: 1.25, rate: 0.85 },
 };
 
 let on = (() => {

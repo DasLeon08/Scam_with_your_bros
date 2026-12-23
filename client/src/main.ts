@@ -2,6 +2,8 @@ import "./style.css";
 import {
   BRANCHES,
   SHIP,
+  VOLCANO,
+  heatAt,
   isBranch,
   type DuoRole,
   DIFFICULTIES,
@@ -474,6 +476,16 @@ function onEvent(e: GameEvent) {
       (e.good ? sfx.up : sfx.down)();
       toast(`${e.emoji} ${e.text}`, e.good ? "good" : "bad");
       break;
+    case "cool":
+      sfx.fan();
+      float("💨", who);
+      break;
+    case "erupt":
+      sfx.erupt();
+      float("🌋", L("RUMMS!", "BOOM!"));
+      document.body.classList.add("erupt");
+      setTimeout(() => document.body.classList.remove("erupt"), 1100);
+      break;
     case "horn":
       horns[e.id]?.();
       float(HORNS.find((x) => x.id === e.id)?.emoji ?? "📣", who);
@@ -507,7 +519,7 @@ let screen: Mounted | null = null;
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
 function render(again = false) {
   const key = !S ? "title" : S.phase;
-  for (const b of ["moon", "ship"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
+  for (const b of ["moon", "ship", "volcano"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
@@ -793,7 +805,7 @@ function chairRow(players: number) {
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
   vesper: ["GruftOS 1612", "CryptOS 1612"], blechbert: ["ReimOS 2.0", "RhymeOS 2.0"], buh: ["SpukOS BETA", "SpookOS BETA"], kompass: ["KajütOS Nord", "CabinOS North"], yeti: ["SchneeOS (privat)", "SnowOS (private)"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
@@ -1007,7 +1019,7 @@ function phoneTabs(key: string, target: boolean) {
   $("#ptabs")!.innerHTML = tabs.map(([id, em, name, badge]) => `<button class="${phoneTab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join("");
 }
 
-/** On the moon and on the ship: what's special there. */
+/** On the moon, on the ship and in the volcano: what's special there. */
 function placePanel() {
   const s = S!;
   if (s.branch === "office" || s.finale) return "";
@@ -1015,9 +1027,15 @@ function placePanel() {
     const away = s.calls.find((c) => c.drifting && onCall(c, me));
     return `<div class="panel place moon ${away ? "alert" : ""}"><b>${away ? "🎈" : "🚀"} ${away ? L("Dein Anrufer schwebt davon!", "Your caller is floating away!") : L("Schwerelos", "Weightless")}</b><span>${away ? L("Schnell, sag etwas!", "Quick, say something!") : L("Vertrauen +25 %, aber nicht zu lange schweigen", "Trust +25%, but don't stay silent for too long")}</span></div>`;
   }
+  if (s.branch === "volcano")
+    return `<div class="panel place volcano"><b>🌋 ${L("Hitze", "Heat")} <span class="t" data-heat></span></b><div class="heat"><i></i></div>
+      <span class="cold">${L("Je heisser, desto mehr zahlen Deals", "The hotter, the more deals pay")}</span><span class="hotter">${L("Gleich bricht er aus!", "It's about to erupt!")}</span>${coolButton()}</div>`;
   const wave = inWave();
   return `<div class="panel place ship ${wave ? "alert" : ""}"><b>🌊 ${wave ? L("WELLE!", "WAVE!") : L("Nächste Welle", "Next wave")} <span class="t" data-ends="${wave ? s.waveAt + SHIP.wave * 1000 : s.waveAt}"></span></b><span>${wave ? L("Jeder Satz zählt doppelt!", "Every sentence counts double!") : L("Dann zählt jeder Satz doppelt", "Then every sentence counts double")}</span></div>`;
 }
+/** Fan some air into the volcano; everybody may, every few seconds. */
+const coolButton = () => `<button class="btn xs mint" data-act="cool">💨 ${L("Fächeln", "Fan")}</button>`;
+let cooledAt = 0;
 const inWave = () => !!S?.waveAt && now() >= S.waveAt && now() < S.waveAt + SHIP.wave * 1000;
 
 function happeningPanel() {
@@ -1226,7 +1244,7 @@ function officeView() {
   const s = S!;
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
-  return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `${phone && S!.branch === "volcano" ? placePanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
@@ -1324,7 +1342,7 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : ""}`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
   $("#duo-bar")!.innerHTML = duoBar(c, me, nameOf);
   const box = $("#msgs")!;
   const fresh = !guided() && !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
@@ -1585,7 +1603,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -1601,7 +1619,7 @@ function showCareer() {
           const seen = n || caught || career.intel.some((i) => i.startsWith(`${x.id}/`));
           const found = x.intel.filter((i) => career.intel.includes(`${x.id}/${i.id}`));
           return `<div class="${seen ? "" : "unknown"}" title="${esc(found.map((i) => i.label).join("\n"))}">${seen ? art.caller(x.avatar, 50, caught > 0) : art.unknown(50)}<div><b>${seen ? esc(caught && x.baiter ? x.baiter.realName : x.name) : "???"}</b><small>${
-            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : x.season === "xmas" ? L("nur an Weihnachten", "only at Christmas") : x.season ? L("nur an Silvester", "only at New Year") : L("noch nie gehört", "never met")
+            x.baiter ? (caught ? `🕵️ ${L("enttarnt", "exposed")} ${caught}×` : seen ? "?" : L("noch nie gehört", "never met")) : n ? `💸 ${n}×` : seen ? L("noch nicht überzeugt", "not convinced yet") : x.season ? { xmas: L("nur an Weihnachten", "only at Christmas"), newyear: L("nur an Silvester", "only at New Year"), fasnacht: L("nur an Fasnacht", "only at carnival"), valentine: L("nur am Valentinstag", "only on Valentine's Day") }[x.season] : L("noch nie gehört", "never met")
           }${seen ? ` · 🔓 ${found.length}/${x.intel.length}` : ""}</small></div></div>`;
         })
         .join("")}</div>`;
@@ -1787,7 +1805,7 @@ function mountReview(): Mounted {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "schemes" | "here" = "upgrades";
+let shopTab: "upgrades" | "cosy" | "schemes" | "here" = "upgrades";
 
 function mountShop(): Mounted {
   shopTab = "upgrades";
@@ -1804,9 +1822,9 @@ function mountShop(): Mounted {
         <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? L("Kauf Upgrades und neue Maschen für die nächste Schicht.", "Buy upgrades and new schemes for the next shift.") : L("Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.", "The team buys together: everyone votes, the host pays.")}</div></div>
         ${soundButton("sm")}<div class="wallet">💰 ${s.wallet} BB</div>${chairRow(s.players.filter((p) => p.connected).length)}
         ${isHost() ? `<button class="btn pink" data-act="nextday">${s.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : `▶ ${L("Tag", "Day")} ${s.day + 1}`}</button>` : `<span class="hint">${L("Warte auf den Host…", "Waiting for the host…")}</span>`}`;
-      const inTab = (tab: typeof shopTab) => world().shop.filter((it) => (tab === "here" ? it.branch === s.branch : !it.branch && !!it.scheme === (tab === "schemes")));
+      const inTab = (tab: typeof shopTab) => world().shop.filter((it) => (tab === "here" ? it.branch === s.branch : !it.branch && (it.scheme ? "schemes" : it.cosy ? "cosy" : "upgrades") === tab));
       if (shopTab === "here" && s.branch === "office") shopTab = "upgrades";
-      const tabs = [["upgrades", "🛠️ Upgrades"], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")], ...(s.branch === "office" ? [] : [["here", `${BRANCHES[s.branch].emoji} ${L("Nur hier", "Only here")}`]])] as [typeof shopTab, string][];
+      const tabs = [["upgrades", "🛠️ Upgrades"], ["cosy", L("🪴 Einrichtung", "🪴 Furniture")], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")], ...(s.branch === "office" ? [] : [["here", `${BRANCHES[s.branch].emoji} ${L("Nur hier", "Only here")}`]])] as [typeof shopTab, string][];
       $("#shop-tabs")!.innerHTML = tabs
         .map(([id, label]) => {
           const list = inTab(id);
@@ -1814,6 +1832,7 @@ function mountShop(): Mounted {
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
         .join("");
+      $("#items")!.classList.toggle("many", inTab(shopTab).length > 8);
       $("#items")!.innerHTML = inTab(shopTab).map((it) => {
         const owned = s.owned.includes(it.id);
         const voters = (s.votes[it.id] ?? []).map((id) => player(id)).filter(Boolean) as PlayerView[];
@@ -2156,6 +2175,12 @@ stage.addEventListener("click", async (e) => {
       else send({ t: "tap", index: tap });
       break;
     }
+    case "cool":
+      if (now() - cooledAt < VOLCANO.wait * 1000) break;
+      cooledAt = now();
+      send({ t: "cool" });
+      tickTimers();
+      break;
     case "horn":
       send({ t: "horn", id: v as (typeof HORNS)[number]["id"] });
       break;
@@ -2198,7 +2223,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" || v === "here" ? v : "upgrades";
+      shopTab = v === "schemes" || v === "here" || v === "cosy" ? v : "upgrades";
       render();
       break;
     case "vote":
@@ -2307,6 +2332,12 @@ function tickTimers() {
     if (waving) sfx.wave();
     if (S?.phase === "day") render();
   }
+  // the volcano: how hot it is, everywhere on the screen
+  const heat = S?.phase === "day" ? heatAt(S.eruptsAt, t) : 0;
+  document.body.style.setProperty("--heat", heat.toFixed(3));
+  document.body.classList.toggle("hot", heat >= 0.7);
+  stage.querySelectorAll<HTMLElement>("[data-heat]").forEach((el) => (el.textContent = `+${Math.round(heat * VOLCANO.pay * 100)} %`));
+  stage.querySelectorAll<HTMLButtonElement>("[data-act=cool]").forEach((el) => (el.disabled = t - cooledAt < VOLCANO.wait * 1000));
   setTune(tune(), (S?.season ?? seasonOf(new Date(t))) === "xmas");
   chatter();
   stage.querySelectorAll<HTMLElement>("[data-hide]").forEach((el) => el.classList.toggle("secret", t >= Number(el.dataset.hide)));

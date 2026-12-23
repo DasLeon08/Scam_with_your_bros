@@ -1213,3 +1213,41 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .card-modal a.btn { text-decoration: none; }
 .line-day { margin-top: 6px; font-size: 13.5px; }
 .ending .best .btn, .best .btn { vertical-align: middle; }
+
+/* ---------------- the volcano ---------------- */
+body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(rgba(255, 90, 30, calc(var(--heat, 0) * .55)), rgba(255, 160, 40, calc(var(--heat, 0) * .75))), radial-gradient(circle at 20% 30%, rgba(255, 140, 60, .5) 2px, transparent 3px), radial-gradient(circle at 70% 70%, rgba(255, 200, 90, .4) 1.5px, transparent 2.5px); background-size: auto, 90px 90px, 70px 70px; }
+.place.volcano { background: #ffe0c9; gap: 5px; }
+.place.volcano .btn { align-self: flex-start; }
+.place .hotter { display: none; font-weight: 900; color: #a3182d; }
+.hot .place .hotter { display: inline; }
+.hot .place .cold { display: none; }
+.hot .place.volcano { background: #ffb38a; }
+.hot .heat { animation: bob .5s ease-in-out infinite; }
+.heat { height: 13px; border: 2.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: #fff; flex: none; }
+.heat i { display: block; height: 100%; width: calc(var(--heat, 0) * 100%); background: linear-gradient(90deg, #ffc63b, #ff7a2f 60%, #ff2f2f); background-size: 270px 100%; transition: width .3s linear; }
+.room.b-volcano { background: radial-gradient(ellipse at 78% 66%, #ff7a2f 0 26px, transparent 27px), linear-gradient(115deg, transparent 0 60%, #5a3038 60% 70%, #ff7a2f 70% 72%, #5a3038 72% 84%, transparent 84%), linear-gradient(#ffb27a 0 66%, #ff5a2f 66% 69%, #6b4048 69%); }
+.room.b-volcano .shelf { border-color: #7a4a50; }
+.erupt .screen { animation: quake .16s linear 6; }
+@keyframes quake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-7px, 4px); } 75% { transform: translate(7px, -4px); } }
+.phone .ph-mood.heatline { display: flex; align-items: center; gap: 8px; background: #ffe0c9; padding: 3px 6px; border-radius: 10px; font-weight: 900; }
+.phone .heatline .heat { flex: 1; }
+.phone .heatline .btn { min-height: 30px; padding: 2px 9px; }
+.hot .heatline { background: #ffb38a !important; }
+/* furniture: ten things in two rows; a full office moves closer together */
+.items.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.items.many .item { padding: 11px 12px; }
+.items.many .item h3 { font-size: 17px; }
+.items.many .item p { font-size: 12.5px; }
+.phone .items.many { grid-template-columns: 1fr 1fr; }
+.phone .items.many .item { padding: 10px; }
+/* carnival and Valentine's Day */
+.snow .bit { border-radius: 50%; opacity: .95; }
+.snow .heart { position: absolute; bottom: -50px; color: #ff6d8f; opacity: .8; font-style: normal; animation: rise linear infinite; }
+@keyframes rise { to { transform: translate(30px, -860px) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .hot .heat, .erupt .screen { animation: none; } .snow .heart { display: none; } }
+.moves .btn { font-size: 18px; padding: 5px 13px; }
+.floor + .floor { margin-top: 2px; }
+.desks { flex: 1 0 auto; }
+.phone .desks { flex: 1 1 100%; }
+.moves b { flex: 1 1 100%; text-align: right; }
+.phone .moves b { text-align: center; }

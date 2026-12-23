@@ -96,7 +96,56 @@ const regina = (w: number, mood = "") =>
   <circle cx="35" cy="60" r="4" fill="#ff9ab8" stroke="none"/><circle cx="65" cy="60" r="4" fill="#ff9ab8" stroke="none"/><circle cx="62" cy="58" r="1.500" fill="${INK}" stroke="none"/>
   ${FACES[({ hoheitsvoll: "strict", gelangweilt: "bored", nostalgisch: "calm" } as Record<string, string>)[mood] ?? "bored"]}`, "0 -10 100 110");
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina };
+/** The festive guests, and the scambaiters with and without their disguise. */
+const konfetti = (w: number) =>
+  S(w, `<path d="M4 92 Q50 82 96 92 V100 H4Z" fill="#c9a37a"/><path d="M0 0 H100 V20 Q50 30 0 20Z" fill="#7a5ab8"/><path d="M10 24 V34 M90 24 V34" stroke-width="6"/>
+  <circle cx="50" cy="58" r="29" fill="#ff4d6d"/><path d="M30 42 Q38 34 48 33" fill="none" stroke="#fff" stroke-width="4"/>
+  <ellipse cx="40" cy="54" rx="6" ry="8" fill="#fff"/><ellipse cx="60" cy="54" rx="6" ry="8" fill="#fff"/>${dot(41, 56, 3.2)}${dot(61, 56, 3.2)}
+  <path d="M38 68 Q50 80 62 68Z" fill="#8c1c2e"/><circle cx="31" cy="66" r="4" fill="#ff9ab0" stroke="none"/><circle cx="69" cy="66" r="4" fill="#ff9ab0" stroke="none"/>
+  <circle cx="12" cy="80" r="6" fill="#ffc63b"/><circle cx="88" cy="74" r="6" fill="#5be3b0"/><circle cx="82" cy="88" r="5" fill="#7cc8ff"/><path d="M18 90 q6 -10 12 0 q-6 8 -12 0Z" fill="#d9a066"/>`);
+
+const amor = (w: number) =>
+  S(w, `<path d="M20 78 Q-4 70 4 50 Q16 54 28 70Z M80 78 Q104 70 96 50 Q84 54 72 70Z" fill="#fff"/><path d="M10 58 Q18 62 24 72 M90 58 Q82 62 76 72" fill="none" stroke-width="2"/>
+  <path d="M20 100 Q22 78 50 76 Q78 78 80 100Z" fill="#ffd9c0"/><path d="M34 78 L66 100 H50 L28 82Z" fill="#ff5d8f"/>
+  <circle cx="50" cy="48" r="25" fill="#ffd9c0"/>
+  <path d="M25 46 Q18 34 28 28 Q30 16 42 20 Q50 10 60 19 Q72 16 74 28 Q82 34 75 46 Q70 34 60 34 Q50 28 40 34 Q30 34 25 46Z" fill="#ffd76a"/>
+  <path d="M32 50 q8 -5 14 1 M54 51 q6 -6 14 -1" fill="none" stroke-width="3.500"/><path d="M36 54 h8 M57 54 h8" stroke-width="2"/>
+  <path d="M41 62 Q50 70 59 62" fill="none"/><circle cx="32" cy="59" r="4.500" fill="#ff8a9b" stroke="none"/><circle cx="68" cy="59" r="4.500" fill="#ff8a9b" stroke="none"/>
+  <g transform="translate(76,76)"><path d="M2 -14 Q22 2 4 22" fill="none" stroke="#a5673f" stroke-width="5"/><path d="M2 -14 L4 22" stroke-width="1.500"/><path d="M-12 6 H16" stroke-width="3"/><path d="M14 6 q0 -6 6 -5 q5 1 3 6 q-2 4 -8 6 q-4 -4 -1 -7Z" fill="#ff4d6d" stroke-width="2"/></g>`);
+
+const bargeld = (w: number, reveal = "") =>
+  S(w, `<path d="M8 100 Q12 74 50 72 Q88 74 92 100Z" fill="${reveal ? "#8c7a5a" : "#5b2d8c"}"/><path d="M38 74 L50 96 L62 74" fill="#fff"/>
+  ${reveal ? `<path d="M46 80 h8 l3 18 h-14Z" fill="#2f6fb0"/>` : `<path d="M40 80 L50 86 L60 80 L60 92 L50 86 L40 92Z" fill="#ffc63b"/><path d="M20 84 q10 10 18 -6 M80 84 q-10 10 -18 -6" fill="none" stroke="#ffc63b" stroke-width="4"/>`}
+  <circle cx="50" cy="48" r="24" fill="#f3c9a4"/>
+  ${reveal
+    ? `<path d="M20 34 Q50 24 80 34 L74 26 Q72 8 50 8 Q28 8 26 26Z" fill="#6e5f45"/><rect x="26" y="24" width="48" height="6" fill="#3a3226"/><rect x="28" y="42" width="44" height="12" rx="4" fill="#111"/><path d="M50 44 V52" stroke="#555"/><path d="M38 62 Q50 72 62 62" fill="#fff"/>`
+    : `<rect x="32" y="-4" width="36" height="30" rx="3" fill="#2a2440"/><rect x="32" y="16" width="36" height="7" fill="#ffc63b"/><path d="M20 27 Q50 19 80 27" fill="none" stroke-width="7"/>
+       ${dot(40, 48, 2.8)}<circle cx="61" cy="48" r="9" fill="#fff" fill-opacity=".5" stroke="#ffc63b" stroke-width="3"/>${dot(61, 48, 2.8)}<path d="M69 53 Q74 66 70 78" fill="none" stroke="#ffc63b" stroke-width="2"/>
+       <path d="M34 60 Q42 54 50 59 Q58 54 66 60 Q74 58 74 52 M34 60 Q26 58 26 52" fill="none" stroke="#8a8a96" stroke-width="5"/><path d="M42 66 Q50 71 58 66" fill="none"/>`}
+  <g transform="translate(74,74)"><path d="M2 8 Q-4 24 12 24 Q28 24 22 8Z" fill="#c99b5a"/><path d="M4 8 Q12 2 20 8" fill="#c99b5a"/><circle cx="12" cy="15" r="4.500" fill="#ffc63b" stroke-width="2"/></g>`, "0 -8 100 108");
+
+const warteschleife = (w: number, reveal = "") =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="${reveal ? "#3a3a4c" : "#2fb4e8"}"/><path d="M40 74 L50 88 L60 74" fill="#fff"/>
+  <circle cx="50" cy="48" r="24" fill="#f7d0b0"/>
+  ${reveal
+    ? `<path d="M22 36 Q24 12 50 12 Q76 12 78 36 L90 40 L10 40Z" fill="#5a4a7a"/><path d="M24 33 H76" stroke="#ffc63b" stroke-width="5"/><rect x="29" y="45" width="42" height="11" rx="4" fill="#111"/><path d="M40 64 Q50 71 62 61" fill="none"/>`
+    : `<path d="M24 54 Q14 16 50 16 Q86 16 76 54 L82 66 Q74 68 72 54 Q70 34 50 34 Q30 34 28 54 Q26 68 18 66Z" fill="#c2233f"/>
+       <path d="M36 48 q5 -5 9 0 M55 48 q5 -5 9 0" fill="none" stroke-width="3.500"/><circle cx="50" cy="63" r="4" fill="#8c1c2e"/>
+       <path d="M22 48 Q20 16 50 14 Q80 16 78 48" fill="none" stroke-width="4"/><rect x="16" y="42" width="11" height="16" rx="5" fill="#ffc63b"/><path d="M22 58 Q26 70 40 66" fill="none"/>${dot(41, 65.5, 3)}`}
+  <g fill="#ffc63b" stroke-width="2.500"><path d="M84 34 V16 L96 13 V30" fill="none"/><circle cx="81" cy="35" r="4"/><circle cx="93" cy="31" r="4"/></g><g fill="#5be3b0" stroke-width="2.500"><path d="M12 30 V14" fill="none"/><circle cx="9" cy="31" r="4"/></g>`);
+
+const neuling = (w: number, reveal = "") =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="${reveal ? "#4a6a3a" : "#5be3b0"}"/><path d="M42 74 L50 84 L58 74" fill="#fff"/>
+  <circle cx="50" cy="48" r="24" fill="#ffd9b0"/>
+  ${reveal
+    ? `<path d="M22 36 Q24 14 50 14 Q76 14 78 36 L88 40 H12Z" fill="#4a6a3a"/><path d="M24 34 H76" stroke="#c8f06a" stroke-width="5"/><rect x="29" y="44" width="42" height="11" rx="4" fill="#111"/><path d="M38 62 Q50 72 62 62" fill="#fff"/>
+       <g transform="translate(68,70) rotate(24)"><rect x="0" y="0" width="13" height="28" rx="6.500" fill="#5bbf4a"/><path d="M4 7 v2 M9 13 v2 M4 19 v2" stroke-width="2"/></g>`
+    : `<path d="M26 44 Q24 18 50 18 Q76 18 74 44 Q68 30 58 32 L54 24 L48 32 Q34 28 26 44Z" fill="#8a5a34"/><path d="M50 18 q-2 -9 5 -11" fill="none" stroke="#8a5a34" stroke-width="4"/>
+       <circle cx="40" cy="49" r="5.500" fill="#fff"/><circle cx="60" cy="49" r="5.500" fill="#fff"/>${dot(41, 50, 2.6)}${dot(61, 50, 2.6)}<path d="M39 61 Q50 72 61 61Z" fill="#fff"/>
+       <path d="M74 36 L90 22" stroke-width="7"/><path d="M74 36 L90 22" stroke="#ffc63b" stroke-width="3.500"/>
+       <g transform="translate(60,78)"><rect x="0" y="0" width="28" height="18" rx="2" fill="#fff"/><text x="14" y="13" font-size="11" font-family="Lilita" text-anchor="middle" stroke="none" fill="${INK}">BODO</text></g>`}`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

@@ -4,8 +4,8 @@ import * as art from "./art";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
-const FLOOR = ["printer", "coffee", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
-const SHELF = ["pigeon", "parrot", "cactus", "radio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
+const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
+const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
@@ -23,6 +23,18 @@ const LINES: Record<string, [de: string, en: string][]> = {
   antenna: [["Ich empfange… Fahrstuhlmusik. Aus dem Weltall.", "I'm receiving… lift music. From outer space."], ["Hier Erde, hier Erde! Haben Sie Kekse?", "This is Earth, this is Earth! Do you have cookies?"]],
   anchor: [["Ich lasse dich nicht hängen. Ich hänge selbst.", "I won't let you down. I'm down already."], ["Adelheid findet Wellen ordinär.", "Annabel finds waves vulgar."]],
   parrot: [["KRÄCHZ! Quote! Quote! KEKS!", "SQUAWK! Quota! Quota! COOKIE!"], ["Bruno brüllt! Bruno brüllt!", "Bruno is yelling! Bruno is yelling!"], ["Das habe ich nicht gesagt. Das hat DER gesagt.", "I didn't say that. HE said that."]],
+  clock: [["Kuckuck! Es ist… irgendwann.", "Cuckoo! It's… some time."], ["Ich gehe vor. Aus Vorfreude.", "I'm running fast. Out of anticipation."], ["Der Kuckuck hat Mittagspause bis vier.", "The cuckoo is on his lunch break until four."]],
+  board: [["Held der Woche: der Tacker.", "Hero of the week: the stapler."], ["Gesucht: ein Stift. Gefunden: 40 Deckel.", "Wanted: a pen. Found: 40 caps."], ["Hier hängt nur Gutes. Und eine Pizzakarte.", "Only good things hang here. And a pizza menu."]],
+  dog: [["Wuff. Ich habe den Drucker im Auge.", "Woof. I've got my eye on the printer."], ["Waldemar bewacht einen Keks. Deinen Keks.", "Waldo is guarding a cookie. Your cookie."], ["Knurr! Ach, du bist's.", "Grr! Oh, it's you."]],
+  carpet: [["Schuhe aus! Ausser du bist VIP.", "Shoes off! Unless you're a VIP."], ["Auf mir ist schon Gudrun gelaufen. Majestätisch.", "Gudrun has walked on me. Majestically."]],
+  pig: [["Oink! Heute ist dein Tag. Oder morgen.", "Oink! Today is your day. Or tomorrow."], ["Ich bin kein Sparschwein. Ich gebe alles aus.", "I'm not a piggy bank. I spend it all."], ["Vierblättrig, dreistellig, zweideutig: Glück!", "Four leaves, three digits, two trotters: luck!"]],
+  disco: [["Ich drehe mich nur um mich selbst.", "I only revolve around myself."], ["Feierabend? Für mich fängt es jetzt an!", "Closing time? I'm just getting started!"], ["Bitte einmal glitzern. Danke.", "One sparkle, please. Thank you."]],
+  tube: [["*Schwupp* Da war ein Käsebrot drin.", "*Whoosh* There was a cheese sandwich in there."], ["Post für dich! Von dir. Von gestern.", "Mail for you! From you. From yesterday."]],
+  twin: [["Ja? / Ja?", "Yes? / Yes?"], ["Leg du auf. / Nein, du!", "You hang up. / No, you!"]],
+  portrait: [["Der Blick folgt dir. Auch aufs Klo.", "The eyes follow you. Even to the loo."], ["Der Schnauz ist aus echtem Öl.", "The moustache is made of real oil."], ["In echt bin ich grösser. Sagt Bruno.", "I'm taller in real life. Says Bruno."]],
+  files: [["Ich weiss, wer letzte Woche Geburtstag hatte. Du hast ihn vergessen.", "I know whose birthday it was last week. You forgot it."], ["Unter K: Kaktus. Unter C: auch Kaktus.", "Under C: cactus. Under K: also cactus."]],
+  fan: [["Bitte nicht mit Konfetti füttern.", "Please don't feed me confetti."], ["Volker sagt den ganzen Tag nur Nein. Er dreht den Kopf.", "All day long Finn just says no. He's turning his head."]],
+  icecream: [["Heute im Angebot: Vanille-Lava.", "Today's special: vanilla lava."], ["Bing! Eine Kugel Mut.", "Ding! One scoop of courage."]],
   scheme_cloud: [["Ich bin gar nicht voll. Ich habe nur viel gegessen.", "I'm not full at all. I just had a big lunch."], ["Morgen regne ich über der Buchhaltung.", "Tomorrow I'll rain on accounting."]],
   scheme_goldfish: [["Blubb. Wo ist mein Pokal?", "Blub. Where is my trophy?"], ["Er hat vergessen, was er sagen wollte.", "He forgot what he wanted to say."]],
   scheme_gnome: [["Der Koffer ist gepackt. Es fehlt nur der Mut.", "The suitcase is packed. Only the courage is missing."], ["Er lernt schon eine Fremdsprache: Zwergisch mit Akzent.", "He's learning a foreign language: gnomish with an accent."]],
@@ -49,15 +61,23 @@ export function office(s: RoomState, name: (id: string) => string): string {
   const sold = SHOP.filter((x) => !x.branch || x.branch === s.branch).length;
   const row = (ids: string[]) =>
     ids
-      .filter((id) => have.includes(id))
       .map((id) => `<button class="thing t-${id}" data-act="poke" data-v="${id}" title="${title(id, name)}" aria-label="${title(id, name)}">${drawing(id)}</button>`)
       .join("");
   const bros = s.players
     .filter((p) => p.connected)
     .map((p) => `<span class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></span>`);
   if (s.intern) bros.push(`<span class="desk-bro busy">${art.intern(46)}<i>💻</i></span>`);
+  // a full office gets a second shelf, and a second row on the floor
+  const rows = (ids: string[], most: number) => {
+    const here = ids.filter((id) => have.includes(id));
+    const n = Math.max(1, Math.ceil(here.length / most));
+    return Array.from({ length: n }, (_, i) => here.slice(Math.round((i * here.length) / n), Math.round(((i + 1) * here.length) / n)));
+  };
+  const shelves = rows(SHELF, 9);
+  const floors = rows(FLOOR, 6);
+  const sign = `<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span>`;
   return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    <div class="shelf">${row(SHELF)}<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span></div><div class="floor">${row(FLOOR.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(FLOOR.slice(2))}</div></div>`;
+    ${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>`;
 }
 
 /** Lets a thing jump and say something. */

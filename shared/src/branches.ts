@@ -1,7 +1,7 @@
 /** Where the office is. After a finale you win, Bros Inc. moves: a new week, a new place, a rule of its own. */
 import type { Lang } from "./lang";
 
-export type BranchId = "office" | "moon" | "ship";
+export type BranchId = "office" | "moon" | "ship" | "volcano";
 
 export interface Branch {
   id: BranchId;
@@ -35,6 +35,13 @@ export const BRANCHES: Record<BranchId, Branch> = {
     go: { de: "Aufs Schiff", en: "Onto the ship" },
     rule: { de: "Seegang: Kommt eine Welle, zählt jeder Satz doppelt. Im Guten wie im Schlechten!", en: "Rough sea: when a wave comes, every sentence counts double. For better or worse!" },
   },
+  volcano: {
+    id: "volcano",
+    emoji: "🌋",
+    name: { de: "Filiale Vulkan", en: "Volcano branch" },
+    go: { de: "In den Vulkan", en: "Into the volcano" },
+    rule: { de: "Es wird immer heisser: Je heisser, desto mehr zahlen Deals. Aber fächelt rechtzeitig, sonst bricht er aus!", en: "It gets hotter and hotter: the hotter, the more deals pay. But start fanning in time or it erupts!" },
+  },
 };
 export const isBranch = (x: unknown): x is BranchId => typeof x === "string" && Object.hasOwn(BRANCHES, x);
 
@@ -49,6 +56,23 @@ export const MOON = {
   /** The giant antenna: longer calls, in seconds. */
   antenna: 40,
 };
+export const VOLCANO = {
+  /** Seconds from cold to an eruption. */
+  seconds: 100,
+  /** How warm a shift starts, and how warm it is after an eruption (0–1). */
+  start: 0.2,
+  /** One fanning takes this many seconds of heat away; with the fan. Everybody has to wait a little in between. */
+  cool: 12,
+  coolFan: 24,
+  wait: 4,
+  /** What a deal pays more right before the eruption. */
+  pay: 0.6,
+  /** An eruption: trust every caller loses; with the ice cream machine. */
+  loss: 12,
+  lossIce: 4,
+};
+/** 0 (cold) to 1 (about to erupt). */
+export const heatAt = (eruptsAt: number, now: number) => (eruptsAt ? Math.max(0, Math.min(1, 1 - (eruptsAt - now) / (VOLCANO.seconds * 1000))) : 0);
 export const SHIP = {
   /** A wave every so many seconds, and how long it lasts. */
   every: 45,

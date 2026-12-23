@@ -48,6 +48,8 @@ export interface BrainReply {
   notes: string[];
   /** How the caller feels now, with an emoji. */
   mood: string;
+  /** A joke that landed. */
+  laughs?: boolean;
 }
 
 export interface CallerBrain {
@@ -786,6 +788,7 @@ export class SmartBrain implements CallerBrain {
       amount: mind.price ?? scheme.amount,
       notes: shown,
       mood: mind.mood,
+      ...(has("joke") && w("joke") > 0 ? { laughs: true } : {}),
     };
   }
 

@@ -16,6 +16,9 @@ async function tryClick(page: Page, selector: string) {
   }
 }
 
+/** A call can end at any moment, and its fields are gone: never wait for them forever. */
+const SOON = { timeout: 1500 };
+
 /** A simple player bot that only uses what a human sees and clicks. */
 async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
   let whispers = 0;
@@ -32,8 +35,8 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
     if (await page.locator("#whisper").count()) {
       // listening in: whisper the first idea, then go back to the office
       await tryClick(page, ".sugg [data-act=whisperins]");
-      if ((await page.locator("#whisper").inputValue().catch(() => "")).trim()) {
-        await page.locator("#whisper").press("Enter").catch(() => {});
+      if ((await page.locator("#whisper").inputValue(SOON).catch(() => "")).trim()) {
+        await page.locator("#whisper").press("Enter", SOON).catch(() => {});
         whispers++;
         log.push(`${role}: whispered a tip`);
       }
@@ -42,26 +45,26 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
     } else if (await page.locator("[data-act=scheme]").count()) {
       await tryClick(page, "[data-act=scheme][data-v=toaster]");
     } else if (await page.locator("#say").count()) {
-      const caller = (await page.locator(".caller h2").first().textContent()) ?? "";
-      if (/Blümchen|Teekanne/.test(caller)) {
+      const caller = (await page.locator(".caller h2").first().textContent(SOON).catch(() => "")) ?? "";
+      if (/Blümchen|Teekanne|Bargeld|Warteschleife|Neumann/.test(caller)) {
         // suspicious gardener: expose him if the team found his badge, else just hang up
         if (await page.locator(".sugg .chip.hot").count()) await tryClick(page, ".sugg .chip.hot");
         else await tryClick(page, ".sugg [data-act=hangup]");
       } else if (await page.locator("#say-btn:not([disabled])").count()) {
         // the bot says what a player would: the intel if there is some, else the first suggested sentence
         if (!(await tryClick(page, ".sugg .chip.hot")) && !(await tryClick(page, ".sugg .chip.tip"))) await tryClick(page, ".sugg .chip.say");
-        if ((await page.locator("#say").inputValue().catch(() => "")).trim()) await page.locator("#say").press("Enter").catch(() => {});
+        if ((await page.locator("#say").inputValue(SOON).catch(() => "")).trim()) await page.locator("#say").press("Enter", SOON).catch(() => {});
         await page.waitForTimeout(1700); // the server's cooldown between messages
       }
     } else if (await page.locator(".desk").count()) {
       if (await page.locator(".found").count()) {
-        log.push(`${role}: ${(await page.locator(".found h3").textContent())?.trim()}`);
+        log.push(`${role}: ${(await page.locator(".found h3").textContent(SOON).catch(() => ""))?.trim()}`);
         await tryClick(page, ".found [data-act=closehack]");
       } else {
         await hackStep(page);
       }
     } else if (await page.locator("[data-act=dismiss]").count()) {
-      log.push(`${role}: ${(await page.locator(".result h1").textContent())?.trim()}`);
+      log.push(`${role}: ${(await page.locator(".result h1").textContent(SOON).catch(() => ""))?.trim()}`);
       await tryClick(page, "[data-act=dismiss]");
     } else if (role === "hacker" && whispers < 2 && (await page.locator(".office [data-act=listen]").count())) {
       await tryClick(page, ".office [data-act=listen]");

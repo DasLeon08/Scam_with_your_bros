@@ -4,6 +4,7 @@
  */
 import { MORE_CALLERS } from "./callers";
 import { MORE_BIG_SCHEMES, MORE_CLIENTS } from "./clients";
+import { GUESTS, GUEST_SCHEMES } from "./guests";
 import type { BranchId } from "./branches";
 import type { Lang } from "./lang";
 import type { Season } from "./season";
@@ -101,7 +102,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["möwe", "leuchtturm", "meer", "früher", "toast", "seemann", "schiff", "anker", "helga"],
     dislikes: ["sofort", "schnell", "dringend", "versicherung", "app", "online", "cloud"],
-    schemeAffinity: { toaster: 10, fridge: 0, cloud: -10, goldfish: 5, gnome: 5, socks: 5, vacuum: -10, shadow: -5, tree: 5, vows: 5 },
+    schemeAffinity: { toaster: 10, fridge: 0, cloud: -10, goldfish: 5, gnome: 5, socks: 5, vacuum: -10, shadow: -5, tree: 5, vows: 5, drum: -5, mailbox: 10 },
     intel: [
       { id: "hamster", label: "Sein Hamster heisst «Sir Knabberton».", keywords: ["knabberton"], bonus: 15 },
       { id: "helga", label: "Seine Lieblingsmöwe heisst «Helga».", keywords: ["helga"], bonus: 12 },
@@ -142,7 +143,7 @@ export const PERSONAS: Persona[] = [
     wallet: 0.9,
     likes: ["viral", "follower", "trend", "exklusiv", "story", "likes", "glitzer", "influencer", "berühmt", "mega"],
     dislikes: ["langweilig", "formular", "warten", "später", "geduld", "kompliziert"],
-    schemeAffinity: { toaster: -5, fridge: 5, cloud: 15, goldfish: 10, gnome: 10, socks: -5, vacuum: 15, shadow: 5, tree: 10, vows: 10 },
+    schemeAffinity: { toaster: -5, fridge: 5, cloud: 15, goldfish: 10, gnome: 10, socks: -5, vacuum: 15, shadow: 5, tree: 10, vows: 10, drum: 10, mailbox: 15 },
     intel: [
       { id: "cactus", label: "Ihr Kaktus «Prickelpit» hat einen eigenen Account.", keywords: ["prickelpit"], bonus: 14 },
       { id: "yacht", label: "Sie träumt von einer Glitzer-Yacht.", keywords: ["yacht"], bonus: 10 },
@@ -169,7 +170,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.2,
     likes: ["wissenschaft", "studie", "prozent", "genau", "professor", "präzise", "statistik", "knopf", "forschung", "exakt"],
     dislikes: ["ungefähr", "irgendwie", "vielleicht", "lol", "krass", "egal", "halt"],
-    schemeAffinity: { toaster: 0, fridge: 10, cloud: 5, goldfish: -5, gnome: -10, socks: 10, vacuum: -5, shadow: 10, tree: -5, vows: 10 },
+    schemeAffinity: { toaster: 0, fridge: 10, cloud: 5, goldfish: -5, gnome: -10, socks: 10, vacuum: -5, shadow: 10, tree: -5, vows: 10, drum: 0, mailbox: -5 },
     intel: [
       { id: "buttons", label: "Er besitzt exakt 4711 Knöpfe.", keywords: ["4711", "knopfsammlung"], bonus: 14 },
       { id: "cat", label: "Seine Katze heisst «Doktor Schnurr».", keywords: ["schnurr"], bonus: 12 },
@@ -196,7 +197,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["schnecke", "rennen", "gewinnen", "sieg", "tempo", "witz", "haha", "lustig", "pokal", "champion"],
     dislikes: ["langsam", "kompliziert", "steuer", "formular", "traurig", "verlieren"],
-    schemeAffinity: { toaster: 5, fridge: 10, cloud: 0, goldfish: 15, gnome: 10, socks: 5, vacuum: 0, shadow: -10, tree: 10, vows: 5 },
+    schemeAffinity: { toaster: 5, fridge: 10, cloud: 0, goldfish: 15, gnome: 10, socks: 5, vacuum: 0, shadow: -10, tree: 10, vows: 5, drum: 10, mailbox: 5 },
     intel: [
       { id: "blitz", label: "Ihre Champion-Schnecke heisst «Blitz».", keywords: ["blitz"], bonus: 14 },
       { id: "birthday", label: "Sie hat morgen Geburtstag.", keywords: ["geburtstag"], bonus: 10 },
@@ -223,7 +224,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["kuchen", "backen", "enkel", "rezept", "früher", "geschichte", "tee", "garten", "zwetschgen", "strudel"],
     dislikes: ["app", "online", "update", "digital", "passwort", "internet", "schnell", "sofort"],
-    schemeAffinity: { toaster: 10, fridge: 15, cloud: -15, goldfish: 5, gnome: 10, socks: 15, vacuum: 10, shadow: -10, tree: 15, vows: 0 },
+    schemeAffinity: { toaster: 10, fridge: 15, cloud: -15, goldfish: 5, gnome: 10, socks: 15, vacuum: 10, shadow: -10, tree: 15, vows: 0, drum: 5, mailbox: 15 },
     intel: [
       { id: "kater", label: "Ihr Kater heisst «Herr Strudel».", keywords: ["strudel"], bonus: 15 },
       { id: "kuchen", label: "Sie backt jeden Sonntag Zwetschgenkuchen für die ganze Strasse.", keywords: ["zwetschgen"], bonus: 12 },
@@ -250,7 +251,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["challenge", "gewinnen", "rekord", "training", "protein", "champion", "stark", "muskeln", "bro", "wettkampf", "gains"],
     dislikes: ["faul", "pause", "ausrede", "schwach", "langweilig", "sofa", "kompliziert"],
-    schemeAffinity: { toaster: 0, fridge: 5, cloud: 0, goldfish: 15, gnome: -5, socks: 10, vacuum: -10, shadow: 5, tree: -5, vows: 15 },
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 0, goldfish: 15, gnome: -5, socks: 10, vacuum: -10, shadow: 5, tree: -5, vows: 15, drum: 10, mailbox: 0 },
     intel: [
       { id: "hantel", label: "Sein Hantel-Set heisst «Hanteline».", keywords: ["hanteline"], bonus: 14 },
       { id: "tauben", label: "Er hat heimlich Angst vor Tauben.", keywords: ["taube", "tauben"], bonus: 10 },
@@ -277,7 +278,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["formular", "stempel", "ordnung", "akte", "unterlagen", "antrag", "ordner", "vorschrift", "locher", "büroklammer"],
     dislikes: ["spontan", "chaos", "egal", "ungefähr", "locker", "ausnahme", "irgendwie"],
-    schemeAffinity: { toaster: 0, fridge: -5, cloud: 5, goldfish: -10, socks: 10, gnome: 5, vacuum: -10, shadow: 15, tree: 5, vows: 15 },
+    schemeAffinity: { toaster: 0, fridge: -5, cloud: 5, goldfish: -10, socks: 10, gnome: 5, vacuum: -10, shadow: 15, tree: 5, vows: 15, drum: -10, mailbox: 10 },
     intel: [
       { id: "stempel", label: "Ihr Lieblingsstempel heisst «Stempelina».", keywords: ["stempelina"], bonus: 15 },
       { id: "enten", label: "Sie sammelt heimlich Badeenten, sortiert nach Alphabet.", keywords: ["badeente", "badeenten", "enten"], bonus: 12 },
@@ -304,7 +305,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["schloss", "krone", "kutsche", "diener", "törtchen", "ritter", "edel", "vornehm", "schnurrbart", "durchlaucht", "exklusiv", "premium"],
     dislikes: ["billig", "rabatt", "sonderangebot", "gratis", "sparen", "umsonst"],
-    schemeAffinity: { toaster: -5, fridge: 0, cloud: 10, goldfish: 15, socks: -10, gnome: 10, vacuum: 5, shadow: 5, tree: 10, vows: -5 },
+    schemeAffinity: { toaster: -5, fridge: 0, cloud: 10, goldfish: 15, socks: -10, gnome: 10, vacuum: 5, shadow: 5, tree: 10, vows: -5, drum: 10, mailbox: 5 },
     intel: [
       { id: "pudel", label: "Sein Pudel heisst «Baronesse Wuschel».", keywords: ["wuschel", "pudel"], bonus: 15 },
       { id: "teddy", label: "Er schläft nur mit Teddy «Sir Kuschel».", keywords: ["kuschel", "teddy"], bonus: 14 },
@@ -331,7 +332,7 @@ export const PERSONAS: Persona[] = [
     wallet: 0.9,
     likes: ["party", "musik", "bass", "beat", "tanzen", "konzert", "bühne", "remix", "disco", "konfetti", "laut"],
     dislikes: ["leise", "ruhe", "schlafen", "pst", "langsam", "gemütlich", "formular"],
-    schemeAffinity: { toaster: 5, fridge: -5, cloud: 0, goldfish: 5, socks: -5, gnome: 0, vacuum: 15, shadow: 10, tree: 0, vows: -5 },
+    schemeAffinity: { toaster: 5, fridge: -5, cloud: 0, goldfish: 5, socks: -5, gnome: 0, vacuum: 15, shadow: 10, tree: 0, vows: -5, drum: 15, mailbox: -5 },
     intel: [
       { id: "stoepsel", label: "Er trägt heimlich Ohrstöpsel mit Einhörnern drauf.", keywords: ["ohrstöpsel", "stöpsel", "einhorn", "einhörner"], bonus: 14 },
       { id: "wumms", label: "Seine Lieblingsbox heisst «Frau Wumms».", keywords: ["wumms"], bonus: 14 },
@@ -359,7 +360,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["karotte", "karotten", "möhre", "schlitten", "schnee", "glöckchen", "geweih", "winter", "zimt", "pause"],
     dislikes: ["sommer", "hitze", "überstunden", "schornstein", "beeilen", "sofort"],
-    schemeAffinity: { toaster: 5, fridge: 15, cloud: -5, goldfish: 5, gnome: 10, socks: 15, vacuum: -5, shadow: 0, tree: 15, vows: 5 },
+    schemeAffinity: { toaster: 5, fridge: 15, cloud: -5, goldfish: 5, gnome: 10, socks: 15, vacuum: -5, shadow: 0, tree: 15, vows: 5, drum: 5, mailbox: 5 },
     intel: [
       { id: "wollsocken", label: "Sie friert heimlich und trägt vier Paar «Wollsocken».", keywords: ["wollsocken"], bonus: 14 },
       { id: "lied", label: "Sie summt beim Ziehen immer «Schlittenblues in Moll».", keywords: ["schlittenblues"], bonus: 12 },
@@ -387,7 +388,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1.1,
     likes: ["glitzer", "sterne", "himmel", "funkeln", "mut", "leise", "glück", "feuerwerk", "wunderkerze"],
     dislikes: ["knall", "peng", "explodiert", "zünden", "streichholz", "sofort"],
-    schemeAffinity: { toaster: 0, fridge: 10, cloud: 10, goldfish: 5, gnome: 5, socks: -5, vacuum: 5, shadow: 5, tree: 10, vows: 10 },
+    schemeAffinity: { toaster: 0, fridge: 10, cloud: 10, goldfish: 5, gnome: 5, socks: -5, vacuum: 5, shadow: 5, tree: 10, vows: 10, drum: -15, mailbox: 10 },
     intel: [
       { id: "schal", label: "Sie trägt um die Lunte heimlich einen «Kuschelschal».", keywords: ["kuschelschal"], bonus: 14 },
       { id: "traum", label: "Sie wäre eigentlich lieber eine «Leselampe».", keywords: ["leselampe"], bonus: 14 },
@@ -414,7 +415,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["garten", "blume", "rose", "dünger", "tomate", "beet", "pflanze", "giessen"],
     dislikes: ["polizei", "agent"],
-    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, gnome: 10, socks: 10, vacuum: 10, shadow: 10, tree: 10, vows: 10 },
+    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, gnome: 10, socks: 10, vacuum: 10, shadow: 10, tree: 10, vows: 10, drum: 10, mailbox: 10 },
     intel: [
       {
         id: "badge",
@@ -455,7 +456,7 @@ export const PERSONAS: Persona[] = [
     wallet: 1,
     likes: ["tee", "tasse", "stricken", "wolle", "kekse", "sammeln", "kamille"],
     dislikes: ["polizei", "inspektorin", "kaffee"],
-    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, socks: 15, gnome: 10, vacuum: 10, shadow: 10, tree: 15, vows: 10 },
+    schemeAffinity: { toaster: 10, fridge: 10, cloud: 10, goldfish: 10, socks: 15, gnome: 10, vacuum: 10, shadow: 10, tree: 15, vows: 10, drum: 10, mailbox: 10 },
     intel: [
       {
         id: "badge",
@@ -485,6 +486,7 @@ export const PERSONAS: Persona[] = [
     },
   },
   ...MORE_CALLERS,
+  ...GUESTS,
 ];
 
 
@@ -638,6 +640,7 @@ export const SCHEMES: Scheme[] = [
     dept: "Neujahrs-Fundbüro",
     pitch: ["Ihre guten Vorsätze sind leider entlaufen, einer wurde schon beim Kuchenbuffet gesehen.", "Haben Sie heute schon nachgezählt? Von Ihren Vorsätzen sind drei aus dem Fenster geflohen."],
   },
+  ...GUEST_SCHEMES,
 ];
 
 export interface ShopItem {
@@ -651,12 +654,36 @@ export interface ShopItem {
   bg: string;
   /** Unlocks this scheme when bought. */
   scheme?: string;
+  /** On the shelf for furniture instead of upgrades. */
+  cosy?: boolean;
   /** Only sold, and only useful, in this branch. */
   branch?: BranchId;
 }
 
 /** What the new office upgrades do. */
 export const UPGRADES = { radioTipBonus: 8, generatorSeconds: 3, orchestraWait: 20, goldPhone: 1.1 } as const;
+/** What the furniture does. */
+export const FURNITURE = {
+  /** The cuckoo clock: seconds more for every call. */
+  clock: 20,
+  /** The pinboard: the daily task pays this many times as much. */
+  board: 1.5,
+  /** The guard dachshund: scambaiters only take this share. */
+  dog: 0.5,
+  /** The lucky pig: every so many deals one pays more. */
+  pigEvery: 4,
+  pigPay: 1.5,
+  /** The disco ball: extra trust for jokes that land. */
+  disco: 3,
+  /** The pneumatic post: extra trust when a colleague takes over. */
+  tube: 6,
+  /** The double receiver: a duo starts with this much harmony. */
+  twin: 1,
+  /** Bruno's portrait: the quota times this. */
+  portrait: 0.95,
+  /** The card index: extra trust from happy regulars; angry ones are only half as angry. */
+  files: 6,
+} as const;
 
 export const SHOP: ShopItem[] = [
   { id: "headset", title: "Headset Deluxe", text: "Klingt so seriös, dass jeder Anrufer mit +5 Vertrauen startet.", price: 300, art: "headset", bg: "#7cc8ff" },
@@ -676,6 +703,18 @@ export const SHOP: ShopItem[] = [
   { id: "antenna", title: "Riesen-Antenne", text: "Endlich Empfang auf dem Mond: Jedes Gespräch dauert 40 Sekunden länger.", price: 500, art: "antenna", bg: "#7cc8ff", branch: "moon" },
   { id: "anchor", title: "Anker Adelheid", text: "Hält das Schiff ruhig: Schlechte Sätze zählen in der Welle nur noch einfach.", price: 400, art: "anchor", bg: "#8ed1e6", branch: "ship" },
   { id: "parrot", title: "Papagei Krächz", text: "Ruft auf dem Schiff dazwischen: +2 Vertrauen für jeden Satz in einer Welle.", price: 500, art: "parrot", bg: "#b9e3a0", branch: "ship" },
+  { id: "clock", title: "Kuckucksuhr Kunigunde", text: "Der Kuckuck hält die Zeit an: Jedes Gespräch dauert 20 Sekunden länger.", price: 250, art: "clock", bg: "#ffe0b8", cosy: true },
+  { id: "board", title: "Pinnwand der Heldentaten", text: "Alle geben sich mehr Mühe: Die Tagesaufgabe bringt 50 % mehr.", price: 250, art: "board", bg: "#e8c79a", cosy: true },
+  { id: "dog", title: "Wachdackel Waldemar", text: "Knurrt Scambaiter an: Sie klauen nur noch halb so viel.", price: 200, art: "dog", bg: "#cfe8ff", cosy: true },
+  { id: "carpet", title: "Roter Teppich", text: "VIP-Anrufer fühlen sich willkommen und sind nicht mehr misstrauischer als andere.", price: 300, art: "carpet", bg: "#ffd3e6", cosy: true },
+  { id: "pig", title: "Glücksschwein Gisela", text: "Oink! Jeder vierte Deal des Tages bringt 50 % mehr Bro-Bucks.", price: 500, art: "pig", bg: "#ffe3ec", cosy: true },
+  { id: "disco", title: "Discokugel", text: "Jetzt ist hier Stimmung: Witze, die ankommen, bringen +3 Vertrauen.", price: 350, art: "disco", bg: "#d9ccff", cosy: true },
+  { id: "tube", title: "Rohrpost", text: "Schwupp! Übernimmt ein Kollege einen Anruf, gibt es +6 Vertrauen.", soloText: "Schwupp! Verbindest du weiter und verstellst die Stimme, gibt es +6 Vertrauen.", price: 300, art: "tube", bg: "#b9e3a0", cosy: true },
+  { id: "twin", title: "Doppelhörer", text: "Zwei Hörer, eine Schnur: Jeder Duo-Anruf startet schon mit einem Herz.", price: 300, art: "twin", bg: "#ffc4de", cosy: true },
+  { id: "portrait", title: "Ölgemälde von Bruno", text: "Er ist so gerührt, dass er die Tagesquote um 5 % senkt.", price: 400, art: "portrait", bg: "#f3e2a0", cosy: true },
+  { id: "files", title: "Kundenkartei", text: "Ihr merkt euch jeden Geburtstag: Zufriedene Stammkunden +6 Vertrauen, saure sind nur noch halb so sauer.", price: 350, art: "files", bg: "#c9f0dc", cosy: true },
+  { id: "fan", title: "Ventilator Volker", text: "Pustet mit: Jedes Fächeln kühlt den Vulkan doppelt so stark.", price: 400, art: "fan", bg: "#cdeaff", branch: "volcano" },
+  { id: "icecream", title: "Eisautomat Frostine", text: "Eis für alle: Bei einem Ausbruch verlieren Anrufer nur 4 statt 12 Vertrauen.", price: 500, art: "icecream", bg: "#ffe3ec", branch: "volcano" },
 ];
 
 /** Helps players who are alone in the shift. */
@@ -697,7 +736,7 @@ export const HACK_ICONS = ["🧀", "🍕", "🥐", "🥨", "🦆", "🐧", "🐔
 
 /** One bonus task per day for the whole team. {n} is the target. */
 export interface MissionDef {
-  id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal" | "handover" | "duo";
+  id: "deals" | "hacks" | "intel" | "tips" | "variety" | "vip" | "bigdeal" | "handover" | "duo" | "combo" | "fast" | "trust" | "invent" | "expose" | "jokes" | "early" | "pet" | "clean" | "pickup";
   emoji: string;
   title: string;
   /** Target for a small team; `more` is added for 5 or more players. */
@@ -720,11 +759,23 @@ export const MISSIONS: MissionDef[] = [
   { id: "variety", emoji: "🎭", title: "Verkauft {n} verschiedene Maschen", goal: 2, more: 1, reward: 150, fromDay: 1 },
   { id: "vip", emoji: "👑", title: "Überzeugt den VIP-Anrufer", goal: 1, more: 0, reward: 200, fromDay: 2 },
   { id: "bigdeal", emoji: "💰", title: "Ein einzelner Deal über 400 Bro-Bucks", goal: 1, more: 0, reward: 200, fromDay: 2 },
+  { id: "combo", emoji: "🔥", title: "{n} Deals nacheinander, ohne dass jemand auflegt", goal: 2, more: 2, reward: 180, fromDay: 1 },
+  { id: "fast", emoji: "⚡", title: "Ein Deal in unter 75 Sekunden", goal: 1, more: 1, reward: 180, fromDay: 2 },
+  { id: "trust", emoji: "💚", title: "Bringt {n} Anrufer auf 90 % Vertrauen", goal: 1, more: 1, reward: 150, fromDay: 1 },
+  { id: "invent", emoji: "🧪", title: "Verkauft etwas aus der Werkstatt", goal: 1, more: 1, reward: 150, fromDay: 2 },
+  { id: "expose", emoji: "🕵️", title: "Enttarnt den Scambaiter", goal: 1, more: 0, reward: 200, fromDay: 2 },
+  { id: "jokes", emoji: "😂", title: "Erzählt {n} Witze, die ankommen", goal: 3, more: 2, reward: 150, fromDay: 1 },
+  { id: "early", emoji: "🏁", title: "Knackt die Quote bis 15 Uhr", goal: 1, more: 0, reward: 200, fromDay: 1 },
+  { id: "pet", emoji: "🐦", title: "Plaudert {n}× mit den Sachen im Büro", goal: 4, more: 2, reward: 100, fromDay: 1 },
+  { id: "clean", emoji: "😇", title: "Niemand legt auf, bei mindestens 3 Anrufen", goal: 1, more: 0, reward: 220, fromDay: 1 },
+  { id: "pickup", emoji: "📞", title: "Nehmt {n} Anrufe in den ersten 10 Sekunden ab", goal: 2, more: 2, reward: 150, fromDay: 1 },
 ];
 export const BIG_DEAL = 400;
+/** Limits of the daily tasks: seconds for a quick deal and a quick pick-up, trust, calls, and the hour for the quota (3 p.m. of a day from 9 to 5). */
+export const TASK = { fast: 75, pickup: 10, trust: 90, calls: 3, early: (15 - 9) / (17 - 9) };
 
 /** "Oma Lotte Löffel" → "Lotte", "Prof. Dr. Balduin Knopf" → "Balduin", "Bro Bernd" → "Bernd". */
-export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
+export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Baron von |Baron |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
 
 /** The finale: one caller for the whole team. More of them are in clients.ts. */
 const DONNER: Persona = {

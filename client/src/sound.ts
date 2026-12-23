@@ -141,6 +141,17 @@ export const sfx = {
     noise(0, 1.5, 420, 0.1, 0.5);
     noise(0.5, 1.6, 900, 0.06, 0.5);
   },
+  /** Somebody fans some air. */
+  fan() {
+    noise(0, 0.28, 1400, 0.05, 0.6);
+    noise(0.22, 0.3, 1100, 0.05, 0.6);
+  },
+  /** The volcano goes off. */
+  erupt() {
+    noise(0, 1.6, 180, 0.22, 0.4);
+    noise(0.1, 1.2, 600, 0.09, 0.5);
+    tone(70, 0, 0.9, "sawtooth", 0.06, 34);
+  },
   /** A mistake in a minigame. */
   oops() {
     tone(210, 0, 0.13, "square", 0.035, 140);

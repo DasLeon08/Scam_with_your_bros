@@ -50,6 +50,8 @@ export interface QueueItem {
   personaId: string;
   name: string;
   tagline: string;
+  /** When it started to ring. */
+  since: number;
   avatar: string;
   expiresAt: number;
   vip: boolean;
@@ -468,6 +470,8 @@ export interface RoomState {
   branch: BranchId;
   /** On the ship: when the current or next wave starts (0 = no waves). */
   waveAt: number;
+  /** In the volcano: when it erupts, if nobody cools it (0 = elsewhere). */
+  eruptsAt: number;
   /** Which game in this room this is (1, 2, …), so that every game counts for the career. */
   game: number;
   season: Season | null;
@@ -499,6 +503,8 @@ export type ClientMsg =
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode; difficulty?: Difficulty }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "week"; week: WeekScore }
+  /** In the volcano: fan some air. */
+  | { t: "cool" }
   | { t: "start" }
   /** Host, in the lobby: go on with a saved game (null = start from scratch after all). */
   | { t: "restore"; save: SaveGame | null }
@@ -562,6 +568,9 @@ export type GameEvent =
   | { kind: "horn"; playerId: string; id: HornId }
   /** line: a number that picks what the thing says; the same for everybody. */
   | { kind: "poke"; playerId: string; id: string; line: number }
+  /** Somebody fanned some air, or the volcano erupted. */
+  | { kind: "cool"; playerId: string }
+  | { kind: "erupt" }
   | { kind: "filtered" }
 
 export type ServerMsg =
