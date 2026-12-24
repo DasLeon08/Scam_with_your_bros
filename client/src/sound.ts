@@ -126,6 +126,11 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** A new badge: a small fanfare. */
+  badge() {
+    [523, 523, 659, 784].forEach((f, i) => tone(f, [0, 0.11, 0.22, 0.38][i], i === 3 ? 0.4 : 0.1, "triangle", 0.06));
+    tone(1568, 0.5, 0.3, "sine", 0.03, 2093);
+  },
   /** Whistles and pops at different heights. */
   fireworks() {
     [0, 0.5, 0.9, 1.5, 2.1, 2.5, 3.2].forEach((at, i) => {

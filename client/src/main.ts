@@ -1,5 +1,9 @@
 import "./style.css";
 import {
+  BADGES,
+  badgeCount,
+  badgeOf,
+  type Badge,
   BRANCHES,
   SHIP,
   courseOf,
@@ -61,7 +65,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -107,7 +111,7 @@ let wantsDaily = false;
 let pickDuo = "";
 /** What I was typing before I went hacking in the middle of my call. */
 let sayDraft = "";
-let careerTab: "hats" | "album" | "stories" | "inventions" | "week" = "hats";
+let careerTab: "hats" | "badges" | "album" | "stories" | "inventions" | "week" = "hats";
 /** I'm choosing a role to put this call through. */
 let pickRole = "";
 /** The colleague's call I listen in on. */
@@ -189,7 +193,9 @@ const world = () => pack(S?.lang ?? uiLang());
 const W = (de: string, en: string) => tr(S?.lang ?? uiLang(), de, en);
 /** The levels carry both names. */
 const levelName = (n: number) => LEVELS[Math.max(1, Math.min(LEVELS.length, n)) - 1][uiLang()];
-const look = () => ({ color: profile.color, hair: profile.hair, hat: wornHat(), level: level() });
+const look = () => ({ color: profile.color, hair: profile.hair, hat: wornHat(), level: level(), pin: wornPin() });
+/** The badge somebody wears. */
+const pinned = (id: string) => { const x = badgeOf(id); return x ? `<span class="pin" title="${esc(x[uiLang()].title)}">${art.medal(x, 34)}</span>` : ""; };
 const avatar = (p: Pick<PlayerView, "color" | "hair" | "hat">, w: number) => `<span>${art.bro(p.color, p.hair, w, p.hat)}</span>`;
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -283,6 +289,20 @@ function toast(text: string, kind: "" | "good" | "bad" = "") {
   setTimeout(() => el.remove(), 3400);
 }
 
+/** New badges: one after the other, bigger than the usual messages. */
+function celebrate(won: Badge[]) {
+  won.forEach((b, i) => setTimeout(() => {
+    const box = $("#toasts");
+    if (!box) return;
+    sfx.badge();
+    const el = document.createElement("div");
+    el.className = "toast medal";
+    el.innerHTML = `${art.medal(b, 62)}<div><small>${L("Neues Abzeichen", "New badge")}</small><b>${esc(b[uiLang()].title)}</b><span>${esc(b[uiLang()].how)}</span></div>`;
+    box.append(el);
+    setTimeout(() => el.remove(), 5200);
+  }, 500 + i * 1500));
+}
+
 /* ================================================================== */
 /* connection                                                         */
 /* ================================================================== */
@@ -297,6 +317,8 @@ function join(code: string) {
       const lost = !!S && S.phase !== "lobby" && state.phase === "lobby" && state.game === 0;
       me = you;
       S = state;
+      watchNothing();
+      watchState(state, me);
       titleError = "";
       tellToki(state.code);
       render();
@@ -315,6 +337,7 @@ function join(code: string) {
     onState(state) {
       listen(state);
       S = state;
+      celebrate(watchState(state, me));
       render();
     },
     onReconnecting(on) {
@@ -439,6 +462,7 @@ function listen(next: RoomState) {
 }
 
 function onEvent(e: GameEvent) {
+  celebrate(watchEvent(e, me));
   const mine = "playerId" in e && e.playerId === me;
   const who = "playerId" in e ? player(e.playerId)?.name ?? L("Jemand", "Someone") : "";
   const about = "callId" in e ? S?.calls.find((c) => c.id === e.callId)?.personaId : undefined;
@@ -657,7 +681,7 @@ function mountTitle(): Mounted {
       <input id="code" class="input code-in" maxlength="5" placeholder="CODE" value="${esc(linkCode())}" aria-label="${L("Raumcode", "Room code")}">
       <button type="submit" class="btn ${invited ? "pink" : ""}" id="join-btn">${invited ? L(`Raum ${invited} beitreten`, `Join room ${invited}`) : L("Beitreten", "Join")}</button>
       <div class="err" id="title-err" role="status"></div>
-      <div class="row two"><button type="button" class="btn ghost sm" data-act="career">⭐ ${L("Karriere", "Career")} · ${L("Stufe", "level")} ${level()}</button><button type="button" class="btn ghost sm" data-act="tutorial">${L("❓ So geht's", "❓ How to play")}</button><button type="button" class="btn ghost sm fbtn" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm fbtn")}</div>
+      <div class="row two"><button type="button" class="btn ghost sm" data-act="career">⭐ ${L("Karriere", "Career")} · ${L("Stufe", "level")} ${level()}${career.unseen ? ` · 🏅 +${career.unseen}` : ""}</button><button type="button" class="btn ghost sm" data-act="tutorial">${L("❓ So geht's", "❓ How to play")}</button><button type="button" class="btn ghost sm fbtn" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm fbtn")}</div>
     </form>
   </section>`;
   const codeIn = $<HTMLInputElement>("#code")!;
@@ -735,7 +759,7 @@ function mountLobby(): Mounted {
       const online = s.players.filter((p) => p.connected);
       $("#count")!.textContent = `${online.length} / ${RULES.maxPlayers}`;
       const cards = online.map(
-        (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
+        (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}${pinned(p.pin)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
           <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : L("Bereit", "Ready")}</span></div>`,
       );
       if (online.length === 1) cards.push(`<div class="pcard intern">${art.intern(76)}<b>${world().intern.name}</b><span class="chip">${L(`Hilft, solange du alleine bist`, `Helps as long as you're alone`)}</span></div>`);
@@ -1677,6 +1701,19 @@ function showCareer() {
         const open = unlocked(h);
         return `<button class="${open ? "" : "locked"} ${wornHat() === h.id ? "on" : ""}" ${open ? `data-act="hat" data-v="${h.id}"` : "disabled"} title="${open ? h[uiLang()] : how(h)}">${art.hatArt(h.id, 44)}<small>${open ? h[uiLang()] : `🔒 ${how(h)}`}</small></button>`;
       }).join("")}</div>`;
+  const badgeTab = () => {
+    const won = BADGES.filter((x) => career.badges.won[x.id]);
+    const names = { phone: ["📞", L("Am Telefon", "On the phone")], office: ["🪑", L("Im Büro", "At the office")], team: ["🤝", L("Im Team", "In the team")], secret: ["🤫", L("Geheim", "Secret")] } as const;
+    return `<h3>🏅 ${L("Abzeichen", "Badges")} <small>${won.length}/${BADGES.length} · ${won.length ? L("Tipp eins an, um es anzustecken", "Tap one to wear it") : L("Das erste gibt es für deinen ersten Deal", "The first one is for your first deal")}</small></h3>
+      ${(Object.keys(names) as (keyof typeof names)[]).map((g) => `<h4>${names[g][0]} ${names[g][1]}</h4><div class="bwall">${BADGES.filter((x) => x.group === g).map((x) => {
+        const has = !!career.badges.won[x.id];
+        const secret = g === "secret" && !has;
+        const n = badgeCount(career.badges, x);
+        const text = x[uiLang()];
+        return `<button class="${has ? "won" : ""} ${wornPin() === x.id ? "on" : ""}" ${has ? `data-act="pin" data-v="${x.id}"` : "disabled"}>${art.medal(x, 58, has, secret)}<span><b>${secret ? "???" : esc(text.title)}</b><small>${secret ? `<i>${qu(esc(x.riddle![uiLang()]))}</i>` : esc(text.how)}</small>${has || x.goal === 1 || (secret && !n) ? "" : `<span class="bar"><i style="width:${(n / x.goal) * 100}%"></i><em>${n}/${x.goal}</em></span>`}</span></button>`;
+      }).join("")}</div>`).join("")}`;
+  };
+  if (careerTab === "badges") wallSeen();
   const albumTab = () => `
       <h3>📖 ${L("Album", "Album")} <small>${album.filter((x) => career.callers[x.id] || career.exposed[x.id]).length}/${album.length} ${L("Anrufer", "callers")} · ${career.intel.length}/${secrets} ${L("Geheimnisse", "secrets")}</small></h3>
       <div class="album">${album
@@ -1714,11 +1751,11 @@ function showCareer() {
     <div class="panel modal career" role="dialog" aria-label="${L("Karriere", "Career")}">
       <button class="btn xs ghost tut-skip" data-act="careerclose">${L("Schliessen ✕", "Close ✕")}</button>
       <div class="career-top">${art.bro(profile.color, profile.hair, 104, wornHat())}
-        <div style="flex:1"><small>${L("Stufe", "Level")} ${level()} ${L("von", "of")} ${LEVELS.length}</small><h2>${levelInfo()[uiLang()]}</h2>
+        ${wornPin() ? `<span class="mypin">${art.medal(badgeOf(wornPin())!, 46)}</span>` : ""}<div style="flex:1"><small>${L("Stufe", "Level")} ${level()} ${L("von", "of")} ${LEVELS.length}</small><h2>${levelInfo()[uiLang()]}</h2>
           <div class="bar"><i style="width:${Math.round(p.share * 100)}%; background:var(--mustard)"></i><span>${career.xp}${p.next ? ` / ${p.next}` : ""} XP</span></div>
           <p class="disc">${p.next ? `${L("Als Nächstes", "Next")}: <b>${levelName(level() + 1)}</b>. ${L("Erfahrung gibt es für Deals, Hacks, Tipps und Sterne.", "Deals, hacks, tips and stars give experience.")}` : L("Höher geht's nicht. Chef Bruno hat Angst vor dir.", "You can't get higher. Boss Bruno is afraid of you.")}</p></div></div>
-      <div class="ctabs">${([["hats", "🎩", L("Hüte", "Hats")], ["album", "📖", L("Album", "Album")], ["stories", "💬", L("Geschichten", "Stories")], ["inventions", "🧪", L("Erfindungen", "Inventions")], ["week", "🏆", L("Woche", "Week")]] as const).map(([id, em, name]) => `<button class="tab ${careerTab === id ? "on" : ""}" data-act="careertab" data-v="${id}">${em} ${name}</button>`).join("")}</div>
-      ${{ hats, album: albumTab, stories, inventions, week }[careerTab]()}
+      <div class="ctabs">${([["hats", "🎩", L("Hüte", "Hats")], ["badges", "🏅", L("Abzeichen", "Badges")], ["album", "📖", L("Album", "Album")], ["stories", "💬", L("Geschichten", "Stories")], ["inventions", "🧪", L("Erfindungen", "Inventions")], ["week", "🏆", L("Woche", "Week")]] as const).map(([id, em, name]) => `<button class="tab ${careerTab === id ? "on" : ""}" data-act="careertab" data-v="${id}">${em} ${name}</button>`).join("")}</div>
+      ${{ hats, badges: badgeTab, album: albumTab, stories, inventions, week }[careerTab]()}
     </div></div>`;
 }
 
@@ -2061,6 +2098,15 @@ stage.addEventListener("click", async (e) => {
         sfx.tap();
         if (S) send({ t: "look", ...look() });
         showCareer();
+      }
+      break;
+    case "pin":
+      if (pin(v)) {
+        sfx.tap();
+        if (S) send({ t: "look", ...look() });
+        const at = $(".career")?.scrollTop ?? 0;
+        showCareer();
+        if ($(".career")) $(".career")!.scrollTop = at;
       }
       break;
     case "after":

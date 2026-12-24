@@ -21,6 +21,7 @@ export * from "./courses";
 export * from "./repair";
 export * from "./post";
 export * from "./pairs";
+export * from "./badges";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

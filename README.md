@@ -134,6 +134,11 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
+**🏅 Abzeichen-Wand.** In der Karriere hängen 36 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
+sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
+selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -396,6 +401,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Abzeichen:** der erste Deal bringt eines, es lässt sich anstecken, und der Freund sieht es.
 - **Doppelanruf:** zwei Vertrauensbalken, zwei Meinungen, doppeltes Geld.
 - **Stille Post:** Computer und Handy schreiben zwei Geschichten blind, hören zu, verteilen Herzen.
 - **Notdienst:** Computer und Handy reparieren zusammen Geräte, jedes der fünf Module wird wirklich bedient.

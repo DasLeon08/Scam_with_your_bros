@@ -367,3 +367,16 @@ export const decoration = (season: Season) => {
   const hearts = Array.from({ length: 22 }, (_, i) => `<b class="heart" style="left:${(i * 31) % 100}%; font-size:${16 + (i % 4) * 7}px; animation-duration:${11 + (i % 6) * 2}s; animation-delay:-${(i * 2.3) % 20}s">${["♥", "♥", "💌", "♥"][i % 4]}</b>`).join("");
   return `<div class="snow" aria-hidden="true">${{ xmas: flakes, newyear: fireworks(7), fasnacht: bits, valentine: hearts }[season]}${wire}</div>`;
 };
+
+/** A badge on a ribbon. won: in colour; otherwise only a shadow, and a question mark for the secret ones. */
+const RIMS = { bronze: ["#e0935a", "#b8672f"], silver: ["#dfe3ee", "#9aa1b5"], gold: ["#ffd75e", "#e0a100"] };
+const RIBBONS = { phone: "#ff5d8f", office: "#5be3b0", team: "#7cc8ff", secret: "#9b7bff" };
+export function medal(x: { emoji: string; rim: keyof typeof RIMS; group: keyof typeof RIBBONS }, w: number, won = true, secret = false) {
+  const [rim, edge] = won ? RIMS[x.rim] : ["#d8cfb8", "#bdb196"];
+  const ribbon = won ? RIBBONS[x.group] : "#cfc5ab";
+  const teeth = Array.from({ length: 16 }, (_, i) => { const r = i % 2 ? 31 : 35; const a = (i / 16) * Math.PI * 2; return `${(50 + Math.cos(a) * r).toFixed(1)} ${(60 + Math.sin(a) * r).toFixed(1)}`; }).join(" L");
+  return S(w, `<path d="M30 2 L50 2 L58 34 L40 40Z" fill="${ribbon}"/><path d="M70 2 L50 2 L42 34 L60 40Z" fill="${ribbon}"/><path d="M50 2 L58 34 L50 37 L42 34Z" fill="${won ? "#fff" : "#e8dfc8"}" stroke-width="2.5"/>
+    <path d="M${teeth}Z" fill="${rim}"/><circle cx="50" cy="60" r="24" fill="${won ? "#fff9e8" : "#efe6cf"}" stroke="${won ? INK : edge}" stroke-width="3"/>
+    ${secret && !won ? `<text x="50" y="72" text-anchor="middle" font-size="34" font-weight="900" fill="${edge}" stroke="none" font-family="Lilita, sans-serif">?</text>` : `<text x="50" y="70.500" text-anchor="middle" font-size="27" stroke="none" ${won ? "" : `opacity=".28" style="filter:grayscale(1)"`}>${x.emoji}</text>`}
+    ${won ? `<path d="M34 47 Q38 40 46 38" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>` : ""}`);
+}

@@ -2,7 +2,7 @@
  * What stays after a game: experience, level, unlocked hats and the album of callers.
  * Lives in localStorage (Toki syncs it). Only for looks, so nobody gains anything by cheating.
  */
-import { HATS, LEVELS, cleanWeek, dayBefore, isDate, isPerfect, levelFor, mondayOf, weekBefore, type Hat, type PlayerStats, type WeekScore } from "@bros/shared";
+import { BadgeWatcher, HATS, badgeOf, cleanBook, dateOf, LEVELS, cleanWeek, dayBefore, isDate, isPerfect, levelFor, mondayOf, weekBefore, type Badge, type BadgeBook, type GameEvent, type Hat, type RoomState, type PlayerStats, type WeekScore } from "@bros/shared";
 
 const KEY = "bros.career";
 
@@ -38,9 +38,14 @@ interface Career {
   /** Other deeds that unlock a hat ("xmas", "mole"). */
   deeds: string[];
   hat: string;
+  badges: BadgeBook;
+  /** The badge on the chest. */
+  pin: string;
+  /** Badges won since the wall was last looked at. */
+  unseen: number;
 }
 
-const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none" });
+const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -61,6 +66,10 @@ function load(): Career {
       mates: (Array.isArray(c.mates) ? c.mates : []).filter((m: Partial<Mate> | null) => m && typeof m.name === "string" && isDate(m.id) && Number(m.sum) >= 0 && Number(m.days) >= 0).map((m: Mate) => ({ id: m.id, sum: Number(m.sum), days: Number(m.days), name: m.name.slice(0, 16), color: String(m.color), hair: String(m.hair), hat: String(m.hat) })),
       deeds: texts(c.deeds),
       hat: typeof c.hat === "string" ? c.hat : "none",
+      // whoever played before there were badges: the callers in the album count
+      badges: c.badges ? cleanBook(c.badges) : cleanBook({ tally: { wins: Object.values(count(c.callers)).reduce((a, n) => a + n, 0) } }),
+      pin: typeof c.pin === "string" ? c.pin : "",
+      unseen: Number(c.unseen) || 0,
     };
   } catch {
     return empty();
@@ -221,4 +230,34 @@ export function exposedBaiter(personaId: string): boolean {
   career.exposed[personaId] = (career.exposed[personaId] ?? 0) + 1;
   save();
   return first;
+}
+
+/* ---------------- badges ---------------- */
+
+const watcher = new BadgeWatcher(career.badges, () => dateOf(Date.now()));
+const keep = (won: Badge[], changed: boolean): Badge[] => {
+  career.unseen += won.length;
+  if (won.length || changed) save();
+  return won;
+};
+/** Which badges does this state (or event) bring? */
+export function watchState(s: RoomState, me: string): Badge[] {
+  const before = JSON.stringify(career.badges);
+  const won = watcher.state(s, me, new Date().getHours());
+  return keep(won, before !== JSON.stringify(career.badges));
+}
+export const watchEvent = (e: GameEvent, me: string): Badge[] => (e.kind === "horn" || e.kind === "poke" ? keep(watcher.event(e, me), true) : []);
+export const watchNothing = () => watcher.reset();
+export const wornPin = () => (career.badges.won[career.pin] ? career.pin : "");
+/** Puts a badge on, or takes it off again. */
+export function pin(id: string): boolean {
+  if (!badgeOf(id) || !career.badges.won[id]) return false;
+  career.pin = career.pin === id ? "" : id;
+  save();
+  return true;
+}
+export function wallSeen() {
+  if (!career.unseen) return;
+  career.unseen = 0;
+  save();
 }

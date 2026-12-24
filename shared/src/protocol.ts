@@ -40,6 +40,8 @@ export interface PlayerView {
   hat: string;
   /** Career level, 1–10. */
   level: number;
+  /** The badge this Bro wears on the chest ("" = none). */
+  pin: string;
   /** Shifts of the day this week, for the Bro of the week. */
   week: WeekScore | null;
   host: boolean;
@@ -564,9 +566,9 @@ export interface RoomState {
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; lang?: Lang; phone?: boolean; week?: WeekScore | null; token?: string }
+  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; pin?: string; lang?: Lang; phone?: boolean; week?: WeekScore | null; token?: string }
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode; difficulty?: Difficulty }
-  | { t: "look"; color: string; hair: string; hat: string; level: number }
+  | { t: "look"; color: string; hair: string; hat: string; level: number; pin?: string }
   | { t: "week"; week: WeekScore }
   /** After a shift: this course, please ("" = take the vote back). */
   | { t: "course"; id: CourseId | "" }

@@ -1,4 +1,5 @@
 import {
+  badgeOf,
   PAIR,
   COURSE,
   isCourse,
@@ -143,6 +144,7 @@ interface Player {
   hair: string;
   hat: string;
   level: number;
+  pin: string;
   connected: boolean;
   joinedAt: number;
   lastSay: number;
@@ -455,7 +457,7 @@ export class GameEngine {
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
-  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; lang?: unknown; phone?: unknown; week?: unknown; token?: unknown }): { id: string; token: string } | null {
+  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; pin?: unknown; lang?: unknown; phone?: unknown; week?: unknown; token?: unknown }): { id: string; token: string } | null {
     let back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
     // someone who left (not just lost the line) and comes back under the same name
     const name = sanitizeName(hello.name).toLowerCase();
@@ -488,6 +490,7 @@ export class GameEngine {
       hair,
       hat: hatOf(hello.hat),
       level: levelOf(hello.level),
+      pin: badgeOf(hello.pin)?.id ?? "",
       connected: true,
       joinedAt: this.io.now(),
       lastSay: 0,
@@ -592,6 +595,7 @@ export class GameEngine {
         if (HAIRS.includes(msg.hair)) p.hair = msg.hair;
         p.hat = hatOf(msg.hat);
         p.level = levelOf(msg.level);
+        p.pin = badgeOf(msg.pin)?.id ?? "";
         this.touch();
         break;
       case "start":
@@ -2991,7 +2995,7 @@ export class GameEngine {
     const players: PlayerView[] = this.order
       .map((id) => this.players.get(id)!)
       .filter(Boolean)
-      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level,
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, pin: p.pin,
       week: p.week, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,

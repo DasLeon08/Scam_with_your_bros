@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-6. **🏅 Abzeichen-Wand:** Rund 30 Erfolge mit Humor, damit man auch nach dem Finale noch Ziele hat.
 7. **🏺 Kuriositäten-Kabinett:** Manche Anrufer zahlen lieber mit einer Posaune. Geld oder Sammelstück?
 8. **🌙 Nach Feierabend:** Kleine Zwickmühlen für das Team, mit Abstimmung und Folgen am nächsten Tag.
 9. **💻 Drei neue Minispiele:** Cookie-Hölle, Kabelsalat und der Ladebalken bei 99 %.
@@ -36,6 +35,8 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
+- **🏅 Abzeichen-Wand** · 36 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+  dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 
 ## Runden für Fehler, Tempo und Handy
 
