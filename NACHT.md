@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-32. **🗞️ Die Abendzeitung:** Nach der Schicht gibt jeder blind ein paar Wörter ab (ein Tier, ein Gemüse, etwas Peinliches),
-    und daraus entsteht der Artikel über euch.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
@@ -72,6 +70,8 @@ es, ohne etwas zu lesen?
   fünf Stufen bauen. Fachfirma (teuer, sicher) oder Paul und Gudrun (halber Preis, 35 % Pannen). Jede Stufe hilft auf Dauer.
 - **🥚 Das Ei** · ab Tag 2 liegt es im Büro: in zwei Schichten je dreimal antippen, dann schlüpft nach Feierabend ein Haustier.
   Welches der sieben Tiere, entscheidet eure Spielweise. Ihr gebt ihm einen Namen, und es hilft euch danach in jeder Schicht.
+- **🗞️ Abendzeitung** · neuer Modus in der Lobby: Alle geben blind Wörter ab, und Gudrun liest vor, was daraus geworden ist
+  (10 Artikel mit je 8 Lücken). *Zu zweit am lustigsten, drei Runden dauern etwa fünf Minuten.*
 
 ## Runden für Fehler, Tempo und Handy
 

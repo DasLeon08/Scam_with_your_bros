@@ -109,6 +109,7 @@ import { composer, type Composer } from "./composer";
 import { photoBooth, type PhotoBooth } from "./photo";
 import { buildingSite } from "./project";
 import { showHatch } from "./pets";
+import { mountPaper } from "./paper";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -282,7 +283,7 @@ function float(emoji: string, name: string) {
 /** What's playing: calm outside the shift, lift music at work, and it gets tense at the end. */
 function tune(): Tune {
   if (!S) return "lounge";
-  if (S.phase === "swap" || S.phase === "post") return "office";
+  if (S.phase === "swap" || S.phase === "post" || S.phase === "paper") return "office";
   if (S.phase === "repair") return S.repair?.stage === "fix" ? (S.repair.endsAt - now() < 45_000 ? "tension" : "office") : "lounge";
   if (S.phase === "meeting" || S.phase === "verdict") return "tension";
   if (S.phase !== "day") return "lounge";
@@ -746,7 +747,7 @@ function showHint() {
     : "";
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, evening: () => mountEvening(swapDeps), swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps) };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, evening: () => mountEvening(swapDeps), swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps), paper: () => mountPaper(postDeps) };
 
 const swapDeps = {
   stage,
@@ -932,9 +933,12 @@ function mountLobby(): Mounted {
       const daily = s.mode === "daily";
       const repair = s.mode === "repair";
       const post = s.mode === "post";
-      const other = swap || daily || repair || post;
+      const paper = s.mode === "paper";
+      const other = swap || daily || repair || post || paper;
       put($("#how")!, swap
         ? `<b class="display" style="font-size:17px">${L("So läuft der Rollentausch", "How role swap works")}</b><br>${L("🎭 Reihum spielt einer den Anrufer, mit einer geheimen Macke<br>✍️ Alle anderen schreiben gleichzeitig ihren besten Satz<br>🥇 Der Anrufer wählt den Sieger, ohne die Namen zu sehen", "🎭 You take turns being the caller, with a secret quirk<br>✍️ Everyone else writes their best sentence at the same time<br>🥇 The caller picks the winner without seeing any names")}`
+        : paper
+          ? `<b class="display" style="font-size:17px">🗞️ ${L("Abendzeitung", "Evening Paper")}</b><br>${L("🙈 Jeder gibt blind ein paar Wörter ab<br>🗞️ Daraus entstehen drei Artikel über euch<br>❤️ Das lustigste Wort bekommt Herzen<br>👤 Alleine hilft Paul mit", "🙈 Everybody hands in a few words blind<br>🗞️ They become three articles about you<br>❤️ The funniest word gets the hearts<br>👤 Alone, Paul helps out")}`
         : post
           ? `<b class="display" style="font-size:17px">📜 ${L("Stille Post", "Pass It On")}</b><br>${L("✍️ Jeder schreibt einen Satz, dann wandert das Blatt<br>🙈 Du siehst nur den Satz davor<br>☎️ Am Schluss hört ein Anrufer alles<br>👤 Alleine schreibt Paul mit", "✍️ Everybody writes a sentence, then the sheet moves on<br>🙈 You only see the sentence before<br>☎️ In the end a caller hears it all<br>👤 Alone, Paul writes with you")}`
         : repair
@@ -955,7 +959,7 @@ function mountLobby(): Mounted {
         <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
         ${other ? "" : `<div class="row extras">${difficultyRow()}${moleRow(online.length)}${chairRow(online.length)}</div>`}
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : post ? L("Stift raus!", "Pens out!") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : paper ? L("Zeitung drucken", "Print the paper") : post ? L("Stift raus!", "Pens out!") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
              <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Freunde können auch später noch dazukommen.", "Friends can also join later.") : online.length > 2 ? "" : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`);
       updateChat();
@@ -966,7 +970,7 @@ function mountLobby(): Mounted {
 /** Normal shift or role swap. */
 function modeRow(players: number) {
   const s = S!;
-  const modes = [["shift", "📞", L("Schicht", "Shift")], ["daily", "📅", L("Heute", "Today")], ["swap", "🎭", L("Tausch", "Swap")], ["repair", "🧰", L("Notdienst", "Repairs")], ["post", "📜", L("Stille Post", "Pass it on")]] as const;
+  const modes = [["shift", "📞", L("Schicht", "Shift")], ["daily", "📅", L("Heute", "Today")], ["swap", "🎭", L("Tausch", "Swap")], ["repair", "🧰", L("Notdienst", "Repairs")], ["post", "📜", L("Stille Post", "Pass it on")], ["paper", "🗞️", L("Zeitung", "Paper")]] as const;
   if (!isHost()) {
     const mode = modes.find(([id]) => id === s.mode)!;
     return s.mode !== "shift" ? `<div class="row"><span class="chip on">${mode[1]} ${mode[2]}</span></div>` : "";
@@ -2579,7 +2583,7 @@ stage.addEventListener("click", async (e) => {
       if (phoneTab === "chat") $("#tc-msgs")!.scrollTop = 1e6;
       break;
     case "mode":
-      send({ t: "settings", mode: v === "swap" || v === "daily" || v === "repair" || v === "post" ? v : "shift" });
+      send({ t: "settings", mode: v === "swap" || v === "daily" || v === "repair" || v === "post" || v === "paper" ? v : "shift" });
       break;
     case "careertab":
       careerTab = v as typeof careerTab;

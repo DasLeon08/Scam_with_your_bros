@@ -12,7 +12,7 @@ describe("broken messages", () => {
   const types = all(/t: "(\w+)"/g);
   const fields = all(/[;{] (\w+)\??:/g).filter((x) => x !== "t");
   const words = all(/"(\w+)"/g);
-  it.each(["shift", "daily", "swap", "repair", "post"])("in the mode %s", async (mode) => {
+  it.each(["shift", "daily", "swap", "repair", "post", "paper"])("in the mode %s", async (mode) => {
     expect(types.length).toBeGreaterThan(40);
     let seed = 4711;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

@@ -26,7 +26,7 @@ async function playDay(page: Page, role: "talker" | "hacker", log: string[]) {
   const seen = new Set<string>();
   while (!(await page.locator("#report").count())) {
     // office events (boss listens in, blackout, coffee, rush)
-    const ev = (await page.locator(".happening b, .blackout.on b").first().textContent({ timeout: 200 }).catch(() => null))?.replace(/\s*\d+:\d+$/, "").trim();
+    const ev = (await page.locator(".happening b, .blackout.on b, .hotline b, .inspector b").first().textContent({ timeout: 200 }).catch(() => null))?.replace(/\s*\d+:\d+$/, "").trim();
     if (ev && !seen.has(ev)) {
       seen.add(ev);
       log.push(`${role} sees event: ${ev}`);

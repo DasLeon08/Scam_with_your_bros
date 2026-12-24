@@ -8,6 +8,7 @@ export type StatEvent =
   | { e: "day"; mode: string; level: string; day: number; branch: string; players: number; stars: number; share: number; calls: number; wins: number; hangups: number; hacks: number; duos: number; motto: string; mottos: number; courses: string; secs: number }
   | { e: "finale"; client: string; branch: string; week: number; won: boolean; players: number }
   | { e: "swap"; rounds: number; players: number }
+  | { e: "paper"; articles: number; hearts: number; players: number }
   | { e: "post"; stories: number; paid: number; players: number }
   /** What the team did after work, and how it ended; a thing instead of money (or sold: price > 0). */
   | { e: "evening"; id: string; choice: number; ending: number; players: number }

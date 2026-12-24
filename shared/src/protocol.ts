@@ -14,6 +14,7 @@ import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
+import type { PaperView } from "./paper";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -28,9 +29,9 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "evening";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily" | "repair" | "post";
+export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper";
 
 export interface PlayerStats {
   calls: number;
@@ -647,6 +648,8 @@ export interface RoomState {
   swap: SwapView | null;
   repair: RepairView | null;
   post: PostView | null;
+  /** The mode "The Evening Paper". */
+  paperGame: PaperView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -714,6 +717,9 @@ export type ClientMsg =
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  | { t: "paper"; do: "words"; words: string[] }
+  | { t: "paper"; do: "heart"; word: number }
+  | { t: "paper"; do: "edit" | "next" | "stop" | "again" | "lobby" }
   | { t: "post"; do: "write"; text: string }
   | { t: "post"; do: "heart"; line: number }
   | { t: "post"; do: "next" | "stop" | "again" | "lobby" }

@@ -192,6 +192,7 @@ import {
 import type { Intent } from "./brain/nlu";
 import { Radio } from "./radio";
 import { WeekLog } from "./recap";
+import { PaperGame } from "./paper";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
@@ -730,7 +731,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -766,6 +767,10 @@ export class GameEngine {
         }
         if (this.mode === "post") {
           this.startPost();
+          break;
+        }
+        if (this.mode === "paper") {
+          this.startPaper();
           break;
         }
         if (this.mode === "daily") {
@@ -908,6 +913,18 @@ export class GameEngine {
             else this.toLobby();
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
+        break;
+      case "paper":
+        if (this.phase !== "paper" || !this.gazette) break;
+        if (msg.do === "lobby" || msg.do === "again") {
+          if (!host || this.gazette.view().stage !== "end") break;
+          if (msg.do === "again") this.startPaper();
+          else this.toLobby();
+        } else {
+          const before = this.gazette.view().stage;
+          this.gazette.handle(id, msg as unknown as Record<string, unknown>, host);
+          this.paperOver(before);
+        }
         break;
       case "post":
         if (this.phase !== "post" || !this.post) break;
@@ -1286,7 +1303,11 @@ export class GameEngine {
     for (const c of this.calls) if (c.pair && !c.ended) this.syncPair(c);
     if (this.phase === "evening") this.tickEvening(now);
     if (this.phase === "swap") this.swap!.tick();
-    else if (this.phase === "post") {
+    else if (this.phase === "paper") {
+      const before = this.gazette!.view().stage;
+      this.gazette!.tick();
+      this.paperOver(before);
+    } else if (this.phase === "post") {
       const before = this.post!.view().stage;
       this.post!.tick();
       this.postOver(before);
@@ -2737,6 +2758,26 @@ export class GameEngine {
     this.startDay();
   }
 
+  private gazette: PaperGame | null = null;
+  private startPaper() {
+    this.gazette = null;
+    this.phase = "paper";
+    this.game++;
+    this.began();
+    this.gazette = new PaperGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      lang: () => this.lang,
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      touch: () => this.touch(),
+    });
+    this.touch();
+  }
+  private paperOver(before: string) {
+    const v = this.gazette!.view();
+    if (v.stage === "end" && before !== "end") this.io.stat?.({ e: "paper", articles: v.articles.length, hearts: v.articles.reduce((n, a) => n + a.words.reduce((k, w) => k + (w?.hearts.length ?? 0), 0), 0), players: this.connectedCount });
+  }
+
   private startPost() {
     this.post = null;
     this.phase = "post";
@@ -2791,6 +2832,7 @@ export class GameEngine {
     this.swap = null;
     this.repair = null;
     this.post = null;
+    this.gazette = null;
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
     this.touch();
@@ -4295,6 +4337,7 @@ export class GameEngine {
       swap: this.swap?.view() ?? null,
       repair: this.repair?.view() ?? null,
       post: this.post?.view() ?? null,
+      paperGame: this.gazette?.view() ?? null,
       paper: this.paper.map((x) => newsText(x, this.lang)),
       resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,
       moleMode: this.moleMode,

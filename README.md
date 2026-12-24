@@ -231,6 +231,12 @@ warm, und nach Feierabend schlüpft es. Welches der sieben Tiere es ist, entsche
 Hacks (Hacker-Eule), Höflichkeit (Edelschwan), viel Aufgelegtes (Grantgans), viele Worte (Papagei), viele Deals (Schatzdrache)
 oder von allem etwas (Büro-Dino). Jedes hilft ein wenig, wohnt im Büro und bekommt einen Namen. Alles dazu: `shared/src/pets.ts`.
 
+**🗞️ Abendzeitung (eigener Modus in der Lobby, 1–8 Spieler).** Jeder gibt blind ein paar Wörter ab: ein Tier, ein Geräusch,
+was man ruft, wenn man sich den Zeh stösst. Daraus entstehen drei Artikel über die Bros, die Gudrun Zeile für Zeile vorliest.
+Danach verteilen alle Herzen für das lustigste Wort, und zum Schluss gibt es die ganze Ausgabe. Alleine füllt Paul ein paar
+Lücken. Worum es geht, erfährt man erst beim Vorlesen, auch der Browser weiss es vorher nicht. Zehn Artikel mit je acht Lücken:
+`shared/src/paper.ts`, Ablauf: `server/src/paper.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -493,6 +499,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Abendzeitung:** Zu zweit Wörter abgeben, Vorlesen, ein Herz, die fertige Ausgabe.
 - **Das Ei:** Zu zweit wärmen, dreimal anklopfen, der Lachente einen Namen geben.
 - **Baustelle:** Ein Denkmal beginnen, eine Panne mit Paul, und am nächsten Tag steht es im Büro.
 - **Teamfoto:** Posen zu zweit, Countdown auf beiden Geräten, und das Bild lässt sich herunterladen.
