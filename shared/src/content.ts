@@ -6,6 +6,8 @@ import { MORE_CALLERS } from "./callers";
 import { MORE_BIG_SCHEMES, MORE_CLIENTS } from "./clients";
 import { GUESTS, GUEST_SCHEMES } from "./guests";
 import type { BranchId } from "./branches";
+import { SPECIAL_CALLERS } from "./callers.special";
+import type { GimmickId } from "./gimmicks";
 import type { Lang } from "./lang";
 import type { Season } from "./season";
 
@@ -50,6 +52,10 @@ export interface Persona {
   id: string;
   /** Missing means German (the original). */
   lang?: Lang;
+  /** Plays by a rule of their own (see gimmicks.ts). */
+  gimmick?: GimmickId;
+  /** Not before this day of a game. */
+  fromDay?: number;
   /** Only calls at this time of the year. */
   season?: Season;
   name: string;
@@ -488,6 +494,7 @@ export const PERSONAS: Persona[] = [
     },
   },
   ...MORE_CALLERS,
+  ...SPECIAL_CALLERS,
   ...GUESTS,
 ];
 

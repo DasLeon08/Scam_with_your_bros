@@ -1,4 +1,5 @@
 /** The callers' voices in English. Words only: weights, limits and rules come from voices.ts. */
+import { SPECIAL_WORDS_EN } from "./voices.special";
 import { PAIR_WORDS_EN } from "./voices.pairs";
 import type { Intent } from "./nlu";
 import { GUEST_WORDS_EN } from "./voices.guests.en";
@@ -618,5 +619,6 @@ export const WORDS_EN: Record<string, Words> = {
   ...MORE_WORDS_EN,
   ...GUEST_WORDS_EN,
   ...PAIR_WORDS_EN,
+  ...SPECIAL_WORDS_EN,
   ...CLIENT_WORDS_EN,
 };

@@ -81,7 +81,7 @@ export class RepairGame {
     this.round++;
     this.hand(tech);
     const world = pack(this.lang);
-    const personas = world.personas.filter((p) => !p.baiter && !p.season && p.id !== this.personaId);
+    const personas = world.personas.filter((p) => !p.baiter && !p.season && !p.gimmick && p.id !== this.personaId);
     const persona = this.pick(personas);
     this.personaId = persona.id;
     const left = APPLIANCES.filter((a) => !this.seen.includes(a.id));

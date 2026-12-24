@@ -52,7 +52,7 @@ export class PostGame {
     for (const p of crew) this.names.set(p.id, p.name);
     if (this.writers.length === 1) this.writers.push(PAUL);
     this.names.set(PAUL, pack(host.lang()).intern.name);
-    const personas = this.shuffle(pack(host.lang()).personas.filter((p) => !p.baiter && !p.season));
+    const personas = this.shuffle(pack(host.lang()).personas.filter((p) => !p.baiter && !p.season && !p.gimmick));
     this.sheets = this.writers.map((_, i) => ({ schemeId: randomCustom(() => host.random()), personaId: personas[i % personas.length].id, lines: [], cut: Infinity, paid: 0, hearts: new Map() }));
     this.write();
   }

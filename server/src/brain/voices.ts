@@ -4,6 +4,7 @@
  * {amount} the usual price · {price} the price the player named · {old} an earlier price ·
  * {player} the player's name · {q} an open question.
  */
+import { SPECIAL_VOICES } from "./voices.special";
 import { PAIR_VOICES } from "./voices.pairs";
 import type { Lang } from "@bros/shared";
 import type { Intent } from "./nlu";
@@ -883,6 +884,7 @@ export const VOICES: Record<string, Voice> = {
   ...MORE_VOICES,
   ...GUEST_VOICES,
   ...PAIR_VOICES,
+  ...SPECIAL_VOICES,
   ...CLIENT_VOICES,
 };
 

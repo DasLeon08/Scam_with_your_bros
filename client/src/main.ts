@@ -1,5 +1,9 @@
 import "./style.css";
 import {
+  GIMMICK_RULE,
+  WAYS,
+  gimmickCheck,
+  gimmickWords,
   effectChips,
   CURIO,
   CURIO_KINDS,
@@ -882,7 +886,7 @@ function chairRow(players: number) {
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], streithahn: ["ZankOS für zwei", "SquabbleOS for two"], drache: ["HortOS 900", "HoardOS 900"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], minka: ["MiauOS 9 Leben", "MeowOS 9 Lives"], ottokar: ["DampfOS 1890", "SteamyOS 1890"], navina: ["RoutenOS (neu berechnet)", "RouteOS (recalculated)"], streithahn: ["ZankOS für zwei", "SquabbleOS for two"], drache: ["HortOS 900", "HoardOS 900"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
   vesper: ["GruftOS 1612", "CryptOS 1612"], blechbert: ["ReimOS 2.0", "RhymeOS 2.0"], buh: ["SpukOS BETA", "SpookOS BETA"], kompass: ["KajütOS Nord", "CabinOS North"], yeti: ["SchneeOS (privat)", "SnowOS (private)"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
@@ -1157,8 +1161,27 @@ function mottoPanel() {
   const example = def.example[S!.lang];
   return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
 }
+/** Callers with a rule of their own: what counts, and whether what you are typing does. */
+function gimmickLive() {
+  const el = $("#gimmick");
+  if (!el) return;
+  const c = myCall();
+  const g = c?.gimmick;
+  el.hidden = !c || !g || !c.schemeId || c.ended;
+  if (el.hidden || !g) return;
+  const lang = S!.lang;
+  const rule = GIMMICK_RULE[g.id];
+  const text = $<HTMLInputElement>("#say")?.value ?? "";
+  const r = text.trim() ? gimmickCheck(g, text, lang) : null;
+  const words = gimmickWords(g, lang);
+  const html = `<b class="${r && (g.id === "navi" ? r.delta > 0 : r.good.length) ? "ok" : ""}">${g.id === "navi" ? WAYS[g.want]?.arrow : rule.emoji}</b><span class="gw">${words
+    .map((x) => `<button type="button" class="chip ${r && (r.good.includes(x) || (g.id === "navi" && r.delta > 0)) ? "ok" : ""}" data-act="word" data-v="${esc(x)}">${esc(x)}</button>`)
+    .join("")}${r?.bad.length ? `<em>🕰️ ${L("Kennt er nicht", "Never heard of")}: ${r.bad.map(esc).join(", ")}</em>` : ""}</span><small>${esc(rule.text[uiLang()])}</small>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
 /** Next to the input: lights up as soon as what you type follows the motto. */
 function mottoLive() {
+  gimmickLive();
   const el = $<HTMLButtonElement>("#motto-live");
   if (!el) return;
   const m = S?.motto;
@@ -1445,6 +1468,7 @@ function callSkeleton() {
     <div class="msgs scroll" id="msgs"></div>
     <div class="composer">
       <div class="typing" id="typing"></div>
+      <div class="gimmick" id="gimmick" hidden></div>
       <div class="sugg" id="sugg"></div>
       <form class="row" data-form="say" autocomplete="off"><button type="button" class="motto-live" id="motto-live" data-act="motto" hidden></button><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
     </div>`;
@@ -2178,6 +2202,18 @@ stage.addEventListener("click", async (e) => {
     case "sell":
       send({ t: "sell", id: v });
       break;
+    case "word": {
+      const input = $<HTMLInputElement>("#say");
+      if (!input) break;
+      const at = input.selectionStart ?? input.value.length;
+      const [a, b] = [input.value.slice(0, at), input.value.slice(at)];
+      const add = `${a && !a.endsWith(" ") ? " " : ""}${v}${b && !b.startsWith(" ") ? " " : ""}`;
+      input.value = `${a}${add}${b}`.slice(0, 220);
+      input.focus();
+      input.setSelectionRange(at + add.length, at + add.length);
+      mottoLive();
+      break;
+    }
     case "pin":
       if (pin(v)) {
         sfx.tap();

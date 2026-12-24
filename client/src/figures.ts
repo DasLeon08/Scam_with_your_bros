@@ -173,7 +173,25 @@ const krims = (w: number) =>
   <ellipse cx="50" cy="32" rx="38" ry="8" fill="#5be3b0"/><path d="M28 31 Q30 14 50 14 Q70 14 72 31Z" fill="#5be3b0"/><path d="M29 28 H71" stroke="#ff5d8f" stroke-width="5"/>
   <path d="M34 16 L34 4 L44 6 L42 15Z" fill="#ffc63b" stroke-width="2.500"/><path d="M50 13 V4 M46 5 H54" stroke-width="3"/><circle cx="62" cy="11" r="6" fill="#ff7a4d" stroke-width="2.500"/><path d="M62 5 q4 -5 7 -2" fill="none" stroke-width="2.500"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims };
+/** The callers with a rule of their own. */
+const minka = (w: number) =>
+  S(w, `<path d="M20 100 Q20 74 50 72 Q80 74 80 100Z" fill="#ff9a4d"/><path d="M38 78 Q50 90 62 78 V100 H38Z" fill="#fff4dc" stroke="none"/><path d="M82 96 Q98 88 90 70 Q86 64 82 70" fill="none" stroke="#1d1630" stroke-width="9"/><path d="M82 96 Q98 88 90 70 Q86 64 82 70" fill="none" stroke="#ff9a4d" stroke-width="4.500"/>
+  <path d="M24 44 L20 12 L42 26 Q50 24 58 26 L80 12 L76 44 Q82 62 70 70 Q50 82 30 70 Q18 62 24 44Z" fill="#ff9a4d"/><path d="M26 34 L25 20 L36 28Z M74 34 L75 20 L64 28Z" fill="#ffb8a8" stroke-width="2"/><path d="M50 26 V36 M42 27 L44 35 M58 27 L56 35" stroke="#c9601c" stroke-width="3.500"/>
+  <ellipse cx="38" cy="50" rx="7" ry="8" fill="#d8f56b"/><ellipse cx="62" cy="50" rx="7" ry="8" fill="#d8f56b"/><ellipse cx="38" cy="50" rx="2.200" ry="6.500" fill="${INK}" stroke="none"/><ellipse cx="62" cy="50" rx="2.200" ry="6.500" fill="${INK}" stroke="none"/><path d="M30 43 L45 45 M70 43 L55 45" stroke-width="3"/>
+  <path d="M46 60 H54 L50 64Z" fill="#ff5d8f" stroke-width="2"/><path d="M50 64 Q46 70 41 67 M50 64 Q54 70 59 67" fill="none" stroke-width="2.500"/><path d="M28 60 L12 57 M28 65 L13 68 M72 60 L88 57 M72 65 L87 68" stroke-width="2"/>`);
+const ottokar = (w: number) =>
+  S(w, `<path d="M10 100 Q14 76 50 74 Q86 76 90 100Z" fill="#4b3f6b"/><path d="M38 76 L50 90 L62 76" fill="#fff"/><path d="M43 82 L50 86 L57 82 L55 91 L50 87 L45 91Z" fill="#c2352b" stroke-width="2"/>
+  <circle cx="50" cy="54" r="23" fill="#f7d4ba"/><path d="M28 30 L31 4 H69 L72 30Z" fill="#2f2a45"/><path d="M29.500 22 H70.500 L71.500 30 H28.500Z" fill="#c2352b" stroke-width="2"/><path d="M18 31 Q50 39 82 31" fill="none" stroke-width="7"/>
+  <circle cx="60" cy="50" r="9" fill="#d6f5ff" fill-opacity=".7"/><path d="M68 54 Q74 66 70 80" fill="none" stroke-width="2"/>${dot(40, 51, 2.8)}${dot(60, 51, 2.8)}<path d="M33 43 Q40 39 46 43" fill="none" stroke-width="3"/>
+  <path d="M50 62 Q40 58 32 64 Q24 70 20 60 Q22 78 38 72 Q46 70 50 66 Q54 70 62 72 Q78 78 80 60 Q76 70 68 64 Q60 58 50 62Z" fill="#8a5a34" stroke-width="2.500"/><path d="M45 74 Q50 77 55 74" fill="none"/>
+  <path d="M8 62 L20 56 L20 72Z" fill="#c98a2b" stroke-width="2.500"/><path d="M8 62 V100" stroke-width="4"/>`);
+const navina = (w: number) =>
+  S(w, `<path d="M42 78 L38 94 H62 L58 78Z" fill="#8a8a96"/><ellipse cx="50" cy="95" rx="22" ry="5" fill="#4a4a58"/><rect x="12" y="16" width="76" height="62" rx="12" fill="#2f2a45"/><rect x="19" y="23" width="62" height="48" rx="6" fill="#bfe8c8"/>
+  <path d="M19 58 Q36 44 50 56 Q66 68 81 50" fill="none" stroke="#fff" stroke-width="8"/><path d="M19 58 Q36 44 50 56 Q66 68 81 50" fill="none" stroke="#ff5d8f" stroke-width="3" stroke-dasharray="5 4"/><path d="M62 23 V71" stroke="#fff" stroke-width="5"/>
+  <ellipse cx="37" cy="42" rx="6" ry="7" fill="#fff"/><ellipse cx="63" cy="42" rx="6" ry="7" fill="#fff"/>${dot(39, 44, 2.8)}${dot(61, 44, 2.8)}<path d="M29 33 L44 38 M71 33 L56 38" stroke-width="4"/><path d="M41 63 Q50 55 59 63" fill="none" stroke-width="3.500"/>
+  <path d="M74 8 a7 7 0 1 1 0.100 0Z M74 22 L70 14 H78Z" fill="#ff4d4d" stroke-width="2"/><circle cx="80" cy="74" r="2" fill="#5be3b0" stroke="none"/>`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

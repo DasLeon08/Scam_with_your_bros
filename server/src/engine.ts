@@ -1,4 +1,6 @@
 import {
+  gimmickCheck,
+  type GimmickState,
   CURIOS,
   EVENING,
   choiceCost,
@@ -124,6 +126,7 @@ import {
   type Whisper,
 } from "@bros/shared";
 import type { Intent } from "./brain/nlu";
+import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
 import type { Stat } from "./stats";
@@ -218,6 +221,8 @@ interface Call {
   /** When it was picked up, and whether the caller already loved us once (daily task). */
   since: number;
   loved: boolean;
+  /** A rule of their own. */
+  gimmick: GimmickState | null;
   /** A curiosity instead of the money. */
   trade: { id: string; until: number; taken: boolean; share: Record<string, number> } | null;
   /** Two callers on one line. call.trust is always that of the one who trusts you less, call.mind the one who still has to be convinced. */
@@ -1163,7 +1168,7 @@ export class GameEngine {
   private spawnCaller() {
     const now = this.io.now();
     const busy = new Set([...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
-    const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id));
+    const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id) && (p.fromDay ?? 1) <= this.day);
     const guest = this.season && !this.seasonSpawned ? this.world.personas.find((p) => p.season === this.season && !busy.has(p.id)) : undefined;
     // never the same disguise twice in a row
     const baiters = this.world.personas.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
@@ -1270,6 +1275,7 @@ export class GameEngine {
       loved: false,
       mottoUsed: new Set(),
       pair: null,
+      gimmick: persona.gimmick ? { id: persona.gimmick, want: "", used: [] } : null,
       trade: null,
       stumbled: false,
       breathed: false,
@@ -1299,6 +1305,10 @@ export class GameEngine {
     const greet = !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
     if (call.pair && !call.regular) call.pair.halves.forEach((h, half) => call.messages.push({ from: "caller", half, text: this.pick(h.persona.lines.greet), at: this.io.now() }));
     else call.messages.push({ from: "caller", ...(call.pair ? { half: 0 } : {}), text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
+    if (call.gimmick?.id === "navi") {
+      call.gimmick.want = nextWay(() => this.io.random());
+      call.messages.at(-1)!.text += ` ${sayWay(() => this.io.random(), call.gimmick.want, this.lang)}`;
+    }
     this.syncPair(call);
     this.touch();
   }
@@ -1521,6 +1531,13 @@ export class GameEngine {
         delta += trust * (this.has("rhetoric") ? COURSE.rhetoric : 1);
         extra.push(`+ ${name[this.lang]} ${emoji}`);
       } else if (this.has("rhetoric")) delta -= COURSE.rhetoricMiss;
+    }
+    if (call.gimmick) {
+      const r = gimmickCheck(call.gimmick, text, this.lang);
+      delta += r.delta;
+      extra.push(...gimmickNotes(call.gimmick, r, this.lang));
+      if (call.gimmick.id !== "navi") call.gimmick.used.push(...r.good);
+      if (reply.reply) reply = { ...reply, reply: gimmickReply(call.gimmick, r, reply.reply, delta, this.lang, () => this.io.random()) };
     }
     if (this.happening?.id === "coffee") {
       delta += 3;
@@ -2699,6 +2716,7 @@ export class GameEngine {
       loved: true,
       mottoUsed: new Set(),
       pair: null,
+      gimmick: persona.gimmick ? { id: persona.gimmick, want: "", used: [] } : null,
       trade: null,
       stumbled: false,
       breathed: false,
@@ -3212,6 +3230,7 @@ export class GameEngine {
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
       pair: c.pair?.halves.map((h) => ({ id: h.persona.id, name: h.persona.name, avatar: h.persona.avatar, trust: c.outcome === "paid" ? 100 : clamp(h.trust + c.trust - c.pair!.shown, 0, 100), proof: h.mind.done.proof })),
+      gimmick: c.gimmick ? { ...c.gimmick, used: [...c.gimmick.used] } : undefined,
       trade: c.trade ? { id: c.trade.id, until: c.trade.until, taken: c.trade.taken } : undefined,
       suspect: this.has("detective") && !!c.persona.baiter,
       mottoUsed: [...c.mottoUsed],

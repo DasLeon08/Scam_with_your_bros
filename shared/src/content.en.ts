@@ -3,6 +3,7 @@
  * Everything is invented and silly on purpose. No real companies, countries or methods.
  */
 import { CLIENTS_EN, MORE_CALLERS_EN } from "./callers.en";
+import { SPECIAL_CALLERS_EN } from "./callers.special";
 import { BIG_SCHEMES_EN } from "./clients";
 import { GUESTS_EN, GUEST_SCHEMES_EN } from "./guests.en";
 import type { BigClient, BigMood, INTERN, Persona, Scheme, ShopItem, MissionDef } from "./content";
@@ -331,6 +332,7 @@ export const EN: English = {
       },
     },
     ...MORE_CALLERS_EN,
+    ...SPECIAL_CALLERS_EN,
     ...GUESTS_EN,
     ...CLIENTS_EN,
   },

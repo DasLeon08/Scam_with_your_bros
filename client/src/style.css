@@ -1688,3 +1688,18 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .crow button { width: 54px; height: 46px; }
 .phone .loading { padding: 14px 12px; }
 @media (prefers-reduced-motion: reduce) { .cbtns .cb-big, .crow .ask, .cwin { animation: none; } }
+
+/* callers with a rule of their own */
+.gimmick { display: flex; align-items: center; gap: 8px; background: #fff0b8; border: 2px solid var(--ink); border-radius: 12px; padding: 3px 10px 3px 6px; margin-bottom: 6px; }
+.gimmick[hidden] { display: none; }
+.gimmick > b { font-size: 22px; line-height: 1; padding: 4px; border-radius: 10px; }
+.gimmick > b.ok { background: var(--mint); box-shadow: 0 0 0 2px var(--ink); }
+.gimmick .gw { display: flex; gap: 5px; flex: 1; min-width: 0; overflow: hidden; flex-wrap: wrap; max-height: 60px; }
+.gimmick .chip { font: 800 13px "Nunito", system-ui, sans-serif; cursor: pointer; background: #fff; padding: 2px 9px; }
+.gimmick .chip.ok { background: var(--mint); }
+.gimmick em { font-style: normal; font-size: 12.5px; font-weight: 900; color: #c2352b; }
+.gimmick small { font-size: 11.5px; line-height: 1.15; font-weight: 800; color: var(--muted); max-width: 170px; }
+.phone .gimmick small { display: none; }
+.phone .gimmick em { order: -1; flex: 1 1 100%; }
+.phone .gimmick .gw { max-height: 68px; }
+.phone .gimmick .chip { padding: 5px 10px; }

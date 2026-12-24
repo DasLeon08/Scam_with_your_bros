@@ -10,6 +10,7 @@ import type { Difficulty } from "./difficulty";
 import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
+import type { GimmickState } from "./gimmicks";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
@@ -149,6 +150,8 @@ export interface CallView {
   duo: DuoView | null;
   /** On the moon: too quiet, the caller is floating away. */
   drifting: boolean;
+  /** The caller has a rule of their own: which one, what they want now, and what has counted already. */
+  gimmick?: GimmickState;
   /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */
   trade?: { id: string; until: number; taken: boolean };
   /** Two callers on one line: both have to say yes. */

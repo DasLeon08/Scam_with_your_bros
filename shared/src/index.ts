@@ -24,6 +24,7 @@ export * from "./pairs";
 export * from "./badges";
 export * from "./curios";
 export * from "./evenings";
+export * from "./gimmicks";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";
