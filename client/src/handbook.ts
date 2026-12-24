@@ -79,10 +79,11 @@ export const BOOK: { title: T; pages: Page[] }[] = [
       p("daily", "📅", ["Schicht des Tages", "Shift of the day"], ["Alle auf der Welt haben heute dieselben Anrufer. Eure beste Schicht pro Tag zählt für den Bro der Woche.", "Everybody in the world has the same callers today. Your best shift of each day counts for the Bro of the week."]),
       p("swap", "🎭", ["Rollentausch", "Role swap"], ["Ab drei Bros: Einer spielt den Anrufer mit einem geheimen Tick, die anderen reden auf ihn ein.", "With three Bros or more: one plays the caller with a secret quirk, the others try to talk them round."]),
       p("repair", "🧰", ["Notdienst", "Emergency service"], ["Einer sieht das durchgedrehte Gerät, die anderen haben nur das Handbuch. Redet miteinander, bevor es explodiert.", "One sees the crazy appliance, the others only have the manual. Talk to each other before it explodes."]),
+      p("sing", "🎤", ["Warteschleifen-Karaoke", "Hold music karaoke"], ["Vier eigene Lieder. Die Silben fallen in drei Spuren auf die Linie: Tipp genau dann auf die Spur, dann erklingt der Ton. Jeder hat seine eigenen Zeilen in seiner Farbe, den Refrain singen alle. Das Publikum wirft Rosen oder Tomaten. Tasten: Pfeile oder 1, 2, 3.", "Four songs of our own. The syllables fall towards the line in three lanes: tap the lane at the right moment and the note sounds. Everybody has their own lines in their own colour, and all sing the chorus. The audience throws roses or tomatoes. Keys: arrows or 1, 2, 3."]),
       p("flight", "🐦", ["Gudruns Flugstunde", "Gudrun's flying lesson"], ["Taube Gudrun fliegt das Hochhaus hinauf, und jeder Bro steuert genau einen Flügel: links heisst links hoch, rechts heisst rechts hoch. Briefe bringen Punkte, Wecker mehr Zeit. Nach jedem Flug werden die Flügel getauscht. Alleine hast du beide.", "Gudrun the pigeon climbs the tower block, and every Bro controls exactly one wing: left means up and left, right means up and right. Letters bring points, alarm clocks more time. After each flight you swap wings. On your own you have both."]),
       p("paper", "🗞️", ["Abendzeitung", "Evening paper"], ["Jeder gibt blind ein paar Wörter ab, zum Beispiel ein Tier oder ein Geräusch. Daraus entstehen drei Artikel über euch, die Gudrun vorliest. Tippt auf das lustigste Wort. Geht auch alleine, dann hilft Paul.", "Everybody hands in a few words blind, for example an animal or a noise. They become three articles about you, read out by Gudrun. Tap the funniest word. It works alone, too, with a little help from Paul."]),
       p("post", "📜", ["Stille Post", "Pass it on"], ["Jeder schreibt einen Satz und sieht nur den davor. Am Schluss hört ein Anrufer die ganze Geschichte.", "Everybody writes one sentence and only sees the one before. In the end a caller hears the whole story."]),
-      p("badges", "🏅", ["Karriere und Abzeichen", "Career and badges"], ["Hüte, Album, Geschichten und 57 Abzeichen, sieben davon geheim. Eins kannst du anstecken, dann sehen es alle.", "Hats, album, stories and 57 badges, seven of them secret. You can wear one, then everybody sees it."]),
+      p("badges", "🏅", ["Karriere und Abzeichen", "Career and badges"], ["Hüte, Album, Geschichten und 58 Abzeichen, sieben davon geheim. Eins kannst du anstecken, dann sehen es alle.", "Hats, album, stories and 58 badges, seven of them secret. You can wear one, then everybody sees it."]),
     ],
   },
 ];
@@ -155,6 +156,7 @@ export function pagesOf(s: RoomState, me: string): string[] {
     post: s.phase === "post",
     paper: s.phase === "paper",
     flight: s.phase === "flight",
+    sing: s.phase === "sing",
   };
   return Object.keys(on).filter((id) => on[id]);
 }

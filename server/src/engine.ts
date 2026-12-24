@@ -220,6 +220,7 @@ import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { FlightGame } from "./flight";
+import { SingGame } from "./karaoke";
 import { gimmickNotes, gimmickReply, nextRiddle, nextWay, sayRiddle, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -767,7 +768,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper" || msg.mode === "flight") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper" || msg.mode === "flight" || msg.mode === "sing") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -811,6 +812,10 @@ export class GameEngine {
         }
         if (this.mode === "flight") {
           this.startFlight();
+          break;
+        }
+        if (this.mode === "sing") {
+          this.startSing();
           break;
         }
         if (this.mode === "daily") {
@@ -983,6 +988,18 @@ export class GameEngine {
         break;
       case "quiz":
         this.onQuiz(p, msg, host);
+        break;
+      case "sing":
+        if (this.phase !== "sing" || !this.sing) break;
+        if (msg.do === "lobby") {
+          const at = this.sing.view().stage;
+          if (host && (at === "pick" || at === "end")) this.toLobby();
+        } else {
+          const before = this.sing.view().stage;
+          if (msg.do === "song" && host && before === "end") this.game++; // a new song, a new reward
+          this.sing.handle(id, msg as unknown as Record<string, unknown>, host);
+          this.singOver(before);
+        }
         break;
       case "fly":
         if (this.phase !== "flight" || !this.flight) break;
@@ -1400,6 +1417,11 @@ export class GameEngine {
     if (this.phase === "review" && this.quiz) this.tickQuiz(now);
     if (this.phase === "swap") this.swap!.tick();
     else if (this.phase === "flight") this.pulse();
+    else if (this.phase === "sing") {
+      const before = this.sing!.view().stage;
+      this.sing!.tick();
+      this.singOver(before);
+    }
     else if (this.phase === "paper") {
       const before = this.gazette!.view().stage;
       this.gazette!.tick();
@@ -2892,6 +2914,27 @@ export class GameEngine {
     this.startDay();
   }
 
+  private sing: SingGame | null = null;
+  /** Best share per song, as long as the room exists. */
+  private songBests: Record<string, number> = {};
+  private startSing() {
+    this.phase = "sing";
+    this.game++;
+    this.began();
+    this.sing = new SingGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      touch: () => this.touch(),
+      sung: (playerId, i, q, applause) => this.event({ kind: "sing", playerId, i, q, applause }),
+    }, this.songBests);
+    this.touch();
+  }
+  private singOver(before: string) {
+    const v = this.sing!.view();
+    if (v.stage === "end" && before !== "end") this.io.stat?.({ e: "sing", song: v.song, share: v.result!.share, players: this.connectedCount });
+  }
+
   private flight: FlightGame | null = null;
   /** Flights so far (the wings change sides), and the best score in this room. */
   private flights = { n: 0, best: 0 };
@@ -2999,6 +3042,7 @@ export class GameEngine {
     this.post = null;
     this.gazette = null;
     this.flight = null;
+    this.sing = null;
     this.io.pulse?.(false);
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
@@ -4663,6 +4707,7 @@ export class GameEngine {
       repair: this.repair?.view() ?? null,
       post: this.post?.view() ?? null,
       paperGame: this.gazette?.view() ?? null,
+      sing: this.phase === "sing" ? (this.sing?.view() ?? null) : null,
       flight: this.phase === "flight" ? (this.flight?.view() ?? null) : null,
       quiz: this.phase === "review" ? (this.quiz?.view() ?? null) : null,
       quizReady: this.phase === "review" && !this.quiz && this.asked.length >= QUIZ.least,

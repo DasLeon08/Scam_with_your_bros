@@ -35,6 +35,7 @@ export const BADGES: Badge[] = [
   b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
+  b("team", "gold", "voice", "🎤", 1, ["Goldene Kehle", "Singt ein Lied zu 92 % richtig"], ["Golden Voice", "Sing a song 92% right"]),
   b("office", "bronze", "decor", "🖌️", 5, ["Frisch gestrichen", "Probier fünf Tapeten, Böden, Aussichten oder Girlanden aus"], ["Freshly Painted", "Try five wallpapers, floors, views or garlands"]),
   b("office", "silver", "cloudnine", "🪶", 1, ["Über den Wolken", "Fliegt mit Gudrun 220 Meter hoch"], ["Above the Clouds", "Fly 220 metres high with Gudrun"]),
   b("phone", "silver", "nightsight", "🔦", 1, ["Nachtsicht", "Fünf Kerzen in einer Geisterstunde"], ["Night Vision", "Five candles in one ghost hour"]),
@@ -136,6 +137,7 @@ export class BadgeWatcher {
       for (const x of c.suggest) m.tips.add(x);
     }
     if (!prev || prev.code !== next.code) return [];
+    if (next.sing?.stage === "end" && prev.sing?.stage === "sing" && (next.sing.result?.share ?? 0) >= 92) this.bump("voice");
     if (next.flight?.stage === "end" && prev.flight?.stage === "fly" && (next.flight.result?.metres ?? 0) >= ZONES[2].from) this.bump("cloudnine");
     const before = new Map(prev.calls.map((c) => [c.id, c]));
     if (next.motto) {

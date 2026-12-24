@@ -19,6 +19,7 @@ import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
+import type { Hit, SingView } from "./karaoke";
 import type { Decor, DecorPart } from "./decor";
 import type { FlightBeat, FlightView, Wing } from "./flight";
 import type { Pet } from "./pets";
@@ -35,9 +36,9 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "evening";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "sing" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight";
+export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight" | "sing";
 
 export interface PlayerStats {
   calls: number;
@@ -675,6 +676,7 @@ export interface RoomState {
   /** The mode "The Evening Paper". */
   paperGame: PaperView | null;
   flight: FlightView | null;
+  sing: SingView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -754,6 +756,10 @@ export type ClientMsg =
   /** Bruno's quiz: the host starts it, everybody picks one answer. */
   | { t: "quiz"; do: "start" }
   | { t: "quiz"; do: "answer"; option: number }
+  /** Karaoke: one syllable (how close it was), or what to sing. */
+  | { t: "sing"; do: "hit"; i: number; q: Hit }
+  | { t: "sing"; do: "song"; id: string }
+  | { t: "sing"; do: "stop" | "lobby" }
   /** Gudrun's flying lesson: one wing beat (its number, and when it was made). */
   | { t: "fly"; do: "flap"; wing: Wing; n: number; at: number }
   | { t: "fly"; do: "stop" | "again" | "lobby" }
@@ -832,6 +838,7 @@ export type GameEvent =
   | { kind: "piece"; playerId: string; n: number }
   | { kind: "dug"; room: string; amount: number; clues: number }
   | { kind: "guess"; playerId: string; result: "right" | "wrong" | "skip"; name: string; candles: number }
+  | { kind: "sing"; playerId: string; i: number; q: Hit; applause: number }
   | { kind: "decor"; playerId: string; part: DecorPart; id: string }
   | { kind: "snack"; playerId: string; id: SnackId }
   | { kind: "filtered" }

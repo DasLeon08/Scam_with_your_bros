@@ -217,6 +217,7 @@ export const xpForSwap = (points: number, won: boolean) => 40 + points * 6 + (wo
 export const xpForPost = (hearts: number, extras: number, most: boolean) => 30 + hearts * 10 + extras * 5 + (most ? 30 : 0);
 export const xpForRepair = (won: number, rounds: number) => 15 * rounds + 25 * won + (won === rounds ? 40 : 0);
 export const xpForFlight = (metres: number, letters: number) => 15 + Math.min(80, Math.round(metres / 4)) + letters * 2;
+export const xpForSong = (share: number) => 15 + Math.round(share * 0.7);
 export const XP_MOLE = { escaped: 60, found: 25 };
 
 /* ---------------- album ---------------- */

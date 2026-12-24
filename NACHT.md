@@ -10,8 +10,10 @@ es, ohne etwas zu lesen?
 
 40. **📦 Das Paket:** Ein Paket ohne Absender steht im Büro. Schütteln, klopfen, riechen, horchen: Jeder erfährt etwas anderes.
     Öffnen oder zurückschicken?
-41. **🎤 Warteschleifen-Karaoke:** Im Takt eurer eigenen Warteschleifenmusik Silben treffen, abwechselnd im Team.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
+43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
+    denen das Team abstimmt und etwas ins Büro mitbringt.
+44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 
@@ -27,7 +29,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 57 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 58 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -92,6 +94,8 @@ es, ohne etwas zu lesen?
   *Unbedingt zu zweit ausprobieren, am besten mit Sprachchat.*
 - **🎨 Büro einrichten** · 10 Tapeten, 7 Böden, 7 Fensterblicke, 5 Girlanden, freigespielt über Abzeichen, Bruno kommentiert
   alles. Öffnen über das Schild «Euer Büro». *Schnurrbart-Tapete gibt es ab 40 Abzeichen.*
+- **🎤 Warteschleifen-Karaoke** · neuer Modus: vier eigene Lieder (Deutsch und Englisch), Silben im Takt treffen, sonst fehlt
+  die Melodie. Jeder hat seine Zeilen, den Refrain singen alle. *Mit Ton spielen! «Quote! Quote! Quote!» ist das schwerste.*
 
 ## Runden für Fehler, Tempo und Handy
 
