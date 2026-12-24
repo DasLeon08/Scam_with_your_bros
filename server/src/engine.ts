@@ -110,6 +110,7 @@ import type { Intent } from "./brain/nlu";
 import { createMind, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
 import type { Stat } from "./stats";
+import { RepairGame } from "./repair";
 import { SwapGame } from "./swap";
 
 export interface EngineIO {
@@ -362,6 +363,7 @@ export class GameEngine {
   private meeting: { endsAt: number; votes: Map<string, string> } | null = null;
   private mode: Mode = "shift";
   private swap: SwapGame | null = null;
+  private repair: RepairGame | null = null;
   /** How far the callers' stories are: next step, points, and the last day something happened. */
   private stories = new Map<string, { step: number; points: number; day: number }>();
   /** The boss' chair: who sits in it, and what the boss has left in this shift. */
@@ -562,7 +564,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -589,6 +591,10 @@ export class GameEngine {
         if (!host || this.phase !== "lobby") break;
         if (this.mode === "swap") {
           if (this.connectedCount >= SWAP.minPlayers) this.startSwap();
+          break;
+        }
+        if (this.mode === "repair") {
+          this.startRepair();
           break;
         }
         if (this.mode === "daily") {
@@ -692,6 +698,18 @@ export class GameEngine {
             else this.toLobby();
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
+        break;
+      case "repair":
+        if (this.phase !== "repair" || !this.repair) break;
+        if (msg.do === "lobby" || msg.do === "again") {
+          if (!host || this.repair.view().stage !== "end") break;
+          if (msg.do === "again") this.startRepair();
+          else this.toLobby();
+        } else {
+          const before = this.repair.view().stage;
+          this.repair.handle(id, msg as unknown as Record<string, unknown>, host);
+          this.repairOver(before);
+        }
         break;
       case "sabotage":
         this.onSabotage(p, msg.kind);
@@ -970,6 +988,11 @@ export class GameEngine {
   tick() {
     const now = this.io.now();
     if (this.phase === "swap") this.swap!.tick();
+    else if (this.phase === "repair") {
+      const before = this.repair!.view().stage;
+      this.repair!.tick();
+      this.repairOver(before);
+    }
     else if (this.phase === "verdict") {
       const boss = this.players.get(this.chiefId);
       // a reload doesn't cost the boss the review; leaving does
@@ -1951,6 +1974,25 @@ export class GameEngine {
     this.startDay();
   }
 
+  private startRepair() {
+    this.phase = "repair";
+    this.game++;
+    this.began();
+    this.repair = new RepairGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      lang: () => this.lang,
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      touch: () => this.touch(),
+    });
+    this.touch();
+  }
+  /** The statistics, once per game. */
+  private repairOver(before: string) {
+    const v = this.repair!.view();
+    if (v.stage === "end" && before !== "end") this.io.stat?.({ e: "repair", rounds: v.results.length, won: v.results.filter((r) => r.won).length, players: this.connectedCount });
+  }
+
   private toLobby() {
     if (this.daily) {
       this.daily = null;
@@ -1960,6 +2002,7 @@ export class GameEngine {
     }
     this.phase = "lobby";
     this.swap = null;
+    this.repair = null;
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
     this.touch();
@@ -2896,6 +2939,7 @@ export class GameEngine {
       verdict: this.verdict && { endsAt: this.verdict.endsAt, ...this.starRange() },
       today: dateOf(this.io.now()),
       swap: this.swap?.view() ?? null,
+      repair: this.repair?.view() ?? null,
       paper: this.paper.map((x) => newsText(x, this.lang)),
       resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,
       moleMode: this.moleMode,

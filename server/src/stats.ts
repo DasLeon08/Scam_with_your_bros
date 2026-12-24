@@ -8,6 +8,7 @@ export type StatEvent =
   | { e: "day"; mode: string; level: string; day: number; branch: string; players: number; stars: number; share: number; calls: number; wins: number; hangups: number; hacks: number; duos: number; motto: string; mottos: number; courses: string; secs: number }
   | { e: "finale"; client: string; branch: string; week: number; won: boolean; players: number }
   | { e: "swap"; rounds: number; players: number }
+  | { e: "repair"; rounds: number; won: number; players: number }
   /** Everybody has left: where the game stood. */
   | { e: "end"; mode: string; phase: string; day: number; minutes: number; most: number };
 export type Stat = (event: StatEvent) => void;

@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-3. **🧰 Technischer Notdienst:** Neuer Modus ab 2 Bros. Einer sieht das kaputte Gerät eines Kunden, die anderen haben nur das
-   Handbuch. Man muss miteinander reden. Alleine liest Paul das Handbuch vor.
 4. **📜 Stille Post:** Kurzer Modus ab 2 Bros. Jeder schreibt einen Satz und sieht nur den letzten davor. Am Schluss hört ein
    Anrufer die ganze Geschichte.
 5. **👵👴 Doppelanruf:** Ein Ehepaar in einer Leitung. Zwei Vertrauensbalken, und was sie mag, nervt ihn.
@@ -33,10 +31,13 @@ es, ohne etwas zu lesen?
   dem Eingabefeld leuchtet, sobald es passt. *Ausprobieren: Tag 1 beenden, Tag 2 starten.*
 - **🎓 Fortbildungen** · nach jeder Schicht eine von drei Karten (16 insgesamt), jede mit einem Haken. Das Team stimmt in der
   Bewertung oder im Shop ab. Gemessen: Keine Karte ist übermächtig (0,65 bis 0,87 der Quote, ohne Karte 0,71).
+- **🧰 Technischer Notdienst** · neuer Modus in der Lobby. Einer sieht das durchgedrehte Gerät, die anderen nur das Handbuch.
+  Fünf Rätsel-Arten, jedes Mal neu gewürfelt. Alleine liegt das Handbuch daneben. *Unbedingt zu zweit mit Sprachchat testen.*
 
 ## Fragen an Leon
 
-(noch keine)
+1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
+   50 pro Modul. Zu ändern in `REPAIR` in `shared/src/repair.ts`.
 
 ## Probleme
 

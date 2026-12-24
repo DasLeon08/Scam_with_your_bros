@@ -60,7 +60,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForSwap, type Reward } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForRepair, xpForSwap, type Reward } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -73,6 +73,7 @@ import { hackBody, hackHint, hackLines, pickFeed } from "./hack";
 import { musicOn, setTune, toggleMusic, type Tune } from "./music";
 import { lineOf, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
+import { mountRepair } from "./repair";
 import { mountSwap } from "./swap";
 import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
 
@@ -237,6 +238,7 @@ function float(emoji: string, name: string) {
 function tune(): Tune {
   if (!S) return "lounge";
   if (S.phase === "swap") return "office";
+  if (S.phase === "repair") return S.repair?.stage === "fix" ? (S.repair.endsAt - now() < 45_000 ? "tension" : "office") : "lounge";
   if (S.phase === "meeting" || S.phase === "verdict") return "tension";
   if (S.phase !== "day") return "lounge";
   if (S.happening?.id === "blackout") return ""; // no power, no music
@@ -573,7 +575,7 @@ function showHint() {
     : "";
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, swap: () => mountSwap(swapDeps) };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps) };
 
 const swapDeps = {
   stage,
@@ -591,6 +593,12 @@ const swapDeps = {
 };
 
 /* ---------------- title ---------------- */
+
+const repairDeps = {
+  ...swapDeps,
+  now: () => now(),
+  reward: (won: number, rounds: number) => careerStrip(earn(`${S!.code}:${S!.game}:repair`, xpForRepair(won, rounds), false, won === rounds ? ["repair"] : [])),
+};
 
 function renderTitleError(text: string) {
   const el = $("#title-err");
@@ -730,15 +738,19 @@ function mountLobby(): Mounted {
       const alone = online.length === 1;
       const swap = s.mode === "swap";
       const daily = s.mode === "daily";
+      const repair = s.mode === "repair";
+      const other = swap || daily || repair;
       $("#how")!.innerHTML = swap
         ? `<b class="display" style="font-size:17px">${L("So läuft der Rollentausch", "How role swap works")}</b><br>${L("🎭 Reihum spielt einer den Anrufer, mit einer geheimen Macke<br>✍️ Alle anderen schreiben gleichzeitig ihren besten Satz<br>🥇 Der Anrufer wählt den Sieger, ohne die Namen zu sehen", "🎭 You take turns being the caller, with a secret quirk<br>✍️ Everyone else writes their best sentence at the same time<br>🥇 The caller picks the winner without seeing any names")}`
+        : repair
+          ? `<b class="display" style="font-size:17px">🧰 ${L("Technischer Notdienst", "Emergency Service")}</b><br>${L("🔧 Einer sieht ein durchgedrehtes Gerät<br>📖 Die anderen haben nur das Handbuch<br>🎙️ Redet miteinander, bevor es explodiert<br>👤 Alleine siehst du beides", "🔧 One of you sees an appliance gone mad<br>📖 The others only have the manual<br>🎙️ Talk to each other before it blows up<br>👤 Alone you see both")}`
         : daily
           ? `<b class="display" style="font-size:17px">📅 ${L("Die Schicht vom", "The shift of")} ${shortDate(s.today)}</b><br>${L("🌍 Heute haben alle dieselben Anrufer in derselben Reihenfolge<br>⏱ Eine Schicht von 4 Minuten, alleine oder im Team", "🌍 Today everyone gets the same callers in the same order<br>⏱ One shift of 4 minutes, alone or as a team")}${career.daily.date === s.today ? `<br>🏆 ${L("Dein Bestes heute", "Your best today")}: <b>${career.daily.best} BB</b>` : ""}<div class="week-lobby"><b class="display" style="font-size:17px">🏆 ${L("Bro der Woche", "Bro of the week")}</b>${weekList(mondayOf(s.today), 3)}</div>`
           : `<b class="display" style="font-size:17px">${L("So läuft eine Schicht", "How a shift works")}</b><br>
         ${L("☎️ Anrufe annehmen und eine Masche wählen<br>💬 Den Anrufer im Chat überzeugen<br>💻 Kollegen hacken Infos vom Fantasie-PC", "☎️ Take calls and choose a scheme<br>💬 Convince the caller in the chat<br>💻 Colleagues hack info from the fantasy PC")}<br>${s.difficulty === "normal" ? L("🎯 Tagesquote knacken, Chef glücklich machen", "🎯 Reach the quota, make the boss happy") : `${DIFFICULTY[s.difficulty].emoji} <b>${esc(DIFFICULTY[s.difficulty].hint[uiLang()])}</b>`}`;
       $("#lobby-start")!.innerHTML = `
         ${s.resume ? `<div class="resume"><b>💾 ${L(`Weiter nach Tag ${s.resume.day}`, `On after day ${s.resume.day}`)}</b><span>💰 ${s.resume.wallet} BB${s.resume.names.length ? ` · ${L("Es fehlen noch", "Still missing")}: ${esc(s.resume.names.join(", "))}` : ""}</span>${isHost() ? `<button class="btn xs ghost" data-act="freshstart" title="${L("Lieber von vorne anfangen", "Start from scratch instead")}">✕</button>` : ""}</div>` : modeRow(online.length)}
-        <div class="row" style="flex-wrap:wrap; ${swap || daily ? "display:none" : ""}">${RULES.dayOptions
+        <div class="row" style="flex-wrap:wrap; ${other ? "display:none" : ""}">${RULES.dayOptions
           .map((d) =>
             isHost()
               ? `<button class="chip ${s.daySeconds === d ? "on" : ""}" data-act="daylen" data-v="${d}">${L(`⏱ ${d / 60} Min.`, `⏱ ${d / 60} min`)}</button>`
@@ -746,10 +758,10 @@ function mountLobby(): Mounted {
           )
           .join("")}<span class="chip">🎯 ${s.quota} BB</span></div>
         <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
-        ${swap || daily ? "" : `<div class="row extras">${difficultyRow()}${moleRow(online.length)}${chairRow(online.length)}</div>`}
+        ${other ? "" : `<div class="row extras">${difficultyRow()}${moleRow(online.length)}${chairRow(online.length)}</div>`}
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
-             <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Zusammen macht's mehr Spass: Teile den Code. Freunde können auch später noch dazukommen.", "It's more fun together: share the code. Friends can also join later.") : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
+             <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Freunde können auch später noch dazukommen.", "Friends can also join later.") : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`;
       updateChat();
     },
@@ -759,9 +771,12 @@ function mountLobby(): Mounted {
 /** Normal shift or role swap. */
 function modeRow(players: number) {
   const s = S!;
-  const modes = [["shift", L("📞 Schicht", "📞 Shift")], ["swap", L("🎭 Rollentausch", "🎭 Role swap")], ["daily", L("📅 Heute", "📅 Today")]] as const;
-  if (!isHost()) return s.mode !== "shift" ? `<div class="row"><span class="chip on">${modes.find(([id]) => id === s.mode)![1]}</span></div>` : "";
-  return `<div class="row modes">${modes.map(([id, name]) => `<button class="chip ${s.mode === id ? "on" : ""}" data-act="mode" data-v="${id}">${name}</button>`).join("")}</div>`;
+  const modes = [["shift", "📞", L("Schicht", "Shift")], ["daily", "📅", L("Heute", "Today")], ["swap", "🎭", L("Rollentausch", "Role swap")], ["repair", "🧰", L("Notdienst", "Repairs")]] as const;
+  if (!isHost()) {
+    const mode = modes.find(([id]) => id === s.mode)!;
+    return s.mode !== "shift" ? `<div class="row"><span class="chip on">${mode[1]} ${mode[2]}</span></div>` : "";
+  }
+  return `<div class="modes">${modes.map(([id, em, name]) => `<button class="${s.mode === id ? "on" : ""}" data-act="mode" data-v="${id}"><span>${em}</span>${name}</button>`).join("")}</div>`;
 }
 
 /** Cosy, normal or chaos: the host taps through them. */
@@ -1637,7 +1652,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -2111,7 +2126,7 @@ stage.addEventListener("click", async (e) => {
       if (phoneTab === "chat") $("#tc-msgs")!.scrollTop = 1e6;
       break;
     case "mode":
-      send({ t: "settings", mode: v === "swap" || v === "daily" ? v : "shift" });
+      send({ t: "settings", mode: v === "swap" || v === "daily" || v === "repair" ? v : "shift" });
       break;
     case "careertab":
       careerTab = v as typeof careerTab;

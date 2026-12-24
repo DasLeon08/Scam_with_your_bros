@@ -800,7 +800,7 @@ button.sw-answer:hover { background: #fffbe8; }
 .teamchat h3 { display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; }
 .horns { display: flex; gap: 1px; }
 .horns button { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 5px 2px; }
-.sw-right .horns button { font-size: 14px; padding: 5px 1px; }
+.sw-right .horns button { font-size: 14px; padding: 5px 1px; min-height: 28px; }
 .horns button:hover { transform: scale(1.25); }
 .horns button:active { transform: scale(.9); }
 .floaty { position: absolute; bottom: 12%; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; animation: floatup 2.3s ease-out forwards; }
@@ -1291,3 +1291,165 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .report .course .who { position: static; }
 .course-btn { margin-left: auto; white-space: nowrap; }
 .phone .course-btn { margin-left: 0; }
+
+/* ---------------- the emergency service ---------------- */
+.repair .rp-mid { padding: 14px; }
+.rp-em { font-size: 96px; line-height: 1; animation: bob 1.2s ease-in-out infinite; }
+.rp-em.lost { animation: none; }
+.repair .bubble.rp-line { font-weight: 800; }
+.rp-clock { background: var(--mustard); font-size: 19px; }
+.strikes { letter-spacing: 1px; }
+.rp-lights { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; flex-wrap: wrap; }
+.rp-lights i { font-style: normal; width: 32px; height: 32px; border: 3px solid var(--ink); border-radius: 50%; display: grid; place-items: center; background: #ffd4d4; font-size: 16px; }
+.rp-lights i.on { background: var(--mint); }
+.rp-lights span { flex: 1 1 100%; }
+.rp-list { display: grid; gap: 6px; width: 100%; max-width: 520px; }
+.rp-list > div { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 8px; align-items: center; border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px 10px; background: #e2f8ee; font-size: 14px; }
+.rp-list > div.lost { background: #ffe1e1; }
+.rp-list span { font-size: 22px; }
+.rp-list small { font-weight: 800; color: var(--muted); }
+.rp-list i { font: 400 17px "Lilita", system-ui, sans-serif; }
+.rp-list.small > div { grid-template-columns: 24px 1fr auto; font-size: 12px; padding: 2px 8px; }
+.rp-list.small b, .rp-list.small span { font-size: 12.5px; }
+.rp-list.small small { display: none; }
+.rp-say { position: static; max-width: 460px; }
+.device { display: grid; gap: 12px; flex: 1; min-height: 0; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(min-content, 1fr); overflow-y: auto; padding: 0 5px 5px 0; }
+.device.n2 { grid-template-columns: 1fr; }
+.device.n3 .module:first-child { grid-column: 1 / -1; }
+.module { position: relative; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; background: radial-gradient(circle at 9px 9px, #7d879c 3px, transparent 4px), radial-gradient(circle at calc(100% - 9px) 9px, #7d879c 3px, transparent 4px), radial-gradient(circle at 9px calc(100% - 9px), #7d879c 3px, transparent 4px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #7d879c 3px, transparent 4px), linear-gradient(#dfe5f0, #c3ccdd); box-shadow: 3px 3px 0 var(--ink); }
+.module { justify-content: space-between; }
+.module .btn { white-space: nowrap; }
+.device.n2 .fuses svg, .device.n2 .k-ghost svg { width: 110px; height: 110px; }
+.device.n2 .dial i { font-size: 32px; width: 52px; }
+.device.n2 .dial button { width: 46px; height: 52px; font-size: 26px; }
+.device.n2 .plate { font-size: 16px; }
+.device.n2 .animals { grid-template-columns: repeat(6, 62px); }
+.device.n2 .animals button { height: 60px; font-size: 32px; }
+.device.n2 .lamp { width: 110px; height: 110px; }
+.device.n2 .says { font-size: 27px; }
+.device.n2 .cbtns button { height: 58px; font-size: 19px; }
+.phone .device.n2 .animals { grid-template-columns: repeat(3, 52px); }
+.phone .device.n2 .animals button { height: 48px; font-size: 25px; }
+.phone .device.n2 .lamp { width: 82px; height: 82px; }
+.phone .device.n2 .dial button { width: 32px; height: 44px; }
+.phone .device.n2 .dial i { width: 28px; font-size: 24px; }
+.phone .device.n2 .plate { font-size: 13.5px; }
+.phone .device.n2 .fuses svg { width: 62px; height: 62px; }
+.phone .device.n2 .cbtns button { height: 48px; font-size: 15px; }
+.phone .device.n2 .says { font-size: 20px; }
+.module header { font: 400 17px "Lilita", system-ui, sans-serif; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+.module .led { margin-left: auto; width: 16px; height: 16px; border: 2.5px solid var(--ink); border-radius: 50%; background: #ff4d4d; }
+.module.done .led { background: var(--mint); }
+.module.done > *:not(header):not(.okay) { opacity: .25; }
+.module .okay { position: absolute; inset: 34px 0 0; display: grid; place-items: center; font: 400 25px "Lilita", system-ui, sans-serif; color: #0c6b4f; }
+.module .row { justify-content: space-between; gap: 8px; }
+.module .row small { font-size: 11.5px; font-weight: 700; line-height: 1.2; }
+.fuses { display: flex; justify-content: center; gap: 8px; }
+.fuses button { border: 3px solid transparent; border-radius: 12px; background: none; padding: 2px; cursor: pointer; line-height: 0; }
+.fuses button.on { border-color: var(--ink); background: #fff; transform: translateY(-5px); }
+.k-ghost .ghost:not(.btn) { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.k-ghost .ghost > span { line-height: 0; }
+.k-ghost .names { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: 1; max-width: 330px; }
+.k-ghost .names .btn { font-size: 16px; letter-spacing: 1px; padding: 5px 4px; }
+.dialrow { display: flex; justify-content: center; gap: 10px; }
+.dial { text-align: center; font-size: 13px; }
+.dial div { display: flex; align-items: center; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; margin-top: 3px; }
+.dial i { font: 400 24px "Lilita", system-ui, sans-serif; width: 34px; }
+.dial button { border: 0; background: var(--mustard); font: 900 20px/1 system-ui, sans-serif; width: 34px; height: 38px; cursor: pointer; color: var(--ink); }
+.plate { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; background: #fff6d8; border: 2px dashed var(--ink); border-radius: 8px; padding: 4px 12px; font-size: 13.5px; }
+.k-dials .row { justify-content: center; }
+.lampbox { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.lamp { width: 82px; height: 82px; border: 4px solid var(--ink); border-radius: 50%; background: #5a4a30; flex: none; }
+.lamp.on { background: radial-gradient(circle, #fffbe0 20%, #ffd23b 70%); box-shadow: 0 0 26px 10px rgba(255, 210, 60, .8); }
+.animals { display: grid; grid-template-columns: repeat(3, 52px); gap: 7px; }
+.animals button { height: 48px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; font-size: 25px; line-height: 1; cursor: pointer; padding: 0; }
+.says { align-self: center; background: #1b1530; color: #5be3b0; font: 700 21px ui-monospace, monospace; border-radius: 8px; padding: 6px 14px; text-align: center; }
+.cbtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.cbtns button { border: 3px solid var(--ink); border-radius: 12px; height: 44px; font: 400 15px "Lilita", system-ui, sans-serif; cursor: pointer; color: var(--ink); padding: 0; }
+.cbtns b { margin-left: 4px; }
+.module button:disabled { cursor: default; }
+.rp-reader { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.booktabs { display: flex; gap: 5px; padding: 0 10px; }
+.booktabs button { flex: 1; border: 3px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; background: #e9dcc0; font: 400 13.5px "Lilita", system-ui, sans-serif; padding: 5px 4px 3px; cursor: pointer; color: var(--ink); min-width: 0; }
+.booktabs button.on { background: #fffdf3; padding-top: 9px; margin-top: -4px; }
+.booktabs span { margin-left: 4px; }
+.sheet { flex: 1; min-height: 0; overflow-y: auto; border: 3px solid var(--ink); border-radius: 12px; background: repeating-linear-gradient(#fffdf3 0 29px, #dce9f5 29px 30px); padding: 14px 20px 14px 40px; position: relative; box-shadow: inset 27px 0 0 #ffd9d9, inset 29px 0 0 #ff9a9a; }
+.sheet h2 { font-size: 25px; margin-bottom: 6px; }
+.sheet p { font-weight: 700; font-size: 15px; margin: 0 0 10px; }
+.sheet ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 17px; font-weight: 800; }
+.sheet table { width: 100%; border-collapse: collapse; }
+.sheet td, .sheet th { text-align: left; border-bottom: 2px dashed #b9a982; padding: 7px 6px; font-size: 15.5px; font-weight: 700; }
+.sheet th { font: 400 19px "Lilita", system-ui, sans-serif; letter-spacing: .5px; white-space: nowrap; }
+.sheet .else { margin-top: 14px; font-size: 13.5px; }
+.dict { columns: 2; column-gap: 18px; }
+.dict div { break-inside: avoid; display: flex; flex-direction: column; padding: 4px 0; border-bottom: 2px dashed #b9a982; line-height: 1.2; }
+.dict b { font: 700 17px ui-monospace, monospace; }
+.dict span { font-size: 13.5px; font-weight: 700; }
+.beats { display: inline-flex; gap: 6px; align-items: center; margin-right: 10px; vertical-align: middle; }
+.beats i { height: 15px; width: 15px; border-radius: 99px; background: #ffb52b; border: 2.5px solid var(--ink); }
+.beats i.L { width: 40px; }
+.rp-book:empty { display: none; }
+.rp-book { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px; }
+.repair.alone { grid-template-columns: 210px 1fr 400px; }
+.repair.alone .teamchat { display: none; }
+.repair.alone .sw-left .portrait { height: 110px; }
+.repair.alone .booktabs span { display: none; }
+.repair.alone .booktabs button { font-size: 21px; }
+.repair.alone .sheet { padding: 12px 12px 12px 34px; }
+.repair.alone .dict { columns: 2; column-gap: 10px; }
+.repair.alone .beats i { height: 12px; width: 12px; }
+.repair.alone .beats i.L { width: 28px; }
+.repair.alone .beats { gap: 4px; }
+.repair .teamchat { flex: 1; height: auto !important; }
+.repair.quake > * { animation: quake .14s linear 4; }
+.rp-tabs { display: none; }
+.phone .repair { padding-bottom: 8px; }
+.phone .repair.tabbed { padding-bottom: 78px; }
+.phone .rp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; position: fixed; left: 8px; right: 8px; bottom: 8px; height: 60px; z-index: 5; }
+.phone .rp-tabs:empty { display: none; }
+.phone .rp-tabs button { border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); font: 800 13px "Nunito", system-ui, sans-serif; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--ink); }
+.phone .rp-tabs span { font-size: 20px; line-height: 1.1; }
+.phone .rp-tabs button.on { background: var(--mustard); }
+.phone .repair .sw-left { grid-template-columns: 70px 1fr; }
+.phone .repair .sw-left .portrait { height: 64px; grid-row: 1 / 2; }
+.phone .repair .sw-left .portrait svg { width: 62px; height: 62px; }
+.phone .repair .sw-left .sub { display: block; font-size: 12.5px; }
+.phone .repair.tabbed .sw-left .sw-by, .phone .repair.tabbed .sw-left .rp-list { display: none; }
+.phone .repair .rp-line, .phone .repair .rp-lights { grid-column: 1 / -1; }
+.phone .repair .rp-line { font-size: 14px; padding: 6px 10px; }
+.phone .repair .rp-lights span { flex: 1; }
+.phone .repair.tabbed[data-tab="main"] .sw-right, .phone .repair.tabbed[data-tab="book"] .rp-mid, .phone .repair.tabbed[data-tab="chat"] .rp-mid { display: none; }
+.phone .repair.tabbed .teamchat { height: 380px !important; }
+.phone .repair.tabbed .rp-mid { min-height: 0; padding: 8px; }
+.phone .device, .phone .device.n2 { grid-template-columns: 1fr; overflow: visible; }
+.phone .rp-reader { min-height: 300px; }
+.phone .booktabs { padding: 0 4px; }
+.phone .booktabs span { display: none; }
+.phone .booktabs button { font-size: 22px; min-height: 44px; }
+.phone .sheet { padding: 12px 10px 12px 34px; overflow: visible; }
+.phone .sheet td { font-size: 14.5px; }
+.phone .fuses svg { width: 62px; height: 62px; }
+.phone .dial button { width: 32px; height: 44px; }
+.phone .dial i { width: 28px; }
+.phone .dialrow { gap: 6px; }
+.phone .k-ghost .names .btn { min-height: 42px; font-size: 14.5px; }
+.phone .k-ghost .ghost > span svg { width: 96px; height: auto; }
+.phone .rp-em { font-size: 76px; }
+.phone .repair .rp-book { min-height: 300px; }
+@media (prefers-reduced-motion: reduce) { .rp-em, .repair.quake > * { animation: none; } }
+
+/* the modes in the lobby: one row, however many there are */
+.modes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.modes button { border: 2.5px solid var(--ink); border-radius: 11px; background: #fff; padding: 3px 1px 4px; font: 800 11px/1.1 "Nunito", system-ui, sans-serif; letter-spacing: -.2px; color: var(--ink); cursor: pointer; overflow: hidden; white-space: nowrap; }
+.modes button span { display: block; font-size: 20px; line-height: 1.25; }
+.modes button.on { background: var(--mustard); box-shadow: 2px 2px 0 var(--ink); }
+.phone .modes button { font-size: 12.5px; padding: 6px 1px; }
+.phone .modes button span { font-size: 24px; }
+.module > :nth-child(2) { margin-block: auto; }
+.phone .repair .sw-top { position: sticky; top: 0; z-index: 4; }
+.phone .repair .sw-by { grid-column: 1 / -1; display: flex; }
+.phone .sheet th { font-size: 15px; letter-spacing: 0; }
+.phone .sheet .beats { gap: 4px; margin: 0; }
+.phone .sheet .beats i { width: 13px; height: 13px; }
+.phone .sheet .beats i.L { width: 28px; }
+.phone .sheet .beats + small { display: block; font-size: 11px; }

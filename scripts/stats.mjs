@@ -28,6 +28,6 @@ console.log(`Schichten gespielt:   ${days.length} · Sterne im Schnitt: ${avg(da
 console.log(`Bis zu welchem Tag:   ${count(ends.filter((x) => x.mode === "shift").map((x) => `Tag ${x.day}`))}`);
 console.log(`Aufgehört in:         ${count(ends.map((x) => x.phase))} · Spielzeit im Schnitt: ${avg(ends.map((x) => x.minutes))} Min.`);
 console.log(`Finale:               ${finales.length} (${finales.filter((x) => x.won).length} gewonnen) · ${count(finales.map((x) => x.client))}`);
-console.log(`Duo-Anrufe: ${days.reduce((n, x) => n + (x.duos ?? 0), 0)} · Hacks: ${days.reduce((n, x) => n + x.hacks, 0)} · Rollentausch: ${of("swap").length} · Filialen: ${count(days.map((x) => x.branch))}`);
+console.log(`Duo-Anrufe: ${days.reduce((n, x) => n + (x.duos ?? 0), 0)} · Hacks: ${days.reduce((n, x) => n + x.hacks, 0)} · Rollentausch: ${of("swap").length} · Notdienst: ${of("repair").length} · Filialen: ${count(days.map((x) => x.branch))}`);
 console.log(`Schwierigkeit:        ${count(days.map((x) => x.level ?? "normal"))}`);
 for (const f of rows.filter((r) => r.src === "feedback")) console.log(`💬 ${f.kind}: ${f.text}${f.at ? ` (${f.at})` : ""} · ${f.screen}, Tag ${f.day}, v${f.v}`);

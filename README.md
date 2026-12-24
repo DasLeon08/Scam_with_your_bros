@@ -102,6 +102,24 @@ Der Host wählt in der Lobby 🎭 **Rollentausch** statt der Schicht. Reihum ist
 Am Ende gibt es ein Siegertreppchen mit den besten Sätzen. Wer trödelt, hält niemanden auf: Jeder Schritt hat eine Uhr.
 Der Modus steckt in `server/src/swap.ts` und `client/src/swap.ts`.
 
+## Notdienst (eigener Modus, alleine oder im Team)
+
+Der Host wählt in der Lobby 🧰 **Notdienst**. Ein Kunde ruft an, weil sein Gerät durchdreht («Der Kühlschrank singt nachts
+Opern»). Einer hat den Schraubenzieher und sieht das Gerät mit zwei bis vier Modulen, **die anderen haben nur das
+Handbuch**. Man muss also miteinander reden. Es gibt fünf Arten von Modulen:
+
+- 🔌 **Sicherungen:** Vier Farben, eine Sitzordnung («Rot und Blau haben Streit: nie nebeneinander»).
+- 👻 **Gerätegeist:** Beschreiben, wie er aussieht, und ihn beim richtigen Namen nennen: WUFFEL, WAFFEL oder WUFFLE?
+- 🎛️ **Regler:** Die Werte ergeben sich aus dem Schild am Gerät.
+- 💡 **Blinklampe:** lang, kurz, kurz … Welches Tier gehört dazu?
+- 💬 **Gerätisch:** «Blorp … fnik … zaa» laut vorlesen, der andere übersetzt.
+
+Alle Rätsel und das ganze Handbuch werden für jeden Einsatz neu gewürfelt, auswendig lernen geht nicht, und es gibt immer
+genau eine Lösung (das prüft ein Test mit 2000 Rätseln). Ein Fehler kostet 15 Sekunden, nach dreien ist Schluss. Der
+Schraubenzieher wandert reihum, ab drei Bros sind die Seiten des Handbuchs verteilt. Alleine liegt das Handbuch neben dem
+Gerät, dafür läuft die Uhr schneller. Wer alle Geräte rettet, bekommt den Bauhelm. Rätsel: `shared/src/repair.ts`, Ablauf:
+`server/src/repair.ts`, Bildschirm: `client/src/repair.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -148,7 +166,7 @@ eigenen Karte und im Spielstand. Alle Werte: `COURSE` in `shared/src/courses.ts`
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 24 Hüte für den eigenen Bro. Fünfzehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 25 Hüte für den eigenen Bro. Sechzehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
@@ -364,6 +382,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Notdienst:** Computer und Handy reparieren zusammen Geräte, jedes der fünf Module wird wirklich bedient.
 - **Fortbildung:** Zwei Browser stimmen ab, die Karte gilt am nächsten Tag.
 - **Motto des Tages:** Der Knopf leuchtet beim Tippen, der Satz zählt, die Bewertung erwähnt es.
 - **Vulkan und Einrichtung:** Kaufen, aufstellen, fächeln, Ausbruch; am Handy während der Fasnacht.

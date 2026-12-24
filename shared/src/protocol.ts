@@ -8,15 +8,16 @@ import type { HornId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
 import type { CourseId } from "./courses";
+import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
 import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily";
+export type Mode = "shift" | "swap" | "daily" | "repair";
 
 export interface PlayerStats {
   calls: number;
@@ -208,6 +209,24 @@ export interface SwapView {
   guesses: { playerId: string; quirkId: string }[];
   scores: { playerId: string; points: number; gained: number }[];
   golds: { playerId: string; name: string; text: string; caller: string; personaId: string }[];
+}
+
+export type RepairStage = "brief" | "fix" | "result" | "end";
+/** The emergency service. The browser of the technician shows the modules, everybody else's the manual. */
+export interface RepairView {
+  stage: RepairStage;
+  endsAt: number;
+  round: number;
+  rounds: number;
+  techId: string;
+  appliance: string;
+  /** Whose appliance it is, and what they are shouting. */
+  personaId: string;
+  line: string;
+  strikes: number;
+  modules: { device: DeviceModule; solved: boolean }[];
+  pages: { page: ManualPage; reader: string }[];
+  results: { techId: string; appliance: string; won: boolean; left: number; strikes: number; points: number }[];
 }
 
 /** Only for the player who is the caller. */
@@ -500,6 +519,7 @@ export interface RoomState {
   /** In the lobby: a saved game was brought back and goes on after this day. */
   resume: { day: number; wallet: number; names: string[] } | null;
   swap: SwapView | null;
+  repair: RepairView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -549,6 +569,12 @@ export type ClientMsg =
   | { t: "poke"; id: string }
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
+  /** Emergency service: m = which module; the host may stop, skip the waiting, or go on afterwards. */
+  | { t: "repair"; do: "swap"; m: number; i: number; j: number }
+  | { t: "repair"; do: "dial"; m: number; i: number; by: 1 | -1 }
+  | { t: "repair"; do: "press"; m: number; c: Colour }
+  | { t: "repair"; do: "try"; m: number; i?: number }
+  | { t: "repair"; do: "go" | "stop" | "again" | "lobby" }
   | { t: "swap"; do: "card"; index: number }
   | { t: "swap"; do: "line" | "answer"; text: string }
   | { t: "swap"; do: "judge"; gold: string; silver: string; bad: string; done: boolean }
