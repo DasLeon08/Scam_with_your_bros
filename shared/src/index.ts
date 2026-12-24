@@ -44,6 +44,7 @@ export * from "./quiz";
 export * from "./standins";
 export * from "./snacks";
 export * from "./ghost";
+export * from "./flight";
 export { CLUES, HUNT, ROOMS, TRAITS, bury, chestOf, clueOf, left as roomsLeft, roomOf, type Clue, type HuntView, type Room, type Trait } from "./treasure";
 export * from "./week";
 export * from "./hackgames";

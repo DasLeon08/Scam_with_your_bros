@@ -8,6 +8,10 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
+40. **📦 Das Paket:** Ein Paket ohne Absender steht im Büro. Schütteln, klopfen, riechen, horchen: Jeder erfährt etwas anderes.
+    Öffnen oder zurückschicken?
+41. **🎤 Warteschleifen-Karaoke:** Im Takt eurer eigenen Warteschleifenmusik Silben treffen, abwechselnd im Team.
+42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
@@ -24,7 +28,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 55 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 56 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -84,6 +88,9 @@ es, ohne etwas zu lesen?
   drei gelöste geben 30 % mehr. (War als «Rätsel-Renate» geplant, aber Renate heisst schon das Rentier.)
 - **🕯️ Geisterstunde** · neues Kalenderblatt: Anrufer sind nur Schatten, ein Satz im Dunkeln und drei Namen. Wer richtig
   rät, zündet eine Kerze an, jede bringt 6 % mehr. Mit eigener Musik, dunklem Büro und Abzeichen «Nachtsicht».
+- **🐦 Gudruns Flugstunde** · neuer Modus in der Lobby: Taube Gudrun fliegt das Hochhaus hinauf, und jeder Bro steuert genau
+  einen Flügel. Vier Zonen bis fast zum Mond, zwölf Zuschauer in den Fenstern, Fliegerbrille als neue Kopfbedeckung.
+  *Unbedingt zu zweit ausprobieren, am besten mit Sprachchat.*
 
 ## Runden für Fehler, Tempo und Handy
 

@@ -12,7 +12,6 @@ test("the ghost hour: tear off the sheet, recognise a shadow, light a candle", a
   const { defaultBrowserType: _d, ...iphone } = devices["iPhone SE"];
   const A = await (await browser.newContext({ ...iphone, locale: "de-CH" })).newPage();
   const B = await (await browser.newContext()).newPage();
-  for (const p of [A, B]) p.on("dialog", (d) => void d.accept());
   const code = await enter(A, srv, "Leon", errors);
   await enter(B, srv, "Mia", errors, code);
   const engine = srv.engine(code);

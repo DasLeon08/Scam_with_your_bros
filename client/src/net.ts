@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard, type WeekScore } from "@bros/shared";
+import { CLOSE, type ClientMsg, type FlightBeat, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard, type WeekScore } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -43,6 +43,7 @@ export interface ConnHandlers {
   onWelcome(you: string, state: RoomState): void;
   onState(state: RoomState): void;
   onEvent(event: GameEvent): void;
+  onBeat(beat: FlightBeat): void;
   /** Only for me: am I the mole? */
   onSecret(secret: Secret | null): void;
   /** Role swap, only for me: the caller's card. */
@@ -127,6 +128,9 @@ export class Connection {
           break;
         case "event":
           this.h.onEvent(msg.event);
+          break;
+        case "beat":
+          this.h.onBeat(msg.beat);
           break;
         case "secret":
           this.h.onSecret(msg.secret);

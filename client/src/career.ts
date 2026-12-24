@@ -35,6 +35,8 @@ interface Career {
   week: Record<string, number>;
   /** Friends I played with, and their weeks as I last saw them. Stays on this device. */
   mates: Mate[];
+  /** Gudrun's flying lesson: how high we have been (metres). */
+  flight: number;
   /** Other deeds that unlock a hat ("xmas", "mole"). */
   deeds: string[];
   hat: string;
@@ -45,7 +47,7 @@ interface Career {
   unseen: number;
 }
 
-const empty = (): Career => ({ xp: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
+const empty = (): Career => ({ xp: 0, flight: 0, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -54,6 +56,7 @@ function load(): Career {
     const c = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       xp: Number.isFinite(c.xp) && c.xp > 0 ? Math.floor(c.xp) : 0,
+      flight: Number.isFinite(c.flight) && c.flight > 0 ? Math.floor(c.flight) : 0,
       paid: texts(c.paid),
       callers: count(c.callers),
       intel: texts(c.intel),
@@ -210,6 +213,7 @@ export const XP_DAILY = 50;
 export const xpForSwap = (points: number, won: boolean) => 40 + points * 6 + (won ? 40 : 0);
 export const xpForPost = (hearts: number, extras: number, most: boolean) => 30 + hearts * 10 + extras * 5 + (most ? 30 : 0);
 export const xpForRepair = (won: number, rounds: number) => 15 * rounds + 25 * won + (won === rounds ? 40 : 0);
+export const xpForFlight = (metres: number, letters: number) => 15 + Math.min(80, Math.round(metres / 4)) + letters * 2;
 export const XP_MOLE = { escaped: 60, found: 25 };
 
 /* ---------------- album ---------------- */
@@ -230,6 +234,14 @@ export function exposedBaiter(personaId: string): boolean {
   career.exposed[personaId] = (career.exposed[personaId] ?? 0) + 1;
   save();
   return first;
+}
+
+/** Back on the ground. True if it was higher than ever. */
+export function flew(metres: number): boolean {
+  if (metres <= career.flight) return false;
+  career.flight = metres;
+  save();
+  return true;
 }
 
 /* ---------------- badges ---------------- */

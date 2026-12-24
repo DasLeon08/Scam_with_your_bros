@@ -6,7 +6,7 @@ export async function reachable(p: Page, where: string) {
   const look = () => p.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("#stage button, #stage input")) {
-      if (!el.offsetParent) continue;
+      if (!el.offsetParent || el.closest("[inert]")) continue; // (inert: lies below something on purpose)
       el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
       const name = (el.textContent || el.id || el.className).trim().slice(0, 30);

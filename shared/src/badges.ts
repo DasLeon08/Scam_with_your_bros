@@ -2,6 +2,7 @@
  * The wall of badges: what stays when the album is full. Most of them are for a moment, not for hard work.
  * The browser of each player counts for itself by comparing what it sees (nobody gains anything by cheating).
  */
+import { ZONES } from "./flight";
 import { GHOST } from "./ghost";
 import { HACK_KINDS } from "./hackgames";
 import { mottoDef } from "./mottos";
@@ -34,6 +35,7 @@ export const BADGES: Badge[] = [
   b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
+  b("office", "silver", "cloudnine", "🪶", 1, ["Über den Wolken", "Fliegt mit Gudrun 220 Meter hoch"], ["Above the Clouds", "Fly 220 metres high with Gudrun"]),
   b("phone", "silver", "nightsight", "🔦", 1, ["Nachtsicht", "Fünf Kerzen in einer Geisterstunde"], ["Night Vision", "Five candles in one ghost hour"]),
   b("phone", "bronze", "snacks", "🍫", 6, ["Mit vollem Mund", "Probier alle sechs Snacks aus dem Automaten"], ["Mouth Full", "Try all six snacks from the machine"]),
   b("office", "silver", "hatch", "🥚", 1, ["Glucke", "Lass ein Ei schlüpfen"], ["Mother Hen", "Hatch an egg"]),
@@ -133,6 +135,7 @@ export class BadgeWatcher {
       for (const x of c.suggest) m.tips.add(x);
     }
     if (!prev || prev.code !== next.code) return [];
+    if (next.flight?.stage === "end" && prev.flight?.stage === "fly" && (next.flight.result?.metres ?? 0) >= ZONES[2].from) this.bump("cloudnine");
     const before = new Map(prev.calls.map((c) => [c.id, c]));
     if (next.motto) {
       const sign = mottoDef(next.motto.id).emoji;

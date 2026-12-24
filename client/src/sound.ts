@@ -196,6 +196,19 @@ export const sfx = {
   oops() {
     tone(210, 0, 0.13, "square", 0.035, 140);
   },
+  /** One wing beat, a letter, and a balcony on the head. */
+  flap() {
+    noise(0, 0.07, 620, 0.13, 0.9);
+    noise(0.05, 0.05, 380, 0.07, 0.8);
+  },
+  letter() {
+    tone(1175, 0, 0.07, "triangle", 0.05);
+    tone(1568, 0.07, 0.12, "triangle", 0.05);
+  },
+  bonk() {
+    tone(190, 0, 0.16, "sine", 0.12, 80);
+    tone(720, 0.05, 0.2, "sine", 0.04, 420);
+  },
   poke() {
     tone(420, 0, 0.09, "sine", 0.06, 780);
   },

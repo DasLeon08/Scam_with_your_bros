@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 55 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 56 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -255,6 +255,13 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🐦 Gudruns Flugstunde.** Ein eigener Modus in der Lobby: Taube Gudrun flattert 75 Sekunden lang das Hochhaus hinauf, und
+jeder Bro steuert genau einen Flügel (links heisst links hoch, rechts heisst rechts hoch). Nur wer sich abwechselt, kommt
+gerade nach oben, an Balkonen, Katzenpfoten, Wäscheleinen, Ventilatoren und Ballonen vorbei, über die Dächer und die Wolken
+bis fast zum Mond. Briefe geben Punkte, Wecker geben Zeit, die Nachbarn rufen aus den Fenstern. Danach werden die Flügel
+getauscht. Allein hat man beide. Die Physik (`shared/src/flight.ts`) läuft auf dem Server und auf jedem Gerät gleich: Der
+Server fliegt 0,15 Sekunden hinterher und führt jeden Flügelschlag zu dem Zeitpunkt aus, an dem getippt wurde.
 
 **🕯️ Die Geisterstunde.** Eines der Kalenderblätter (ab dem dritten Tag): Der Strom ist weg, und mit ihm die
 Rufnummernanzeige. Wer abnimmt, sieht nur einen Schatten, hört einen Satz («Moment, meine Kette hat sich verheddert») und
@@ -529,6 +536,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Gudruns Flugstunde:** Zwei Bros, zwei Flügel, am Handy und am Computer; landen, Ergebnis, Flügel tauschen.
 - **Geisterstunde:** Kalenderblatt abreissen, Schatten erraten, Kerze anzünden, und der Kollege sieht sie auch.
 - **Snack-Automat:** Im Büro ein Bonbon holen, am Telefon verdreht reden, und der Kollege liest mit.
 - **Vertretungs-Chefs:** Chef 3000 am Desktop und am Handy, seine Regel, und die Bewertung mit «Piep».

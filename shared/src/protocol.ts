@@ -19,6 +19,7 @@ import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
+import type { FlightBeat, FlightView, Wing } from "./flight";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -33,9 +34,9 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "evening";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper";
+export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight";
 
 export interface PlayerStats {
   calls: number;
@@ -670,6 +671,7 @@ export interface RoomState {
   quizReady: boolean;
   /** The mode "The Evening Paper". */
   paperGame: PaperView | null;
+  flight: FlightView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -747,6 +749,9 @@ export type ClientMsg =
   /** Bruno's quiz: the host starts it, everybody picks one answer. */
   | { t: "quiz"; do: "start" }
   | { t: "quiz"; do: "answer"; option: number }
+  /** Gudrun's flying lesson: one wing beat (its number, and when it was made). */
+  | { t: "fly"; do: "flap"; wing: Wing; n: number; at: number }
+  | { t: "fly"; do: "stop" | "again" | "lobby" }
   | { t: "paper"; do: "words"; words: string[] }
   | { t: "paper"; do: "heart"; word: number }
   | { t: "paper"; do: "edit" | "next" | "stop" | "again" | "lobby" }
@@ -829,6 +834,8 @@ export type ServerMsg =
   | { t: "welcome"; you: string; token: string; state: RoomState }
   | { t: "state"; state: RoomState }
   | { t: "event"; event: GameEvent }
+  /** Where the pigeon is. */
+  | { t: "beat"; beat: FlightBeat }
   | { t: "secret"; secret: Secret | null }
   | { t: "card"; card: SwapCard | null }
   /** Keep this in the browser (null = the game is over, forget it). */

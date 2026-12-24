@@ -2083,7 +2083,7 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 @media (prefers-reduced-motion: reduce) { .t-egg svg, .thing.pet svg, .hatch-egg, .hatch-pet { animation: none; } }
 
 /* the evening paper */
-.modes { grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.modes { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .modes button { font-size: 10.5px; letter-spacing: -.35px; }
 #pa-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: end; }
 #pa-form label { display: grid; gap: 4px; font-size: 14.5px; font-weight: 800; }
@@ -2107,7 +2107,7 @@ button.pa-word:hover { transform: translateY(-1px); } button.pa-word.on { backgr
 .phone .pa-page { padding: 11px 13px; max-height: none; }
 .phone .pa-article h2 { font-size: 23px; } .phone .pa-article p { font-size: 17.5px; }
 .phone .pa-gudrun svg { width: 84px; height: 84px; }
-.phone .modes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.phone .modes { grid-template-columns: repeat(4, 1fr); }
 
 /* ================================================================== */
 /* the phone, held sideways: 420 points high, two columns               */
@@ -2164,7 +2164,7 @@ button.pa-word:hover { transform: translateY(-1px); } button.pa-word.on { backgr
 /* sideways, in detail */
 .wide .ringing { grid-template-columns: 1fr; }
 .wide #how, .wide .codebox > .hint { display: none; }
-.wide .modes { grid-template-columns: repeat(6, 1fr); } .wide .modes button { font-size: 10.5px; padding: 3px 0 4px; } .wide .modes button span { font-size: 20px; }
+.wide .modes { grid-template-columns: repeat(7, 1fr); } .wide .modes button { font-size: 10.5px; padding: 3px 0 4px; } .wide .modes button span { font-size: 20px; }
 .wide .day[data-tab="card"] .ph-trust { display: none; }
 .wide .chat-h { padding: 5px 12px; }
 .wide .tab { font-size: 14px; padding: 5px 9px; }
@@ -2295,3 +2295,40 @@ body.night { background-color: #14102b; background-image: radial-gradient(circle
 .phone .wn-three { grid-template-columns: 1fr; gap: 10px; } .phone .wn-three .scard { min-height: 0; padding: 10px 14px; }
 .phone .whois .shade { padding: 8px 8px 0; } .wide .wn-three { grid-template-columns: repeat(3, 1fr); }
 @media (prefers-reduced-motion: reduce) { .night .nightfall, .candles i.on::before { animation: none; } }
+
+/* ---------------- Gudrun's flying lesson ---------------- */
+.fl-mid { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 0; min-width: 0; min-height: 0; }
+.fl-sky { position: relative; flex: 1; min-height: 0; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; background: #8fd8e6; }
+.fl-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fl-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.fl-hud b, .fl-hud span { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 3px 11px; font: 400 21px "Lilita", system-ui, sans-serif; }
+.fl-hud b { font-size: 28px; padding: 1px 13px; background: var(--mustard); }
+.fl-hud span:last-child { margin-left: auto; } .fl-hud .hurry { background: var(--red); color: #fff; animation: bob .5s ease-in-out infinite; }
+.fl-say { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 14px 6px 8px; font-size: 16px; font-weight: 800; line-height: 1.2; pointer-events: none; box-shadow: var(--shadow-s); }
+.fl-say[hidden] { display: none; } .fl-say svg { flex: none; } .fl-say > b { padding: 3px 8px; font: 400 24px "Lilita", system-ui, sans-serif; }
+.fl-wings { display: grid; grid-template-columns: 1fr 1fr; border-top: 3px solid var(--ink); flex: none; }
+.fl-wings button { font: inherit; border: 0; border-bottom: 7px solid var(--c); background: var(--paper); padding: 8px 14px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: left; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fl-wings button + button { border-left: 3px solid var(--ink); }
+.fl-wings button span { grid-row: 1 / 3; font-size: 34px; font-weight: 900; line-height: 1; } .fl-wings button b { font: 400 20px "Lilita", system-ui, sans-serif; line-height: 1.1; } .fl-wings button small { font-size: 13.5px; font-weight: 800; color: var(--muted); }
+.fl-wings button { color: var(--ink); } .fl-wings button.off { background: #e6dfd0; cursor: default; } .fl-wings button.off span { opacity: .35; }
+.fl-wings button.hit { animation: wingbeat .18s ease-out; }
+@keyframes wingbeat { 40% { background: var(--mustard); transform: translateY(4px); } }
+.fl-over { display: none; } .fl-over.on { position: absolute; inset: 0; display: flex; padding: 16px; background: rgba(27, 20, 48, .45); overflow-y: auto; }
+.fl-card { margin: auto; background: var(--paper); border: 4px solid var(--ink); border-radius: 22px; padding: 20px 24px; max-width: 560px; width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: center; box-shadow: var(--shadow); animation: pop .3s; }
+.fl-card h1 { font-size: 34px; line-height: 1.05; } .fl-card p { margin: 0; font-size: 17px; font-weight: 700; } .fl-card .hint { font-size: 14px; }
+.fl-card .row { justify-content: center; flex-wrap: wrap; } .fl-res { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fl-count { font: 400 54px "Lilita", system-ui, sans-serif; line-height: 1; }
+.fl-nums { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; } .fl-nums div { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 5px 14px; font-size: 13px; font-weight: 800; color: var(--muted); } .fl-nums b { display: block; font: 400 24px "Lilita", system-ui, sans-serif; color: var(--ink); }
+.fl-boss { display: flex; align-items: center; gap: 12px; text-align: left; } .fl-boss svg { flex: none; } .fl-boss p { font-size: 16px; }
+.fl-how { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 15px; font-weight: 800; }
+.flight-game .pa-gudrun { flex: none; }
+.phone .flight-game { overflow: hidden; } .phone .flight-game .sw-left, .phone .flight-game .sw-right { display: none; } .phone .flight-game .fl-mid { flex: 1; }
+.phone .fl-card { padding: 16px 14px; } .phone .fl-card h1 { font-size: 27px; } .phone .fl-wings button { padding: 12px 10px 10px; } .phone .fl-wings button b { font-size: 17px; } .phone .fl-over.on { padding: 10px; } .phone .fl-say { font-size: 14.5px; }
+.wide .flight-game .fl-mid { grid-column: 1 / -1; grid-row: 2 / 4; } .wide .fl-wings { position: absolute; inset: auto 0 0; border: 0; pointer-events: none; }
+.wide .fl-wings button { pointer-events: auto; width: 170px; border: 3px solid var(--ink); border-bottom: 7px solid var(--c); border-radius: 16px; margin: 10px; padding: 8px 12px; } .wide .fl-wings button + button { justify-self: end; border-left: 3px solid var(--ink); } .wide .fl-card { padding: 12px 16px; gap: 8px; } .wide .fl-count { font-size: 38px; }
+.flight-game { grid-template-columns: 250px 1fr 250px; }
+.fl-ladder { margin-top: auto; display: flex; flex-direction: column; gap: 6px; } .fl-ladder div { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 6px; background: #fff; border: 2.500px solid var(--ink); border-radius: 12px; padding: 5px 9px; font-size: 14px; opacity: .5; }
+.fl-ladder div.on { opacity: 1; background: var(--mint); } .fl-ladder span { font-size: 19px; } .fl-ladder small { font-weight: 800; } .fl-ladder p { margin: 4px 0 0; font-size: 15px; font-weight: 800; text-align: center; }
+.phone #lobby-start .chip { padding-top: 6px; padding-bottom: 6px; }
+.flight-game .pa-gudrun svg { width: 118px; height: 118px; }
+.wide .fl-card.end { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; max-width: 760px; align-items: center; } .wide .fl-card.end > .fl-res, .wide .fl-card.end > .row, .wide .fl-card.end > .hint { grid-column: 1 / -1; } .wide .fl-card.end h1 { font-size: 25px; }

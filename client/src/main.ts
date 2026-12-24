@@ -1,6 +1,7 @@
 import "./style.css";
 import {
   GHOST,
+  ZONES,
   SNACK,
   SNACKS,
   snackOf,
@@ -102,7 +103,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -118,6 +119,7 @@ import { photoBooth, type PhotoBooth } from "./photo";
 import { buildingSite } from "./project";
 import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
+import { flightBeat, mountFlight } from "./flight";
 import { drawQuiz } from "./quiz";
 import { closeMap, drawMap, huntStrip, pickRoom, pickedRoom } from "./treasure";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
@@ -299,6 +301,7 @@ function float(emoji: string, name: string) {
 function tune(): Tune {
   if (!S) return "lounge";
   if (S.phase === "swap" || S.phase === "post" || S.phase === "paper") return "office";
+  if (S.phase === "flight") return S.flight?.stage === "fly" ? "office" : "lounge";
   if (S.phase === "repair") return S.repair?.stage === "fix" ? (S.repair.endsAt - now() < 45_000 ? "tension" : "office") : "lounge";
   if (S.phase === "meeting" || S.phase === "verdict") return "tension";
   if (S.phase !== "day") return "lounge";
@@ -367,6 +370,7 @@ function join(code: string) {
   busy = true;
   renderTitleError(L("Verbinde…", "Connecting…"));
   conn = new Connection(code, { ...profile, ...look(), name: profile.name || funName, lang: uiLang(), week: weekScore(mondayOf(dateOf(Date.now()))) }, {
+    onBeat: flightBeat,
     onWelcome(you, state) {
       busy = false;
       const lost = !!S && S.phase !== "lobby" && state.phase === "lobby" && state.game === 0;
@@ -798,7 +802,7 @@ function showHint() {
     : "";
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, evening: () => mountEvening(swapDeps), swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps), paper: () => mountPaper(postDeps) };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, evening: () => mountEvening(swapDeps), swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps), paper: () => mountPaper(postDeps), flight: () => mountFlight(flightDeps) };
 
 const swapDeps = {
   stage,
@@ -821,6 +825,15 @@ const postDeps = {
   ...swapDeps,
   card: (best: BestLine) => void showCard($("#overlay")!, best, toast).catch(() => toast(L("Das Bild liess sich nicht zeichnen.", "The picture couldn't be drawn."), "bad")),
   reward: (hearts: number, extras: number, most: boolean) => careerStrip(earn(`${S!.code}:${S!.game}:post`, xpForPost(hearts, extras, most), false, most ? ["post"] : [])),
+};
+const flightDeps = {
+  ...swapDeps,
+  now: () => now(),
+  record: () => career.flight,
+  reward: (m: number, letters: number) => {
+    const best = flew(m);
+    return `${best ? `<p class="hint">🏆 ${L("Neuer persönlicher Rekord!", "A new personal best!")}</p>` : ""}${careerStrip(earn(`${S!.code}:${S!.game}:flight`, xpForFlight(m, letters), false, m >= ZONES[2].from ? ["flight"] : []))}`;
+  },
 };
 const repairDeps = {
   ...swapDeps,
@@ -986,9 +999,12 @@ function mountLobby(): Mounted {
       const repair = s.mode === "repair";
       const post = s.mode === "post";
       const paper = s.mode === "paper";
-      const other = swap || daily || repair || post || paper;
+      const flight = s.mode === "flight";
+      const other = swap || daily || repair || post || paper || flight;
       put($("#how")!, swap
         ? `<b class="display" style="font-size:17px">${L("So läuft der Rollentausch", "How role swap works")}</b><br>${L("🎭 Reihum spielt einer den Anrufer, mit einer geheimen Macke<br>✍️ Alle anderen schreiben gleichzeitig ihren besten Satz<br>🥇 Der Anrufer wählt den Sieger, ohne die Namen zu sehen", "🎭 You take turns being the caller, with a secret quirk<br>✍️ Everyone else writes their best sentence at the same time<br>🥇 The caller picks the winner without seeing any names")}`
+        : flight
+          ? `<b class="display" style="font-size:17px">🐦 ${L("Gudruns Flugstunde", "Gudrun's Flying Lesson")}</b><br>${L("🪶 Jeder steuert genau einen Flügel der Taube<br>🏢 Flattert das Hochhaus hinauf, bis über die Wolken<br>✉️ Briefe einsammeln, Katzen und Balkonen ausweichen<br>👤 Alleine hast du beide Flügel", "🪶 Everybody controls exactly one wing of the pigeon<br>🏢 Flap your way up the tower block and above the clouds<br>✉️ Collect letters, avoid cats and balconies<br>👤 On your own you have both wings")}`
         : paper
           ? `<b class="display" style="font-size:17px">🗞️ ${L("Abendzeitung", "Evening Paper")}</b><br>${L("🙈 Jeder gibt blind ein paar Wörter ab<br>🗞️ Daraus entstehen drei Artikel über euch<br>❤️ Das lustigste Wort bekommt Herzen<br>👤 Alleine hilft Paul mit", "🙈 Everybody hands in a few words blind<br>🗞️ They become three articles about you<br>❤️ The funniest word gets the hearts<br>👤 Alone, Paul helps out")}`
         : post
@@ -1011,7 +1027,7 @@ function mountLobby(): Mounted {
         <div class="row" style="flex-wrap:wrap"><span class="sub">🌍 ${L("Anrufer sprechen", "Callers speak")}</span>${LANGS.map((l) => (isHost() ? `<button class="chip ${s.lang === l ? "on" : ""}" data-act="roomlang" data-v="${l}">${l === "de" ? "Deutsch" : "English"}</button>` : s.lang === l ? `<span class="chip">${l === "de" ? "Deutsch" : "English"}</span>` : "")).join("")}</div>
         ${other ? "" : `<div class="row extras">${difficultyRow()}${moleRow(online.length)}${chairRow(online.length)}</div>`}
         ${isHost()
-          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : paper ? L("Zeitung drucken", "Print the paper") : post ? L("Stift raus!", "Pens out!") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
+          ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : paper ? L("Zeitung drucken", "Print the paper") : flight ? L("Abheben!", "Take off!") : post ? L("Stift raus!", "Pens out!") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
              <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Freunde können auch später noch dazukommen.", "Friends can also join later.") : online.length > 2 ? "" : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`);
       updateChat();
@@ -1022,7 +1038,7 @@ function mountLobby(): Mounted {
 /** Normal shift or role swap. */
 function modeRow(players: number) {
   const s = S!;
-  const modes = [["shift", "📞", L("Schicht", "Shift")], ["daily", "📅", L("Heute", "Today")], ["swap", "🎭", L("Tausch", "Swap")], ["repair", "🧰", L("Notdienst", "Repairs")], ["post", "📜", L("Stille Post", "Pass it on")], ["paper", "🗞️", L("Zeitung", "Paper")]] as const;
+  const modes = [["shift", "📞", L("Schicht", "Shift")], ["daily", "📅", L("Heute", "Today")], ["swap", "🎭", L("Tausch", "Swap")], ["repair", "🧰", L("Notdienst", "Repairs")], ["post", "📜", L("Stille Post", "Pass it on")], ["paper", "🗞️", L("Zeitung", "Paper")], ["flight", "🐦", L("Flugstunde", "Flying")]] as const;
   if (!isHost()) {
     const mode = modes.find(([id]) => id === s.mode)!;
     return s.mode !== "shift" ? `<div class="row"><span class="chip on">${mode[1]} ${mode[2]}</span></div>` : "";
@@ -2046,7 +2062,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, ...w.pairs, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), post: L("Stille Post: die meisten Herzen", "Pass it on: most hearts"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), train: L("Finale im Nachtzug", "Finale on the night train"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), post: L("Stille Post: die meisten Herzen", "Pass it on: most hearts"), flight: L("Fliege mit Gudrun über die Wolken", "Fly above the clouds with Gudrun"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), train: L("Finale im Nachtzug", "Finale on the night train"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -2722,7 +2738,7 @@ stage.addEventListener("click", async (e) => {
       if (phoneTab === "chat") $("#tc-msgs")!.scrollTop = 1e6;
       break;
     case "mode":
-      send({ t: "settings", mode: v === "swap" || v === "daily" || v === "repair" || v === "post" || v === "paper" ? v : "shift" });
+      send({ t: "settings", mode: v === "swap" || v === "daily" || v === "repair" || v === "post" || v === "paper" || v === "flight" ? v : "shift" });
       break;
     case "careertab":
       careerTab = v as typeof careerTab;

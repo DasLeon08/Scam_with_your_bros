@@ -216,6 +216,7 @@ import { PaperGame } from "./paper";
 import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
+import { FlightGame } from "./flight";
 import { gimmickNotes, gimmickReply, nextRiddle, nextWay, sayRiddle, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -244,6 +245,8 @@ export interface EngineIO {
   wrong?: boolean;
   /** The evenings after work (default: like the happenings). */
   evenings?: boolean;
+  /** Something flies: call pulse() ten times a second, or stop doing so. */
+  pulse?: (on: boolean) => void;
   /** Writes down what gets played (no names). */
   stat?: Stat;
   /** Which client calls for the finale (default: somebody new every time). */
@@ -760,7 +763,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper" || msg.mode === "flight") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -800,6 +803,10 @@ export class GameEngine {
         }
         if (this.mode === "paper") {
           this.startPaper();
+          break;
+        }
+        if (this.mode === "flight") {
+          this.startFlight();
           break;
         }
         if (this.mode === "daily") {
@@ -962,6 +969,18 @@ export class GameEngine {
         break;
       case "quiz":
         this.onQuiz(p, msg, host);
+        break;
+      case "fly":
+        if (this.phase !== "flight" || !this.flight) break;
+        if (msg.do === "lobby" || msg.do === "again") {
+          if (!host || this.flight.view().stage !== "end") break;
+          if (msg.do === "again") this.startFlight();
+          else this.toLobby();
+        } else {
+          const before = this.flight.view().stage;
+          this.flight.handle(id, msg as unknown as Record<string, unknown>, host);
+          this.flightOver(before);
+        }
         break;
       case "paper":
         if (this.phase !== "paper" || !this.gazette) break;
@@ -1366,6 +1385,7 @@ export class GameEngine {
     if (this.phase === "evening") this.tickEvening(now);
     if (this.phase === "review" && this.quiz) this.tickQuiz(now);
     if (this.phase === "swap") this.swap!.tick();
+    else if (this.phase === "flight") this.pulse();
     else if (this.phase === "paper") {
       const before = this.gazette!.view().stage;
       this.gazette!.tick();
@@ -2856,6 +2876,37 @@ export class GameEngine {
     this.startDay();
   }
 
+  private flight: FlightGame | null = null;
+  /** Flights so far (the wings change sides), and the best score in this room. */
+  private flights = { n: 0, best: 0 };
+  private startFlight() {
+    this.phase = "flight";
+    this.game++;
+    this.began();
+    this.flight = new FlightGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      touch: () => this.touch(),
+      beat: (beat) => this.io.broadcast({ t: "beat", beat }),
+      pulse: (on) => this.io.pulse?.(on),
+    }, ++this.flights.n, this.flights.best);
+    this.touch();
+  }
+  private flightOver(before: string) {
+    const v = this.flight!.view();
+    if (v.stage !== "end" || before === "end") return;
+    this.flights.best = this.flight!.score;
+    this.io.stat?.({ e: "flight", metres: v.result!.metres, letters: v.result!.letters, players: this.connectedCount });
+  }
+  /** Ten times a second while the pigeon is in the air. */
+  pulse() {
+    if (this.phase !== "flight" || !this.flight) return this.io.pulse?.(false);
+    const before = this.flight.view().stage;
+    this.flight.tick();
+    this.flightOver(before);
+  }
+
   private gazette: PaperGame | null = null;
   private startPaper() {
     this.gazette = null;
@@ -2931,6 +2982,8 @@ export class GameEngine {
     this.repair = null;
     this.post = null;
     this.gazette = null;
+    this.flight = null;
+    this.io.pulse?.(false);
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
     this.touch();
@@ -4593,6 +4646,7 @@ export class GameEngine {
       repair: this.repair?.view() ?? null,
       post: this.post?.view() ?? null,
       paperGame: this.gazette?.view() ?? null,
+      flight: this.phase === "flight" ? (this.flight?.view() ?? null) : null,
       quiz: this.phase === "review" ? (this.quiz?.view() ?? null) : null,
       quizReady: this.phase === "review" && !this.quiz && this.asked.length >= QUIZ.least,
       paper: this.paper.map((x) => newsText(x, this.lang)),

@@ -29,6 +29,7 @@ export class Room {
   private conns = new Set<Conn>();
   private timer: ReturnType<typeof setInterval>;
   private expiry: ReturnType<typeof setTimeout> | null = null;
+  private fast: ReturnType<typeof setInterval> | null = null;
 
   constructor(readonly code: string, cfg: ServerConfig, private onGone: (code: string) => void) {
     // callers think for a moment before they answer (shorter in tests)
@@ -41,6 +42,10 @@ export class Room {
       bigClient: cfg.finale,
       stat: cfg.quiet ? undefined : statLogger(),
       season: () => (cfg.season === undefined ? seasonOf(new Date()) : cfg.season),
+      pulse: (on) => {
+        if (this.fast) clearInterval(this.fast);
+        this.fast = on ? setInterval(() => this.engine.pulse(), 100) : null;
+      },
       send: (id, msg) => this.sendTo(id, msg),
       broadcast: (msg) => this.broadcast(msg),
     });
@@ -125,6 +130,7 @@ export class Room {
 
   dispose() {
     clearInterval(this.timer);
+    if (this.fast) clearInterval(this.fast);
     this.engine.ended();
     if (this.expiry) clearTimeout(this.expiry);
     for (const c of this.conns) c.ws.close(1001, "gone");
