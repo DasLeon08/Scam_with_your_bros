@@ -1326,6 +1326,8 @@ export class GameEngine {
     call.trust = pair.shown = Math.min(...pair.halves.map((h) => h.trust));
   }
 
+  /** One is delighted, the other one isn't: they start arguing, and both like you less for it. */
+  private quarrel = (replies: BrainReply[]) => replies[0].delta * replies[1].delta < 0 || Math.abs(replies[0].delta - replies[1].delta) >= 7;
   /** Both of them hear the sentence, and each makes something else of it. */
   private async askPair(call: Call, ctx: Omit<BrainContext, "persona" | "mind" | "trust">) {
     const halves = call.pair!.halves;
@@ -1334,7 +1336,9 @@ export class GameEngine {
     for (const s of ["who", "what", "price"] as const) if (halves.some((h) => h.mind.done[s])) for (const h of halves) h.mind.done[s] = true;
     const price = halves.map((h) => h.mind.price).find((x) => x !== null) ?? null;
     for (const h of halves) h.mind.price ??= price;
-    const pays = replies.every((r) => r.pays);
+    const quarrel = this.quarrel(replies);
+    if (quarrel) for (const r of replies) r.delta -= PAIR.quarrel;
+    const pays = !quarrel && replies.every((r) => r.pays);
     for (const h of halves) if (!pays) h.mind.done.pay = false;
     return { replies, pays };
   }
@@ -1348,7 +1352,7 @@ export class GameEngine {
     const say = (half: number, text: string): CallMsg => ({ from: "caller", half, text, at });
     const willing = replies.findIndex((r) => r.pays);
     if (willing >= 0) return [say(willing, this.pick(almost[willing])), say(1 - willing, replies[1 - willing].reply)];
-    const quarrel = replies[0].delta * replies[1].delta < 0 || Math.abs(replies[0].delta - replies[1].delta) >= 7;
+    const quarrel = this.quarrel(replies);
     // whoever doesn't get to speak hasn't asked anything either
     halves[second].mind.asked = null;
     return [say(first, replies[first].reply), ...(quarrel ? [say(second, this.pick(bicker[second]))] : this.io.random() < 0.4 ? [say(second, this.pick(halves[second].persona.lines[replies[second].delta >= 0 ? "up" : "down"]))] : [])];

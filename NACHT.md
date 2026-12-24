@@ -48,6 +48,10 @@ es, ohne etwas zu lesen?
   kein Hänger. Auf einem viermal gebremsten Handy brauchen alle neuen Bildschirme im Leerlauf höchstens 4 % Rechenzeit. Auf dem
   kleinsten iPhone (320 px) sind die Knöpfe im Notdienst jetzt grösser, und bei Stille Post steht das Schreiben zuoberst.
 
+- **Nach 10 Features:** weitere 700 Zufallsschichten mit 240 Feierabenden, wieder ohne Absturz. Die Gewinnchance pro Anrufer
+  gemessen und nachgeschärft: Paare waren mit 95 % viel zu leicht (jetzt rund 75 %, wer mitspielt, schafft es fast immer).
+  Im Vergleich zu Version 2.5 ist eine normale Schicht gleich schwer geblieben.
+
 ## Fragen an Leon
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus

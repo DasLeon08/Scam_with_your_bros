@@ -6,7 +6,7 @@
 import type { Lang } from "./lang";
 
 export type GimmickId = "cat" | "old" | "navi";
-export const GIMMICK = { cat: 6, catMiss: -3, old: 5, modern: -5, navi: 7, naviMiss: -4 };
+export const GIMMICK = { cat: 4, catMiss: -4, old: 3, modern: -6, navi: 6, naviMiss: -3 };
 
 type Words = Record<Lang, string[]>;
 /** Cat words: each one counts once per call, so one "miaow" isn't enough. The first six are offered as buttons. */

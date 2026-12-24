@@ -5,7 +5,8 @@
 import type { Intel, Persona } from "./content";
 import type { Lang } from "./lang";
 
-export const PAIR = { fromDay: 3, pay: 2, patience: 15 };
+/** quarrel: what every row between the two costs both of them. */
+export const PAIR = { fromDay: 3, pay: 2, patience: 13, quarrel: 3 };
 
 type Lines = Persona["lines"];
 interface Half {
