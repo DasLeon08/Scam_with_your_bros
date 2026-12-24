@@ -432,7 +432,7 @@ export interface Mission {
 /** How a caller remembers the last call with Bros Inc. */
 export type Regular = "happy" | "angry";
 
-export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake";
+export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake" | "inspection";
 
 /** Something that happens in the office for a short time. */
 export interface Happening {
@@ -450,6 +450,8 @@ export interface Happening {
   taps?: number;
   /** cake: who has congratulated the boss (player ids). */
   wished?: string[];
+  /** inspection: the thing he points at, the order of the answers (0 = the good one is hidden from nobody who cheats), and how it is going. */
+  inspect?: { id: string; order: number[]; n: number; strikes: number; until: number; /** While he reacts: who answered what. */ said: { playerId: string; choice: number; ok: boolean; line: string } | null; end: "" | "bye" | "perfect" | "busted" };
 }
 
 /** codes: tap them in order · icons: the same with look-alike symbols · memory: the order disappears. */

@@ -579,5 +579,6 @@ export const EN: English = {
     backwards: { title: "Crossed wires!", text: "All callers talk backwards. Keep talking anyway for +3 trust." },
     hiccup: { title: "Hiccups!", text: "All Bros have the hiccups. The callers find it cute: +3 trust." },
     cake: { title: "It's Boss Bruno's birthday!", text: "Again! Every congratulation in the team chat brings Bro-Bucks." },
+    inspection: { title: "The inspector is here!", text: "We are a flower shop! Find the most flowery excuse. On the phone, use flower words." },
   },
 };

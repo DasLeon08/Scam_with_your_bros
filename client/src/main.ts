@@ -469,7 +469,7 @@ function listen(next: RoomState) {
   if (h && h.startedAt !== heard.happening) {
     heard.happening = h.startedAt;
     sfx.alarm();
-    toast(`${h.emoji} ${h.title}`, h.id === "boss" || h.id === "blackout" || h.id === "pigeon" ? "bad" : "good");
+    if (!h.inspect) toast(`${h.emoji} ${h.title}`, h.id === "boss" || h.id === "blackout" || h.id === "pigeon" ? "bad" : "good");
   }
 }
 

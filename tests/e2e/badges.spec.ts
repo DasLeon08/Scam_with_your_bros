@@ -28,7 +28,7 @@ test("the first deal brings a badge; it can be worn, and a friend sees it", asyn
   await A2.locator("[data-act=career]").first().click();
   await A2.locator(".ctabs .tab", { hasText: "Abzeichen" }).click();
   await expect(A2.locator(".bwall button.won", { hasText: "Erste Lüge" })).toBeVisible();
-  await expect(A2.locator(".bwall button")).toHaveCount(38);
+  await expect(A2.locator(".bwall button")).toHaveCount(39);
   await expect(A2.locator(".bwall button", { hasText: "???" })).toHaveCount(7);
   await expect(A2.locator(".bwall button", { hasText: "Heiser" })).toContainText("1/25");
   await A2.locator(".bwall button.won", { hasText: "Erste Lüge" }).click();

@@ -45,6 +45,10 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    - 🔁 **Verdrehte Leitung** (25 s): Alle Anrufer reden rückwärts. Wer trotzdem weiterredet, bekommt +3.
    - 🤭 **Schluckauf** (25 s): In jedem Satz steht ein *hicks*, und die Anrufer finden es süss: +3.
    - 🎂 **Bruno hat Geburtstag** (30 s): Jeder Glückwunsch, per Knopf oder im Chat, bringt 40 Bro-Bucks.
+   - 🕵️ **Die Inspektion** (rund eine Minute): Herr Penibel vom Amt für Ordentlichkeit kommt vorbei, und das ganze Büro spielt
+     Blumenladen. Fünfmal zeigt er auf etwas Verdächtiges («Warum trägt diese Taube ein Headset?»), und die blumigste von drei
+     Ausreden zählt. Drei Fehler, und es gibt eine Busse. Wer gerade telefoniert, tarnt sich mit Blumenwörtern
+     (`shared/src/inspection.ts`).
 
    Jedes Ereignis kommt einmal, bevor sich eines wiederholt. Ist ein Bro der Chef, fallen Brunos eigene weg.
 7. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
@@ -135,7 +139,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 38 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 39 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -418,6 +422,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Inspektion:** Zwei Bros reden sich vor Herrn Penibel heraus, einmal falsch, viermal blumig.
 - **Eigene Spielregeln:** Katze, 1890 und Navi; die Leiste zeigt beim Tippen, was zählt.
 - **Nach Feierabend:** zu zweit abstimmen, das Ergebnis lesen, die Folge am nächsten Tag sehen.
 - **Kuriositäten:** Ding statt Geld, Bonus in der Vitrine, Verkauf auf dem Flohmarkt.

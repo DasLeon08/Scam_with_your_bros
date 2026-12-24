@@ -191,7 +191,14 @@ const navina = (w: number) =>
   <ellipse cx="37" cy="42" rx="6" ry="7" fill="#fff"/><ellipse cx="63" cy="42" rx="6" ry="7" fill="#fff"/>${dot(39, 44, 2.8)}${dot(61, 44, 2.8)}<path d="M29 33 L44 38 M71 33 L56 38" stroke-width="4"/><path d="M41 63 Q50 55 59 63" fill="none" stroke-width="3.500"/>
   <path d="M74 8 a7 7 0 1 1 0.100 0Z M74 22 L70 14 H78Z" fill="#ff4d4d" stroke-width="2"/><circle cx="80" cy="74" r="2" fill="#5be3b0" stroke="none"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina };
+/** The inspector from the Office of Neatness, with a magnifying glass. */
+const penibel = (w: number) =>
+  S(w, `<path d="M12 100 Q16 77 50 75 Q84 77 88 100Z" fill="#8d8f6f"/><path d="M39 77 L50 88 L61 77" fill="#fff"/><path d="M47 85 L53 85 L55 100 H45Z" fill="#6b4a2a" stroke-width="2"/><path d="M63 88 h12 v9 h-12z" fill="#fff" stroke-width="2"/><path d="M65 91 h8 M65 94 h5" stroke-width="1.500"/>
+  <path d="M28 40 Q26 76 50 78 Q74 76 72 40 Q72 26 50 26 Q28 26 28 40Z" fill="#f2cfae"/><path d="M27 42 Q24 22 50 21 Q76 22 73 42 Q66 31 50 30 Q40 30 27 42Z" fill="#5b5147"/><path d="M33 30 Q50 22 68 30" fill="none" stroke="#7a6f63" stroke-width="2"/>
+  <path d="M32 43 L45 46 M68 42 L56 46" stroke-width="3.500"/>${dot(40, 51, 2.6)}<circle cx="61" cy="52" r="13" fill="#d6f5ff" fill-opacity=".75"/><ellipse cx="61" cy="52" rx="7" ry="8" fill="#fff" stroke-width="2.500"/>${dot(61, 53, 4)}<path d="M70 62 L82 78" stroke-width="6"/><path d="M70 62 L82 78" stroke="#c98a2b" stroke-width="2.500"/>
+  <path d="M48 58 L45 63 L50 64" fill="none" stroke-width="2.500"/><path d="M42 70 H57" fill="none"/><path d="M44 66 h12" stroke="#5b5147" stroke-width="3.500"/>`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

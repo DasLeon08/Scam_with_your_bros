@@ -55,6 +55,7 @@ export const BADGES: Badge[] = [
   b("team", "bronze", "horns", "📯", 50, ["Nervensäge", "Drück 50 Mal auf die Soundtafel"], ["Pain in the Ear", "Use the soundboard 50 times"]),
   b("team", "gold", "steady", "🧰", 1, ["Ruhige Hand", "Repariert ein Gerät ohne einen einzigen Fehler"], ["Steady Hand", "Repair an appliance without a single mistake"]),
   b("team", "gold", "golden", "📜", 1, ["Goldener Satz", "Schreib den besten Satz bei Stille Post"], ["Golden Sentence", "Write the best sentence in Pass It On"]),
+  b("team", "gold", "florist", "🌷", 1, ["Grüner Daumen", "Übersteht die Inspektion ohne einen einzigen Fehler"], ["Green Fingers", "Get through the inspection without a single mistake"]),
   b("team", "silver", "crowd", "🎉", 1, ["Volles Haus", "Beende eine Schicht mit fünf Bros oder mehr"], ["Full House", "Finish a shift with five Bros or more"]),
 
   b("secret", "silver", "hiccup", "🫢", 1, ["Hicks!", "Ein Deal trotz Schluckauf"], ["Hic!", "A deal in spite of the hiccups"], { de: "Halt die Luft an und trink ein Glas Wasser. Oder verkauf einfach weiter.", en: "Hold your breath and drink a glass of water. Or just go on selling." }),
@@ -137,6 +138,8 @@ export class BadgeWatcher {
       this.bump("hacks");
       this.add("hackkinds", h.kind);
     }
+    // everybody at the office was a florist
+    if (next.happening?.inspect?.end === "perfect" && prev.happening?.inspect?.end !== "perfect") this.bump("florist");
     if (next.phase === "review" && prev.phase !== "review" && next.review) {
       const r = next.review;
       const mine = r.rows.find((x) => x.playerId === me);

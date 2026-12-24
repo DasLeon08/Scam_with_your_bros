@@ -5,7 +5,7 @@ import type { Words } from "./voices.en";
 export const PAIR_VOICES: Record<string, Voice> = {
   hilde: {
     du: false, proofNeeded: 1, convincers: ["numbers", "reassure", "polite", "like"],
-    weights: { numbers: 1.6, reassure: 1.5, polite: 1.3, calm: 0.8, joke: -1.4, gift: -0.4, pressure: 1.2, flatter: 0.3, slang: 1.4 }, annoyLimit: 5, payTrust: 55,
+    weights: { numbers: 1.6, reassure: 1.5, polite: 1.3, calm: 0.8, joke: -1.4, gift: -0.4, pressure: 1.2, flatter: 0.3, slang: 1.4 }, annoyLimit: 5, payTrust: 60,
     ask: { who: ["Mit wem spreche ich, bitte? Vor- und Nachname."], what: ["Und worum geht es? Der Reihe nach."], proof: ["Haben Sie dafür einen Beleg?", "Und das ist amtlich?"], price: ["Was kostet das? Ich hole die Haushaltskasse."], pay: ["Gut. Und die Quittung?"] },
     ok: { who: ["Aha. Notiert."], what: ["{Echo}? Horst, hast DU das angefasst?"], proof: ["Das ist ein Argument. Mit Zahlen. Schön."], price: ["{price} Bro-Bucks. Das trage ich ins Haushaltsbuch ein."] },
     lines: {
@@ -17,7 +17,7 @@ export const PAIR_VOICES: Record<string, Voice> = {
   },
   horst: {
     du: false, proofNeeded: 1, convincers: ["joke", "gift", "like", "flatter"],
-    weights: { joke: 1.8, gift: 1.7, flatter: 1.1, numbers: -0.9, polite: 0.2, reassure: 0.4, calm: -0.5, pressure: 0.3, slang: -0.4 }, annoyLimit: 5, payTrust: 55,
+    weights: { joke: 1.8, gift: 1.7, flatter: 1.1, numbers: -0.9, polite: 0.2, reassure: 0.4, calm: -0.5, pressure: 0.3, slang: -0.4 }, annoyLimit: 5, payTrust: 60,
     ask: { who: ["Und wer sind Sie, Sie Spassvogel?"], what: ["Was gibt's? Kurz bitte, gleich ist Halbzeit."], proof: ["Überzeugen Sie mich! Mit einem Witz vielleicht?", "Und was hab ICH davon?"], price: ["Und was kostet der Spass?"], pay: ["Topp! Und jetzt?"] },
     ok: { who: ["Bros Inc.! Klingt nach Kumpels."], what: ["{Echo}? Hahaha! Hilde, hast du das gehört?"], proof: ["Hahaha, okay, Sie haben mich!"], price: ["{price}? Das ist weniger als eine Grillparty."] },
     lines: {
@@ -28,7 +28,7 @@ export const PAIR_VOICES: Record<string, Voice> = {
   },
   funk: {
     du: true, proofNeeded: 2, convincers: ["empathy", "calm", "reassure", "like"],
-    weights: { empathy: 1.6, calm: 1.6, reassure: 1.6, flatter: 0.8, pressure: 1.8, joke: 0.4, gift: 0.7, numbers: 0.3 }, annoyLimit: 5, payTrust: 62,
+    weights: { empathy: 1.6, calm: 1.6, reassure: 1.6, flatter: 0.8, pressure: 1.8, joke: 0.4, gift: 0.7, numbers: 0.3 }, annoyLimit: 5, payTrust: 68,
     ask: { who: ["Wer bist du? Du bist doch kein Ritter, oder?"], what: ["Und was ist passiert? Bitte leise."], proof: ["Und das ist wirklich nicht gefährlich?", "Bist du sicher? Ganz, ganz sicher?"], price: ["Was kostet das? Wir haben nur einen kleinen Schatz."], pay: ["Und wie macht man das? Mit Krallen ist Tippen schwer."] },
     ok: { who: ["Bros Inc.? Das klingt nett."], what: ["{Echo}? Oh nein, die Armen!"], proof: ["Okay. Ich glaube dir."], price: ["{price}? Das schaffen wir."] },
     lines: {
@@ -39,7 +39,7 @@ export const PAIR_VOICES: Record<string, Voice> = {
   },
   flamm: {
     du: true, proofNeeded: 2, convincers: ["flatter", "gift", "like", "pressure"],
-    weights: { flatter: 1.6, gift: 1.4, pressure: -1.4, calm: -1.3, empathy: -0.6, reassure: 0.2, joke: 0.8, slang: -0.5, numbers: 0.4 }, annoyLimit: 5, payTrust: 62, loud: true,
+    weights: { flatter: 1.6, gift: 1.4, pressure: -1.4, calm: -1.3, empathy: -0.6, reassure: 0.2, joke: 0.8, slang: -0.5, numbers: 0.4 }, annoyLimit: 5, payTrust: 68, loud: true,
     ask: { who: ["WER WAGT ES?"], what: ["Was willst du? RED SCHON!"], proof: ["Warum sollte ich dir glauben, Winzling?", "Beweis es! Und mach's EPISCH!"], price: ["Wie viel Gold?"], pay: ["JA! Wo unterschreib ich? Ich hab nur Krallen!"] },
     ok: { who: ["Bros Inc.! Klingt nach Kriegern! GUT!"], what: ["{Echo}?! UNERHÖRT!"], proof: ["HA! Überzeugt!"], price: ["{price}? Pah! Kleingeld!"] },
     lines: {

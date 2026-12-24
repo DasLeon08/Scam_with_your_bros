@@ -1703,3 +1703,28 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .gimmick em { order: -1; flex: 1 1 100%; }
 .phone .gimmick .gw { max-height: 68px; }
 .phone .gimmick .chip { padding: 5px 10px; }
+
+/* the inspection */
+.inspector { position: absolute; right: 8px; top: 84px; width: 288px; padding: 12px; pointer-events: auto; background: #fbffe9; box-shadow: 0 8px 0 rgba(33,24,48,.35); animation: badge-in .45s cubic-bezier(.2, 1.6, .4, 1); display: grid; gap: 8px; }
+.inspector[data-end="busted"] { background: #ffd9d4; }
+.inspector[data-end="perfect"], .inspector[data-end="bye"] { background: #d9f7e6; }
+.in-head { display: flex; gap: 10px; align-items: center; }
+.in-head > div { display: grid; flex: 1; }
+.in-head b { font: 400 21px/1.1 "Lilita", system-ui, sans-serif; }
+.in-head small { font-size: 12px; font-weight: 800; color: var(--muted); }
+.in-strikes i { font-style: normal; font-size: 18px; opacity: .22; filter: grayscale(1); }
+.in-strikes i.on { opacity: 1; filter: none; }
+.in-n { text-align: center; font: 400 17px/1.25 "Lilita", system-ui, sans-serif; background: var(--ink); color: #fff; border-radius: 12px; padding: 5px 10px; }
+.in-n i { font-style: normal; color: var(--mustard); }
+.in-say { margin: 0; font-size: 16.5px; font-weight: 900; line-height: 1.25; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; }
+.in-answers { display: grid; gap: 7px; }
+.in-answers button { font: 800 14.5px/1.2 "Nunito", system-ui, sans-serif; color: var(--ink); text-align: left; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 8px 12px; min-height: 42px; cursor: pointer; }
+.in-answers button:hover:not([disabled]) { background: var(--mustard); }
+.in-answers .good { background: var(--mint); }
+.in-answers .bad { background: var(--red); color: #fff; }
+.in-answers .off { opacity: .45; }
+.in-hint { font-size: 12.5px; font-weight: 800; color: var(--muted); text-align: center; }
+.phone .inspector { left: 8px; right: 8px; width: auto; top: 8px; padding: 9px 10px; gap: 6px; }
+.phone .in-head svg { width: 54px; height: 54px; }
+.phone .in-say { font-size: 15px; padding: 6px 10px; }
+@media (prefers-reduced-motion: reduce) { .inspector { animation: none; } }

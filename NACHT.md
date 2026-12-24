@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-11. **🕵️ Die Inspektion:** Das Amt kommt vorbei. 40 Sekunden lang tut das ganze Büro so, als wäre es ein Blumenladen.
 12. **📻 Radio Gurr:** Taube Gudrun moderiert und kommentiert, was in eurer Schicht wirklich passiert ist.
 13. **💬 Neue Geschichten,** in denen sich Anrufer untereinander kennenlernen.
 14. **🧑‍🎓 Pauls Laufbahn:** Praktikant Paul lernt dazu und bekommt eine Spezialität. Das hilft allen, die alleine spielen.
@@ -31,7 +30,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 36 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 39 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -41,6 +40,8 @@ es, ohne etwas zu lesen?
   Kabel mit den Augen folgen) und Ladebalken 99 % (im richtigen Moment schubsen). Es sind jetzt zehn.
 - **🐾 Drei Anrufer mit eigener Spielregel** · Katze Minka versteht nur Katzenwörter, Ottokar ruft aus dem Jahr 1890 an und
   kennt nichts Modernes, Navi Navina will ihre Richtung im nächsten Satz hören. Ab Tag 2.
+- **🕵️ Die Inspektion** · neues Ereignis in der Schicht. Herr Penibel kommt vorbei, das Büro spielt Blumenladen, und ihr müsst
+  fünfmal die blumigste Ausrede finden (14 Fragen). Am Telefon helfen Blumenwörter.
 
 ## Runden für Fehler, Tempo und Handy
 

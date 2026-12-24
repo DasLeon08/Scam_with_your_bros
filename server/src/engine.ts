@@ -1,4 +1,8 @@
 import {
+  INSPECTION,
+  INSPECTOR,
+  SUSPICIONS,
+  saysFlower,
   gimmickCheck,
   type GimmickState,
   CURIOS,
@@ -1138,6 +1142,7 @@ export class GameEngine {
       this.internWorks(now);
       this.tickMole(now);
       this.tickChief(now);
+      this.tickInspection(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.afterHappening(this.happening);
         this.happening = null;
@@ -1534,6 +1539,10 @@ export class GameEngine {
         delta += trust * (this.has("rhetoric") ? COURSE.rhetoric : 1);
         extra.push(`+ ${name[this.lang]} ${emoji}`);
       } else if (this.has("rhetoric")) delta -= COURSE.rhetoricMiss;
+    }
+    if (this.happening?.inspect && !this.happening.inspect.end && saysFlower(text, this.lang)) {
+      delta += INSPECTION.flower;
+      extra.push(this.L("+ blumig getarnt 🌷", "+ flowery cover 🌷"));
     }
     if (call.gimmick) {
       const r = gimmickCheck(call.gimmick, text, this.lang);
@@ -2548,6 +2557,10 @@ export class GameEngine {
     } else if (h.id === "pigeon") {
       h.taps!--;
       if (h.taps! <= 0) this.pigeonGone(now, true);
+    } else if (h.id === "inspection" && typeof n === "number") {
+      const i = h.inspect!;
+      if (i.said || i.end || i.order[n] === undefined) return;
+      this.excuse(now, p.id, n);
     } else if (h.id === "cake" && !h.wished!.includes(p.id)) {
       h.wished = [...h.wished!, p.id];
       this.eventBucks(p, EVENTS.wish);
@@ -2574,6 +2587,57 @@ export class GameEngine {
         }
       this.systemChat(this.L("🐦 Gudrun gibt auf und fliegt beleidigt ans Fenster.", "🐦 Gudrun gives up and flies back to the window in a huff."));
     }
+  }
+
+  /* the inspection */
+  private suspicions: string[] = [];
+  private shuffled<X>(xs: X[]): X[] {
+    const out = [...xs];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(this.io.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+  private nextSuspicion(now: number) {
+    const i = this.happening!.inspect!;
+    Object.assign(i, { id: this.suspicions[i.n], order: this.shuffled([0, 1, 2]), n: i.n + 1, until: now + INSPECTION.answer * 1000, said: null });
+  }
+  /** Somebody has an excuse (or nobody, choice -1). The first answer counts. */
+  private excuse(now: number, playerId: string, choice: number) {
+    const i = this.happening!.inspect!;
+    const ok = i.order[choice] === 0;
+    const words = INSPECTOR[this.lang];
+    if (!ok) i.strikes++;
+    i.said = { playerId, choice, ok, line: this.pick(choice < 0 ? words.slow : ok ? words.good : words.bad) };
+    i.until = now + INSPECTION.react * 1000;
+  }
+  private tickInspection(now: number) {
+    const h = this.happening;
+    const i = h?.inspect;
+    if (!h || !i || i.end || now < i.until) return;
+    if (!i.said) this.excuse(now, "", -1);
+    else if (i.strikes >= INSPECTION.strikes) this.endInspection(now, "busted");
+    else if (i.n >= INSPECTION.questions) this.endInspection(now, i.strikes ? "bye" : "perfect");
+    else this.nextSuspicion(now);
+    this.touch();
+  }
+  private endInspection(now: number, end: "bye" | "perfect" | "busted") {
+    const h = this.happening!;
+    const words = INSPECTOR[this.lang];
+    h.inspect!.end = end;
+    h.endsAt = now + 6000;
+    const scale = (n: number) => Math.max(10, Math.round((n * this.priceFactor) / 10) * 10);
+    const amount = end === "busted" ? -Math.min(this.bucks, scale(INSPECTION.fine)) : scale(INSPECTION.reward + (end === "perfect" ? INSPECTION.perfect : 0));
+    this.bucks += amount;
+    if (end !== "busted")
+      for (const c of this.calls)
+        if (!c.ended && c.schemeId) {
+          c.trust = clamp(c.trust + INSPECTION.trust, 0, 100);
+          c.messages.push(this.sys(`🌷 ${this.L("Der Anrufer hat alles mitgehört und will jetzt auch Tulpen", "The caller heard everything and wants tulips now, too")} (+${INSPECTION.trust})`));
+        }
+    this.systemChat(`🕵️ ${words.name}: ${this.L("«", "“")}${words[end]}${this.L("»", "”")} (${amount < 0 ? "−" : "+"}${Math.abs(amount)} Bro-Bucks)`);
+    this.setBoss(end === "busted" ? this.L("Ihr habt gesagt, ich sei ein FEUERMELDER?!", "You said I was a SMOKE DETECTOR?!") : this.L("Darf ich jetzt aufhören, ein Zwerg zu sein? … Ich mag die Mütze.", "Can I stop being a gnome now? … I like the hat."));
   }
 
   /** What's left to say when an event is over. */
@@ -2604,6 +2668,12 @@ export class GameEngine {
       taps: id === "pigeon" ? EVENTS.pigeon + EVENTS.pigeonPerPlayer * crew : undefined,
       wished: id === "cake" ? [] : undefined,
     };
+    if (id === "inspection") {
+      this.suspicions = this.shuffled(SUSPICIONS.map((x) => x.id)).slice(0, INSPECTION.questions);
+      this.happening.inspect = { id: "", order: [], n: 0, strikes: 0, until: 0, said: null, end: "" };
+      this.nextSuspicion(now);
+      this.setBoss(this.L("Das AMT! Alle machen jetzt ein Blumengesicht! Ich bin ein ZWERG!", "The INSPECTOR! Everybody look flowery! I'm a GNOME!"));
+    }
     this.systemChat(`${h.emoji} ${h.title} ${h.text}`);
     if (id === "boss") this.setBoss(this.L("Ich höre jetzt mit. Enttäuscht mich nicht!", "I'm listening now. Don't disappoint me!"));
     if (id === "coffee") this.setBoss(this.L("Frischer Kaffee für alle! Jetzt aber Tempo!", "Fresh coffee for everyone! Now pick up the pace!"));
