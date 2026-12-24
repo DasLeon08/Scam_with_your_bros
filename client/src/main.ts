@@ -1,5 +1,8 @@
 import "./style.css";
 import {
+  MISHAPS,
+  PROJECT,
+  projectOf,
   placeOf,
   styleDef,
   EMOTES,
@@ -104,6 +107,7 @@ import { hackBody, hackHint, hackLines, pickFeed, pushAt } from "./hack";
 import { musicOn, setOurs, setTune, toggleMusic, type Tune } from "./music";
 import { composer, type Composer } from "./composer";
 import { photoBooth, type PhotoBooth } from "./photo";
+import { buildingSite } from "./project";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -582,6 +586,17 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "built": {
+      const p = projectOf(e.id)!;
+      if (e.mishap >= 0) {
+        sfx.oops();
+        toast(`🚧 ${esc(MISHAPS[e.mishap][uiLang()])} −${e.cost} BB`, "bad");
+      } else {
+        (e.stage >= PROJECT.costs.length ? sfx.fireworks : sfx.cash)();
+        toast(`${p.emoji} ${e.stage >= PROJECT.costs.length ? esc(p.done[uiLang()]) : `${L("Fertig", "Finished")}: ${esc(p.stages[e.stage - 1].name[uiLang()])}`}`, "good");
+      }
+      break;
+    }
     case "photo":
       // whoever has nothing else open joins in; everybody else hears about it
       if (!$(".photo-modal") && !$("#overlay")?.innerHTML && S && S.phase !== "day") openBooth();
@@ -2160,7 +2175,7 @@ function showCourses() {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" = "upgrades";
+let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" | "site" = "upgrades";
 let krimsSays = "";
 
 /** The camera, while it is open. */
@@ -2205,7 +2220,7 @@ function mountShop(): Mounted {
           const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
-        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + `<button class="tab ${shopTab === "music" ? "on" : ""}" data-act="shoptab" data-v="music">🎹 ${L("Warteschleife", "Hold music")}</button>` + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
+        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + (s.day >= PROJECT.fromDay ? `<button class="tab ${shopTab === "site" ? "on" : ""}" data-act="shoptab" data-v="site">🏗️ ${L("Baustelle", "Building site")}</button>` : "") + `<button class="tab ${shopTab === "music" ? "on" : ""}" data-act="shoptab" data-v="music">🎹 ${L("Warteschleife", "Hold music")}</button>` + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
       $("#items")!.classList.toggle("music", shopTab === "music");
       if (shopTab === "music") {
         $("#items")!.classList.remove("many", "market");
@@ -2213,6 +2228,12 @@ function mountShop(): Mounted {
         return;
       }
       stopComposing();
+      if (shopTab === "site") {
+        $("#items")!.classList.remove("many", "market");
+        $("#items")!.classList.add("music");
+        $("#items")!.innerHTML = buildingSite(s, isHost(), esc);
+        return;
+      }
       $("#items")!.classList.toggle("market", shopTab === "cabinet");
       if (shopTab === "cabinet") {
         $("#items")!.classList.remove("many");
@@ -2412,6 +2433,12 @@ stage.addEventListener("click", async (e) => {
       mottoLive();
       break;
     }
+    case "project":
+      send({ t: "project", id: v });
+      break;
+    case "build":
+      send({ t: "build", cheap: v === "cheap" });
+      break;
     case "photo":
       openBooth();
       break;
@@ -2755,7 +2782,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" || v === "music" ? v : "upgrades";
+      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" || v === "music" || v === "site" ? v : "upgrades";
       render();
       break;
     case "vote":

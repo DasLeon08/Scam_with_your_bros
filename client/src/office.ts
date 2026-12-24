@@ -1,6 +1,7 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { stagesOf, EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
+import { drawProject } from "./project";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
@@ -9,6 +10,12 @@ const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
+  project: [
+    ["Vorsicht, frischer Beton!", "Careful, wet concrete!"],
+    ["Baustelle. Eltern haften für ihre Praktikanten.", "Building site. Parents are liable for their interns."],
+    ["Paul sagt, das soll so wackeln.", "Paul says it's supposed to wobble like that."],
+    ["Hier fehlt noch eine Schraube. Oder zwölf.", "There's still a screw missing here. Or twelve."],
+  ],
   pigeon: [["Taube Gudrun schaut dich an. Sie weiss alles.", "Gudrun the pigeon looks at you. She knows everything."], ["Gurr. (Das heisst: Mehr Brot.)", "Coo. (That means: more bread.)"], ["Gudrun hat ihr eigenes Callcenter. Es läuft besser.", "Gudrun runs her own call center. It's doing better."]],
   printer: [["Papierstau. In meinem Herzen.", "Paper jam. In my heart."], ["Ich drucke nur noch Katzen. Miau.", "I only print cats now. Meow."], ["Tinte leer. Ich habe sie getrunken.", "Out of ink. I drank it."], ["PIEP. Das war Absicht.", "BEEP. That was on purpose."]],
   headset: [["Ich habe Dinge gehört…", "I have heard things…"], ["Deluxe! Ich habe sogar einen zweiten Ohrhörer.", "Deluxe! I even have a second ear."], ["Hallo? Hallo! Ach so, ich bin aus.", "Hello? Hello! Oh, I'm switched off."]],
@@ -50,10 +57,10 @@ export const lineOf = (id: string, n: number) => {
 export const talkers = Object.keys(LINES);
 
 export const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer" ? art.printer : art.item[SHOP.find((x) => x.id === id)?.art ?? ""] ?? "");
-const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : name(id));
+const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.project, JSON.stringify(s.built), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -76,11 +83,12 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
     const n = Math.max(1, Math.ceil(here.length / most));
     return Array.from({ length: n }, (_, i) => here.slice(Math.round((i * here.length) / n), Math.round(((i + 1) * here.length) / n)));
   };
+  const site = s.project && s.branch === "office" ? `<button class="thing t-project yard" data-act="poke" data-v="project" title="${title("project", name)}" aria-label="${title("project", name)}">${drawProject(s.project, stagesOf(s.built, s.project), 74)}</button>` : "";
   const shelves = rows(SHELF, 9);
   const floors = rows(FLOOR, 6);
   const sign = `<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span>`;
   return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    ${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>${vitrine(s)}`;
+    ${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>${vitrine(s)}`;
 }
 
 /** The cabinet of curiosities: a compartment for each kind, lit up as soon as there are three. */

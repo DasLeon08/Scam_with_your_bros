@@ -1,4 +1,12 @@
 import {
+  MISHAPS,
+  PROJECT,
+  buildCost,
+  projectOf,
+  stagesOf,
+  visitorsPay,
+  type Built,
+  type ProjectId,
   BOMBS,
   PHOTO,
   poseOf,
@@ -934,6 +942,15 @@ export class GameEngine {
       case "buy":
         if (host) this.onBuy(msg.itemId);
         break;
+      case "project":
+        if (host && this.phase === "shop" && this.day >= PROJECT.fromDay && (msg.id === "" || projectOf(msg.id))) {
+          this.project = (projectOf(msg.id)?.id ?? "") as ProjectId | "";
+          this.touch();
+        }
+        break;
+      case "build":
+        if (host) this.onBuild(msg.cheap === true);
+        break;
       case "paul": {
         const talent = talentOf(msg.id);
         if (!this.alone || !talent || !this.paulOffer.includes(talent.id)) break;
@@ -1225,6 +1242,11 @@ export class GameEngine {
     };
     if (!this.daily) {
       this.wallet += this.bucks;
+      const visitors = visitorsPay(this.built, this.priceFactor);
+      if (visitors) {
+        this.wallet += visitors;
+        this.systemChat(`🗿 ${this.L("Besucher am Denkmal", "Visitors at the monument")}: +${visitors} Bro-Bucks.`);
+      }
       this.courseOffer = offerCourses(this.courses, () => this.io.random());
       this.courseVotes.clear();
     }
@@ -1407,7 +1429,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
       suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1448,7 +1470,7 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0)) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
@@ -1856,7 +1878,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -2536,6 +2558,8 @@ export class GameEngine {
       paul: this.talents,
       rita: this.ritaWeek,
       jingle: this.jingle,
+      project: this.project,
+      built: this.built,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -2567,6 +2591,8 @@ export class GameEngine {
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
+    this.project = s.project;
+    this.built = s.built;
     this.paulOffer = [];
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
@@ -2614,6 +2640,8 @@ export class GameEngine {
     this.talents = [];
     this.paulOffer = [];
     this.ritaWeek = 0;
+    this.project = "";
+    this.built = {};
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
     this.votes = {};
@@ -3717,7 +3745,7 @@ export class GameEngine {
       this.event({ kind: "horn", playerId: p.id, id: horn.id });
       if (++this.air.horns === RADIO.loud) this.report("horns");
     } else {
-      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id))) return;
+      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "project" && this.project))) return;
       this.advance("pet");
       if (event.id === "pigeon" && ++this.air.pokes === RADIO.pokes) this.report("pokes");
       this.event({ kind: "poke", playerId: p.id, id: event.id, line: Math.floor(this.io.random() * 1000) });
@@ -3971,6 +3999,26 @@ export class GameEngine {
     this.touch();
   }
 
+  /* the building site */
+  private project: ProjectId | "" = "";
+  private built: Built = {};
+  private onBuild(cheap: boolean) {
+    const p = projectOf(this.project);
+    if (!p || this.phase !== "shop") return;
+    const stage = stagesOf(this.built, p.id);
+    const cost = buildCost(stage, this.priceFactor, cheap);
+    if (stage >= PROJECT.costs.length || this.wallet < cost) return;
+    this.wallet -= cost;
+    const fails = cheap && this.io.random() < PROJECT.mishap;
+    const mishap = fails ? Math.floor(this.io.random() * MISHAPS.length) : -1;
+    if (!fails) this.built = { ...this.built, [p.id]: stage + 1 };
+    this.event({ kind: "built", id: p.id, stage: fails ? stage : stage + 1, mishap, cost });
+    this.systemChat(fails ? `🚧 ${MISHAPS[mishap][this.lang]} (−${cost} BB)` : `${p.emoji} ${p.stages[stage].name[this.lang]}: ${p.stages[stage].text[this.lang]}`);
+    if (!fails && stage + 1 >= PROJECT.costs.length) this.systemChat(`🎉 ${p.done[this.lang]}`);
+    this.handOutSave();
+    this.touch();
+  }
+
   private onBuy(itemId: string) {
     const item = this.world.item(itemId);
     if (item?.branch && item.branch !== this.branch) return; // not sold here
@@ -4136,6 +4184,8 @@ export class GameEngine {
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       jingle: this.jingle,
+      project: this.project,
+      built: this.built,
       hold: this.phase === "day" ? (this.hold?.id ?? "") : "",
       evening: this.evening && this.phase === "evening" ? {
         id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days,

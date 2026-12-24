@@ -15,6 +15,7 @@ import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
 import type { BombId } from "./photo";
+import type { Built, ProjectId } from "./projects";
 import type { PlaceId } from "./wrong";
 import type { StyleId } from "./jingle";
 import type { Slide } from "./recap";
@@ -600,6 +601,9 @@ export interface RoomState {
   omen: Effect | null;
   /** What is on the answering machine. */
   tape: TapeView[];
+  /** The building site. */
+  project: ProjectId | "";
+  built: Built;
   /** The hold music as it is being composed, and the style that today's callers hear ("" = the old one). */
   jingle: string;
   hold: StyleId | "";
@@ -693,6 +697,9 @@ export type ClientMsg =
   /** The team photo: how I stand there, and the button. */
   | { t: "pose"; pose: string; prop: string }
   | { t: "photo" }
+  /** The building site (host): pick a project ("" = pick again), or build the next stage. */
+  | { t: "project"; id: string }
+  | { t: "build"; cheap: boolean }
   /** Wrong number: play along, or say so. */
   | { t: "pretend"; callId: string; yes: boolean }
   /** Notes for the hold music, painted or rubbed out. */
@@ -768,6 +775,8 @@ export type GameEvent =
   | { kind: "tape"; playerId: string; what: "trap" | "smart" | "hush" | "right" | "wrong" | "busy"; name: string; amount: number }
   /** Somebody has pressed the button of the camera. guest: who peeks in, if somebody does. */
   | { kind: "photo"; playerId: string; bomb: BombId; seed: number; guest: string }
+  /** A stage is finished, or Paul has leaned against it (mishap: which one, -1 = none). */
+  | { kind: "built"; id: ProjectId; stage: number; mishap: number; cost: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

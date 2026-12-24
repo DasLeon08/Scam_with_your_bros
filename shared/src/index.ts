@@ -37,6 +37,7 @@ export * from "./jingle";
 export * from "./hotline";
 export * from "./wrong";
 export * from "./photo";
+export * from "./projects";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

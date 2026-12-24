@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 46 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 47 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -220,6 +220,11 @@ eingeht. Wer sich verplappert, fliegt auf. Orte, Wünsche und Wertung: `shared/s
 die Vorschau live. Drückt jemand ab, läuft bei allen der Countdown. Ein perfektes Bild ist selten, meistens läuft Gudrun, Bruno
 oder ein Anrufer durchs Bild. Das Foto entsteht im Browser (nichts wird hochgeladen) und lässt sich speichern oder teilen.
 Posen und Pannen: `shared/src/photo.ts`, Zeichnung: `client/src/photo.ts`.
+
+**🏗️ Die Baustelle (ab Tag 2 im Bro-Shop).** Ein Grossprojekt, wenn sonst alles gekauft ist: Bruno-Denkmal, Toaster-Rakete
+oder Bürostuhl-Riesenrad, je fünf Stufen. Die Fachfirma kostet den vollen Preis, Paul und Gudrun die Hälfte, dafür geht
+jedes dritte Mal etwas schief. Jede Stufe hilft auf Dauer (Besuchergeld, besser bezahlte Deals, geduldigere Anrufer), und
+das Projekt steht im Büro. Fertige Stufen bleiben, auch wenn man wechselt. Zahlen und Texte: `shared/src/projects.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -483,6 +488,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Baustelle:** Ein Denkmal beginnen, eine Panne mit Paul, und am nächsten Tag steht es im Büro.
 - **Teamfoto:** Posen zu zweit, Countdown auf beiden Geräten, und das Bild lässt sich herunterladen.
 - **Falsch verbunden:** Als Pizzeria vier Wünsche erfüllen, einer davon selbst getippt.
 - **Hotline:** Falsche Taste, zurück in die Warteschleife, dann zu zweit bis zum Menschen.

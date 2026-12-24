@@ -9,8 +9,6 @@ Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die n�
 es, ohne etwas zu lesen?
 
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
-26. **🗿 Brunos Denkmal:** Ein Grossprojekt, in das das Team nach jeder Schicht Bro-Bucks steckt. Es wächst sichtbar vor dem
-    Fenster und kann am Ende auch schiefgehen.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
@@ -28,7 +26,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 46 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 47 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -68,6 +66,8 @@ es, ohne etwas zu lesen?
   Wahrsagerin. Ihr spielt mit und erfüllt vier absurde Wünsche (6 Orte, 30 Wünsche), oder ihr gebt es ehrlich zu.
 - **📸 Teamfoto** · Knopf 📸 in der Lobby, nach der Schicht und im Abspann: Pose und Requisite wählen, 3-2-1, und fast immer
   läuft jemand durchs Bild. Speichern und Teilen geht direkt. *Am lustigsten zu zweit oder zu dritt.*
+- **🏗️ Die Baustelle** · Reiter im Bro-Shop ab Tag 2: ein Denkmal für Bruno, eine Toaster-Rakete oder ein Riesenrad in je
+  fünf Stufen bauen. Fachfirma (teuer, sicher) oder Paul und Gudrun (halber Preis, 35 % Pannen). Jede Stufe hilft auf Dauer.
 
 ## Runden für Fehler, Tempo und Handy
 

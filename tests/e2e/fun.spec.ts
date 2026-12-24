@@ -52,8 +52,14 @@ test("a colleague plays through all ten minigames", async ({ browser }) => {
 
   const kinds = new Set<string>();
   // by the clock, not by the number of steps: how many files there are depends on who calls
-  const until = Date.now() + 65_000;
+  let until = Date.now() + 65_000;
   while (Date.now() < until && kinds.size < HACK_KINDS.length) {
+    // the line is dead for a while: that isn't what this is about, so the clock stops
+    if ((await A.locator('.hotline:not([data-stage="human"])').count()) && !(await A.locator("[data-act=hangup], [data-act=scheme]").count())) {
+      await B.waitForTimeout(500);
+      until += 500;
+      continue;
+    }
     // Leon takes whatever call there is and keeps it going
     if (await A.locator("[data-act=dismiss]").count()) await A.locator("[data-act=dismiss]").first().click({ timeout: 800 }).catch(() => {});
     if (await A.locator(".office [data-act=answer]").count()) await A.locator(".office [data-act=answer]").first().click({ timeout: 800 }).catch(() => {});

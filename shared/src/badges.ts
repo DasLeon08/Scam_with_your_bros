@@ -4,6 +4,7 @@
  */
 import { HACK_KINDS } from "./hackgames";
 import { mottoDef } from "./mottos";
+import { PROJECT } from "./projects";
 import type { GameEvent, RoomState } from "./protocol";
 
 type Text = { title: string; how: string };
@@ -28,6 +29,7 @@ export const BADGES: Badge[] = [
   b("phone", "silver", "places", "🍕", 4, ["Multitalent", "Spiel bei vier verschiedenen Verwählten überzeugend mit"], ["Jack of All Trades", "Play along convincingly with four different wrong numbers"]),
   b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("team", "bronze", "photo", "📸", 1, ["Bitte lächeln", "Sei auf einem Teamfoto"], ["Say Cheese", "Be in a team photo"]),
+  b("office", "gold", "builder", "🏗️", 1, ["Richtfest", "Stellt ein Grossprojekt fertig"], ["Topping Out", "Finish a big project"]),
   b("office", "silver", "styles", "🎹", 5, ["Hofkomponist", "Spiel Schichten mit fünf verschiedenen Warteschleifen"], ["Court Composer", "Play shifts with five different kinds of hold music"]),
   b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
   b("phone", "silver", "quick", "⚡", 1, ["Kurz und schmerzlos", "Schliess einen Deal mit höchstens vier Sätzen ab"], ["Short and Sweet", "Close a deal with four sentences at most"]),
@@ -180,6 +182,7 @@ export class BadgeWatcher {
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
     if (e.kind === "photo") this.bump("photo");
+    if (e.kind === "built" && e.mishap < 0 && e.stage >= PROJECT.costs.length) this.bump("builder");
     if (e.kind === "tape" && e.playerId === me && e.what === "right") this.bump("tape");
     if (e.kind === "tape" && e.playerId === me && e.what === "trap") this.bump("trapped");
     // the cabinet belongs to everybody
