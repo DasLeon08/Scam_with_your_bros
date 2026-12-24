@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  standinOf,
   roomOf,
   MISHAPS,
   PROJECT,
@@ -714,6 +715,7 @@ function render(again = false) {
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
+  art.setStandin(S?.standin ?? "");
   if (again || screen?.key !== key) {
     stage.innerHTML = "";
     stage.dataset.screen = key;
@@ -915,7 +917,8 @@ const contestChip = (inCall: boolean) => (S!.contest && S!.contest.until > now()
 function bossTick() {
   const boss = S!.chief && player(S!.chief.playerId);
   if (S!.radio && S!.radio.until > now()) return radioCard();
-  return `<div class="panel boss-tick"><span>${boss ? bossFace(54) : art.boss(54)}</span><p><b>${boss ? `${L("CHEF", "BOSS")} ${esc(boss.name.toUpperCase())}` : L("CHEF BRUNO", "BOSS BRUNO")}</b>${qu(esc(S!.bossLine))}</p></div>`;
+  if (S!.standin) return ""; // they have a card of their own
+  return `<div class="panel boss-tick"><span>${boss ? bossFace(54) : art.boss(54)}</span><p><b>${boss ? `${L("CHEF", "BOSS")} ${esc(boss.name.toUpperCase())}` : bossName()}</b>${qu(esc(S!.bossLine))}</p></div>`;
 }
 
 /* ---------------- lobby ---------------- */
@@ -1185,6 +1188,7 @@ function mountDay(): Mounted {
         }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${boss ? L("Dein Team soll abnehmen, nicht du.", "Your team should pick up, not you.") : L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
         ${placePanel()}
         ${happeningPanel()}
+        ${standinCard()}
         ${missionPanel()}
         ${mottoPanel()}
         ${suspectPanel()}
@@ -1194,7 +1198,7 @@ function mountDay(): Mounted {
         ${bossTick()}`);
       // a busy day: Bruno makes room first, then the daily task, then the team list
       const side = $("#side")!;
-      if (!phone) for (const extra of [".boss-tick:not(.on-air)", ".motto", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
+      if (!phone) for (const extra of [".boss-tick:not(.on-air)", ".standin small", ".motto", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
       phoneTabs(key, !!target);
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
@@ -1346,6 +1350,10 @@ function missionPanel() {
 const todayKind = () => dayKind(S!.omen?.day);
 const todayName = () => { const k = todayKind(); return k ? `<small class="omen today" title="${esc(`${k.good[uiLang()]}. ${k.bad[uiLang()]}.`)}">${k.emoji} ${esc(dayName(k, S!.day, uiLang()))}</small>` : ""; };
 /** What yesterday evening means for today. */
+/** Bruno, or whoever stands in for him today. */
+const bossName = () => { const x = standinOf(S?.standin); return x ? x.name[uiLang()].toUpperCase() : L("CHEF BRUNO", "BOSS BRUNO"); };
+/** Their rule, as long as they are in charge. */
+const standinCard = () => { const x = standinOf(S?.standin); return x ? `<div class="panel standin"><span>${art.boss(46)}</span><div><b>${esc(x.name[uiLang()])} ${ask("standin")}</b><p>${qu(esc(S!.bossLine))}</p><small>${esc(x.rule[uiLang()])}</small></div></div>` : ""; };
 const omenChips = () => (S!.omen ? todayName() + effectChips({ ...S!.omen, wallet: 0, curio: undefined }, uiLang()).map((x) => `<small class="omen ${x.good ? "good" : "bad"}" title="${L("Wegen gestern Abend", "Because of yesterday evening")}">🌙 ${esc(x.text.replace(/ (morgen|tomorrow) /, " "))}</small>`).join("") : "");
 /** The motto of the day: what it is, and how often you followed it. */
 function mottoPanel() {
@@ -1586,7 +1594,7 @@ function officeView() {
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
-  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
+  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
   const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
   return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length

@@ -5,7 +5,7 @@
 import type { Lang } from "./lang";
 
 export const WRONG = {
-  fromDay: 2,
+  fromDay: 3,
   /** Not among the first callers, and how likely it is then (once per shift). */
   after: 2,
   chance: 0.2,

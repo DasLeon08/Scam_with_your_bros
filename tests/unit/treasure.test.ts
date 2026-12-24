@@ -60,7 +60,7 @@ describe("the treasure map", () => {
     await g.do({ t: "start" });
     expect(g.state().hunt).toBeNull();
     await g.do({ t: "endDay" });
-    await g.shift(2, 3); // however much they hack
+    await g.shift(3, 3); // however much they hack
     expect(g.state().hunt).toMatchObject({ clues: [g.inner.hunt.clues[0]], holes: [], canDig: true, won: null });
     expect(JSON.stringify(g.state())).not.toContain(g.inner.hunt.clues[3]); // the rest stays on the server
     const treasure = g.inner.hunt.room;
@@ -79,16 +79,16 @@ describe("the treasure map", () => {
     expect(g.state().chat.some((m) => m.text.includes(roomOf(wrong[0])!.junk.de))).toBe(true);
     await g.do({ t: "dig", room: treasure }); // tomorrow!
     expect(g.state().hunt!.won).toBeNull();
-    await g.shift(3);
+    await g.shift(4);
     const wallet = g.state().wallet;
     const amount = g.state().hunt!.chest;
     await g.do({ t: "dig", room: treasure });
     expect(g.state().hunt).toMatchObject({ won: { room: treasure, amount }, canDig: false });
     expect(g.state().wallet).toBe(wallet + amount);
     // the next one is buried next week
-    await g.shift(4);
+    await g.shift(5);
     expect(g.state().hunt!.won).not.toBeNull();
-    await g.shift(7);
+    await g.shift(8);
     expect(g.state().hunt).toMatchObject({ won: null, holes: [], marks: {} });
     expect(g.inner.hunt.room).not.toBe(treasure);
   });
@@ -96,7 +96,7 @@ describe("the treasure map", () => {
   it("is kept in the save, and a broken one is thrown away", async () => {
     const g = room(["Leon"]);
     await g.do({ t: "start" });
-    await g.shift(2);
+    await g.shift(3);
     const h = cleanSave(g.save())!.hunt!;
     expect(h).toMatchObject({ room: g.inner.hunt.room, found: 1, won: 0 });
     const with_ = (x: object) => cleanSave({ ...g.save(), hunt: { ...h, ...x } })!.hunt;
@@ -108,7 +108,7 @@ describe("the treasure map", () => {
   it("deals bring a piece, too, for those who don't hack", async () => {
     const g = room(["Leon"]);
     await g.do({ t: "start" });
-    g.inner.day = 2;
+    g.inner.day = 3;
     g.inner.startDay();
     g.eng.flush();
     expect(g.state().hunt).toBeNull();

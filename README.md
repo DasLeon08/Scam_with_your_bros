@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 52 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 53 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -211,7 +211,7 @@ Hotline an: fünf absurde Menüs mit Zifferntasten («Drücken Sie die Anzahl de
 durch Zuhören lösen, eine falsche Taste stellt einen zurück in die Warteschleife. Am Ende wartet ein Mensch, eine
 Entschädigung und zwei neue Anrufer. Alleine kommt das Ereignis erst, wenn man aufgelegt hat. Alles dazu: `shared/src/hotline.ts`.
 
-**🍕 Falsch verbunden (ab Tag 2, höchstens einmal pro Schicht).** Jemand will eigentlich die Pizzeria, den Tierarzt, die
+**🍕 Falsch verbunden (ab Tag 3, höchstens einmal pro Schicht).** Jemand will eigentlich die Pizzeria, den Tierarzt, die
 Wahrsagerin, den Frisör, das Fundbüro oder das Geisterhotel. Man kann ehrlich sein und ganz normal weitermachen, oder
 mitspielen: vier absurde Wünsche, beantwortet in der Rolle. Punkte gibt es für Fachwörter und dafür, dass man auf den Wunsch
 eingeht. Wer sich verplappert, fliegt auf. Orte, Wünsche und Wertung: `shared/src/wrong.ts`.
@@ -221,7 +221,7 @@ die Vorschau live. Drückt jemand ab, läuft bei allen der Countdown. Ein perfek
 oder ein Anrufer durchs Bild. Das Foto entsteht im Browser (nichts wird hochgeladen) und lässt sich speichern oder teilen.
 Posen und Pannen: `shared/src/photo.ts`, Zeichnung: `client/src/photo.ts`.
 
-**🏗️ Die Baustelle (ab Tag 2 im Bro-Shop).** Ein Grossprojekt, wenn sonst alles gekauft ist: Bruno-Denkmal, Toaster-Rakete
+**🏗️ Die Baustelle (ab Tag 3 im Bro-Shop).** Ein Grossprojekt, wenn sonst alles gekauft ist: Bruno-Denkmal, Toaster-Rakete
 oder Bürostuhl-Riesenrad, je fünf Stufen. Die Fachfirma kostet den vollen Preis, Paul und Gudrun die Hälfte, dafür geht
 jedes dritte Mal etwas schief. Jede Stufe hilft auf Dauer (Besuchergeld, besser bezahlte Deals, geduldigere Anrufer), und
 das Projekt steht im Büro. Fertige Stufen bleiben, auch wenn man wechselt. Zahlen und Texte: `shared/src/projects.ts`.
@@ -242,11 +242,16 @@ passiert ist («Was habt ihr Gustav verkauft?», «Wer hat das gesagt?»). Alle 
 man, wer was getippt hat. Jede richtige Antwort bringt Bro-Bucks in die Team-Kasse. Fragen gibt es nur, wenn sie genau eine
 richtige Antwort haben, und die Lösung verlässt den Server erst bei der Auflösung. Alles dazu: `server/src/quiz.ts`.
 
-**🗺️ Die Schatzkarte (ab Tag 2).** Irgendwo bei Bros Inc. liegt eine Truhe. In jeder Schicht taucht ein Stück Karte mit einem
+**🗺️ Die Schatzkarte (ab Tag 3).** Irgendwo bei Bros Inc. liegt eine Truhe. In jeder Schicht taucht ein Stück Karte mit einem
 Hinweis auf (nach dem ersten Hack oder nach drei Deals): «Nehmt eine Kerze mit. Eine Steckdose sucht ihr dort vergeblich.»
 Auf dem Plan mit zwölf Räumen streicht das Team gemeinsam durch, was nicht passt, und gräbt nach der Schicht, einmal pro Tag.
 Vier Hinweise führen immer zu genau einem Raum, aber wer früher richtig gräbt, findet mehr in der Truhe. In der Woche nach dem
 Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `shared/src/treasure.ts`.
+
+**👵 Vertretungs-Chefs (in der ersten Woche an Tag 4, später zweimal pro Woche).** Bruno ist beim Zahnarzt, und für einen Tag
+übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
+Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
+Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -511,6 +516,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Vertretungs-Chefs:** Chef 3000 am Desktop und am Handy, seine Regel, und die Bewertung mit «Piep».
 - **Schatzkarte:** Zu zweit Räume streichen, einmal daneben graben, am nächsten Tag die Truhe finden.
 - **Brunos Quiz:** Zu zweit antworten, einer liegt falsch, das Geld landet in der Kasse.
 - **Handy quer:** Vom Titel bis zum Schaufenster im Querformat, ein Anruf mit Reitern, und zurück ins Hochformat.

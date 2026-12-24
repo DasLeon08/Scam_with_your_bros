@@ -1,4 +1,9 @@
 import {
+  STANDINS,
+  sayLike,
+  standinDay,
+  standinOf,
+  type Standin,
   HUNT,
   bury,
   chestOf,
@@ -226,6 +231,8 @@ export interface EngineIO {
   radio?: boolean;
   /** The answering machine (default: like the happenings). */
   tape?: boolean;
+  /** Somebody else is the boss now and then (default: like the happenings). */
+  standins?: boolean;
   /** Callers who have got the wrong number (default: like the happenings). */
   wrong?: boolean;
   /** The evenings after work (default: like the happenings). */
@@ -1082,7 +1089,8 @@ export class GameEngine {
     const today = dayKind(this.omen?.day);
     if (today) this.log.day(dayName(today, this.day, this.lang));
     if (this.day === 1) this.storyTurn = Math.floor(this.io.random() * 60);
-    this.quota = Math.round((this.quotaOf(this.day) * (this.omen?.quota ?? 1)) / 10) * 10;
+    this.pickStandin();
+    this.quota = Math.round((this.quotaOf(this.day) * (this.omen?.quota ?? 1) * (this.standin?.quota ?? 1)) / 10) * 10;
     this.priceFactor = teamFactor(this.crewSize);
     this.outcomes = [];
     this.verdict = null;
@@ -1154,6 +1162,7 @@ export class GameEngine {
     }
     this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
+    this.tellStandin();
     this.tellDay();
     this.tellMotto();
     this.tellHold();
@@ -1291,7 +1300,7 @@ export class GameEngine {
       quota: this.quota,
       bucks: this.bucks,
       stars,
-      line,
+      line: verdict?.line ? line : this.says(line),
       calls: total("calls"),
       wins: total("wins"),
       hangups: total("hangups"),
@@ -1500,7 +1509,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * this.petHelp.wait * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * this.petHelp.wait * (this.deputy?.wait ?? 1) * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
       suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1541,10 +1550,10 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.deputy?.trust ?? 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
-      endsAt: now + (RULES.callSeconds + this.petHelp.seconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
+      endsAt: now + (RULES.callSeconds + this.petHelp.seconds + (this.deputy?.seconds ?? 0) + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
       ended: false,
       endedAt: 0,
       turns: 0,
@@ -1960,7 +1969,7 @@ export class GameEngine {
       if (this.deals >= HUNT.deals) this.findPiece(p);
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -3197,7 +3206,7 @@ export class GameEngine {
     const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events) + (this.kind === "chaos" ? CALENDAR.events : 0);
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
-    const away = (id: HappeningId) => !!this.chief && (id === "boss" || id === "lift" || id === "cake");
+    const away = (id: HappeningId) => (!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake");
     for (let i = 0; i < count; i++) {
       if (!this.events.some((id) => !away(id) && !plan.some((x) => x.id === id))) this.events = [...this.events, ...(Object.keys(this.world.happenings) as HappeningId[])];
       const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));
@@ -4131,6 +4140,31 @@ export class GameEngine {
     this.touch();
   }
 
+  /* somebody else is the boss today */
+  private standin: Standin | undefined;
+  private lastStandins: string[] = [];
+  /** For the rules: not when a Bro is the boss, nor for the big client. */
+  private get deputy(): Standin | undefined {
+    return !this.finale && !this.chief && (this.phase === "day" || this.phase === "review" || this.phase === "shop") ? this.standin : undefined;
+  }
+  private pickStandin() {
+    const on = this.io.standins ?? this.io.happenings !== false;
+    this.standin = undefined;
+    if (!on || this.daily || this.chiefReady || !standinDay(this.day)) return;
+    if (this.lastStandins.length >= STANDINS.length - 1) this.lastStandins = this.lastStandins.slice(-1);
+    // Paul can't be two people at once
+    this.standin = this.pick(STANDINS.filter((x) => !this.lastStandins.includes(x.id) && !(x.id === "paul" && this.alone)));
+    this.lastStandins.push(this.standin.id);
+  }
+  private tellStandin() {
+    const x = this.standin;
+    if (!x) return;
+    this.systemChat(`${x.emoji} ${x.away[this.lang]} ${x.rule[this.lang]}`);
+    this.bossLine = x.hello[this.lang];
+    this.bossAt = this.io.now();
+  }
+  private says = (line: string) => (this.deputy ? sayLike(this.deputy.id, line, this.lang, this.io.now() / 1000 + line.length) : line);
+
   /* the treasure map */
   private hunt: Hunt | null = null;
   private dug = false;
@@ -4285,6 +4319,7 @@ export class GameEngine {
 
   private setBoss(line: string) {
     if (this.io.now() < this.shoutUntil) return; // the boss has just said something
+    line = this.says(line);
     this.bossLine = this.owned.includes("earmuffs") ? `${this.L("(gedämpft)", "(muffled)")} ${line.toLowerCase()}` : line;
     this.bossAt = this.io.now();
     this.touch();
@@ -4433,6 +4468,7 @@ export class GameEngine {
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       jingle: this.jingle,
       hunt: this.hunt && (this.hunt.found || this.hunt.won) ? { clues: this.hunt.clues.slice(0, this.hunt.found), marks: { ...this.hunt.marks }, holes: [...this.hunt.holes], canDig: (this.phase === "review" || this.phase === "shop") && !this.dug && !this.hunt.won, chest: chestOf(this.hunt.found, this.hunt.holes.length, this.priceFactor), won: this.hunt.won ? { room: this.hunt.room, amount: this.hunt.won } : null } : null,
+      standin: this.phase === "day" || this.phase === "review" ? (this.deputy?.id ?? "") : "",
       nest: { egg: this.egg && { ...this.egg }, pets: this.pets.map((p) => ({ ...p })), fresh: this.phase === "review" || this.phase === "shop" ? this.hatched : null },
       project: this.project,
       built: this.built,

@@ -17,7 +17,7 @@ test("the building site: a plinth, a mishap with Paul, and it stands at the offi
   Object.assign(engine.io, { happenings: false, evenings: false, firstCallers: ["gustav", "gustav"] });
   await A.click("[data-act=start]");
   await expect(A.locator(".clock")).toContainText("Tag 1");
-  engine.day = 2;
+  engine.day = 3;
   engine.endDay();
   await engine.handle(engine.hostId, { t: "toShop" });
   engine.wallet = 5000;

@@ -17,6 +17,7 @@ import type { MenuView } from "./hotline";
 import type { PaperView } from "./paper";
 import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
+import type { StandinId } from "./standins";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -650,6 +651,8 @@ export interface RoomState {
   swap: SwapView | null;
   repair: RepairView | null;
   post: PostView | null;
+  /** Who is the boss today instead of Bruno ("" = nobody). */
+  standin: StandinId | "";
   /** The treasure hunt (null: no map has turned up yet). */
   hunt: HuntView | null;
   /** Bruno's quiz after the shift; ready = there is enough to ask about. */

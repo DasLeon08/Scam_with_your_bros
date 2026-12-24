@@ -6,7 +6,7 @@
 import type { Lang } from "./lang";
 
 export const PROJECT = {
-  fromDay: 2,
+  fromDay: 3,
   /** Per stage, times the size of the team. */
   costs: [400, 700, 1100, 1600, 2300],
   /** Paul and Gudrun: what they charge, and how often it goes wrong. */

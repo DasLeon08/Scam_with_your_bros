@@ -17,7 +17,7 @@ test("the treasure map: a shared pencil, a wrong hole, and the chest the day aft
   Object.assign(engine.io, { happenings: false, evenings: false, tape: false });
   await A.click("[data-act=start]");
   await expect(A.locator(".clock")).toContainText("Tag 1");
-  engine.day = 2;
+  engine.day = 3;
   engine.startDay();
   engine.findPiece(engine.players.get(engine.hostId));
   engine.flush();
@@ -44,7 +44,7 @@ test("the treasure map: a shared pencil, a wrong hole, and the chest the day aft
   await A.locator(`[data-act=maproom][data-v=${treasure}]`).click();
   await expect(A.locator("[data-act=mapdig]")).toHaveCount(0); // once a day
   await A.locator(".btn[data-act=mapclose]").click();
-  engine.day = 3;
+  engine.day = 4;
   engine.startDay();
   engine.findPiece(engine.players.get(engine.hostId));
   engine.endDay();

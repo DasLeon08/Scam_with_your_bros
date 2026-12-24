@@ -7,7 +7,7 @@ import type { Lang } from "./lang";
 type T = Record<Lang, string>;
 const t = (de: string, en: string): T => ({ de, en });
 export const HUNT = {
-  fromDay: 2,
+  fromDay: 3,
   clues: 4,
   /** A piece turns up after the first hacked computer, or after so many deals. */
   deals: 3,

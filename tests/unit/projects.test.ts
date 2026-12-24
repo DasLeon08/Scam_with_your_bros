@@ -18,7 +18,7 @@ function room(names = ["Leon"]) {
     eng, ids, inner, state: () => last!, save: () => save, roll: (x: number) => void (roll = x), wait: (s: number) => void (t += s * 1000),
     built: () => events.flatMap((e) => (e.kind === "built" ? [e] : [])),
     do: async (msg: object, who = ids[0]) => { await eng.handle(who, msg as never); eng.flush(); },
-    async shop(wallet: number) { await g.do({ t: "start" }); inner.day = 2; await g.do({ t: "endDay" }); await g.do({ t: "toShop" }); inner.wallet = wallet; },
+    async shop(wallet: number) { await g.do({ t: "start" }); inner.day = 3; await g.do({ t: "endDay" }); await g.do({ t: "toShop" }); inner.wallet = wallet; },
   };
   return g;
 }

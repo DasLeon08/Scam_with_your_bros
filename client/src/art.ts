@@ -266,7 +266,18 @@ let festive: Season | null = null;
 export const setFestive = (season: Season | null) => void (festive = season);
 const brunosHat = () => (festive ? `<g transform="translate(-1,-7)">${({ xmas: hats.elf, newyear: hats.party, fasnacht: hats.jester, valentine: hats.hearts })[festive]}</g>` : "");
 
+/** Whoever stands in for Bruno today. */
+let standin = "";
+export const setStandin = (id: string) => void (standin = id);
+const megaphone = `<g transform="translate(74,60) rotate(-20) scale(.8)"><path d="M0 4 L10 0 L26 -8 L26 22 L10 14 L0 10Z" fill="#ff5d8f"/><rect x="-6" y="3" width="8" height="8" rx="2" fill="#ddd"/></g>`;
+const STANDIN: Record<string, string> = {
+  granny: `<path d="M10 100 Q14 72 50 70 Q86 72 90 100Z" fill="#b78ad9"/><path d="M30 78 Q50 92 70 78 L66 100 H34Z" fill="#fff"/><circle cx="50" cy="46" r="25" fill="#ffd9b8"/><path d="M24 44 Q20 16 50 15 Q80 16 76 44 Q72 28 50 27 Q28 28 24 44Z" fill="#d9dce6"/><circle cx="50" cy="11" r="9" fill="#d9dce6"/><path d="M43 11 h14" stroke-width="2.5"/><circle cx="40" cy="47" r="8" fill="#fff" fill-opacity=".6"/><circle cx="60" cy="47" r="8" fill="#fff" fill-opacity=".6"/><path d="M48 47 h4 M32 45 l-7 -3 M68 45 l7 -3"/><circle cx="40" cy="48" r="2.6" fill="${INK}" stroke="none"/><circle cx="60" cy="48" r="2.6" fill="${INK}" stroke="none"/><path d="M41 60 Q50 68 59 60" fill="none"/><circle cx="32" cy="57" r="3.5" fill="#ff9fb2" stroke="none"/><circle cx="68" cy="57" r="3.5" fill="#ff9fb2" stroke="none"/><path d="M39 40 l-4 -2 M61 40 l4 -2" stroke-width="2.5"/><g transform="translate(66 74)"><circle cx="10" cy="10" r="11" fill="#d99a55"/><circle cx="6" cy="7" r="1.8" fill="#6b3b2a" stroke="none"/><circle cx="13" cy="8" r="1.8" fill="#6b3b2a" stroke="none"/><circle cx="9" cy="14" r="1.8" fill="#6b3b2a" stroke="none"/></g>`,
+  robot: `<path d="M14 100 V80 Q14 72 24 72 H76 Q86 72 86 80 V100Z" fill="#8f98b3"/><path d="M47 74 L53 74 L56 98 L50 100 L44 98Z" fill="#ffc63b"/><rect x="24" y="20" width="52" height="46" rx="10" fill="#c3cbe0"/><path d="M50 20 V9"/><circle cx="50" cy="7" r="5" fill="#ff5d5d"/><path d="M24 40 h-7 v12 h7 M76 40 h7 v12 h-7" fill="#8f98b3"/><rect x="31" y="30" width="38" height="16" rx="7" fill="#1d2350"/><circle cx="41" cy="38" r="4" fill="#5cf0ff" stroke="none"/><circle cx="59" cy="38" r="4" fill="#5cf0ff" stroke="none"/><path d="M30 57 Q40 49 50 54 Q60 49 70 57 Q60 61 50 57 Q40 61 30 57Z" fill="#222"/><circle cx="24" cy="84" r="3" fill="#5ce0b0"/><circle cx="33" cy="84" r="3" fill="#ff5d5d"/>`,
+  yoga: `<path d="M8 100 Q12 74 50 71 Q88 74 92 100Z" fill="#5ce0b0"/><path d="M38 72 Q50 84 62 72" fill="none"/><path d="M22 60 Q14 20 50 16 Q86 20 78 60 Q82 74 74 80 Q70 60 72 46 Q50 34 28 46 Q30 60 26 80 Q18 74 22 60Z" fill="#c2572b"/><circle cx="50" cy="48" r="23" fill="#e9b48a"/><path d="M29 42 Q50 26 71 42 Q66 30 50 28 Q34 30 29 42Z" fill="#c2572b"/><path d="M27 39 Q50 30 73 39" stroke="#ff5d8f" stroke-width="6"/><circle cx="50" cy="34" r="4" fill="#ffc63b"/><path d="M36 49 q5 5 10 0 M54 49 q5 5 10 0" fill="none"/><path d="M42 60 Q50 66 58 60" fill="none"/><circle cx="28" cy="62" r="4" fill="#ffc63b"/><circle cx="72" cy="62" r="4" fill="#ffc63b"/>`,
+};
+const instead = (w: number, big: boolean): string => (standin === "paul" ? `<span style="position:relative; display:inline-block; line-height:0">${intern(w)}</span>` : S(w, (STANDIN[standin] ?? "") + (big ? megaphone : "")));
 export const boss = (w = 64) =>
+  standin ? instead(w, false) :
   S(w, `<path d="M6 100 Q10 70 50 68 Q90 70 94 100Z" fill="#3b3b4f"/>
   <path d="M40 68 L50 80 L60 68" fill="#fff"/><path d="M47 74 L53 74 L56 98 L50 100 L44 98Z" fill="#ffc63b"/>
   <circle cx="50" cy="42" r="26" fill="#ffc9a0"/>
@@ -277,6 +288,7 @@ export const boss = (w = 64) =>
   <ellipse cx="50" cy="64" rx="8" ry="5" fill="#8c1c2e"/>${brunosHat()}`, festive ? (festive === "xmas" ? "0 -22 100 122" : "0 -28 100 128") : undefined);
 
 export const bossBig = () =>
+  standin ? instead(420, true) :
   S(420, `<g transform="translate(0,6)">
   <path d="M6 100 Q10 70 50 68 Q90 70 94 100Z" fill="#3b3b4f"/>
   <path d="M40 68 L50 80 L60 68" fill="#fff"/><path d="M47 74 L53 74 L56 98 L50 100 L44 98Z" fill="#ffc63b"/>
