@@ -35,7 +35,7 @@ export const MORE_PAIR_VOICES: Record<string, Voice> = {
     lines: { like: ["{w}! *Glöckchen klingeln*"], dislike: ["{w}? Puh, wer hat denn hier gelüftet."], joke: ["HIHIHI! Den klau ich!"], gift: ["Ein Geschenk! Ist ein Frosch drin?"], story: ["Oh, eine Geschichte! Mit Räubern?"], polite: ["So geschniegelt! Bist du ein Löffel?"], numbers: ["Zahlen! Ich kann bis Banane zählen."], calm: ["Ruhig? Ich hab Hummeln in den Schellen!"], rude: ["Na na, frech bin hier ich."], tooEarly: ["Erst der Purzelbaum, dann der Handel!"], warn: ["Mir schlafen gleich die Glöckchen ein."], fact: ["Ich habe dem König die Schuhe zusammengebunden. Pst."], payNotReady: ["Nö! Noch ein Witz, noch ein Witz!"] },
     proofTips: ["Haha, kommt ein Ritter in die Dose, sagt die Dose: schon wieder Blechbüchse!", "Gratis dazu gibt es ein Glöckchen für die Kappe!"], sideQuestions: [], facts: [],
   },
-  petra: {
+  moni: {
     du: false, proofNeeded: 1, convincers: ["polite", "empathy", "reassure", "like"],
     weights: { polite: 1.6, empathy: 1.5, reassure: 1.4, calm: 1, slang: 1.7, joke: 0.4, gift: 0.5, numbers: 0.6, flatter: 0.7, pressure: 1.4 }, annoyLimit: 5, payTrust: 60,
     ask: { who: ["Mit wem spreche ich denn, bitte?"], what: ["Und worum geht es, bitte?"], proof: ["Und das ist auch wirklich sicher, für die ganze Familie?", "Darf ich fragen, warum ich Ihnen vertrauen kann?"], price: ["Und was würde das kosten, bitte?"], pay: ["Wunderbar, vielen Dank. Und wie geht es weiter?"] },
@@ -78,7 +78,7 @@ export const MORE_PAIR_WORDS_EN: Record<string, Words> = {
     lines: { like: ["{w}! *bells jingle*"], dislike: ["{w}? Phew, who opened the window."], joke: ["HEE HEE HEE! I'm stealing that one!"], gift: ["A present! Is there a frog in it?"], story: ["Oh, a story! With robbers?"], polite: ["So polished! Are you a spoon?"], numbers: ["Numbers! I can count to banana."], calm: ["Calm? I've got ants in my bells!"], rude: ["Now now, I'm the cheeky one here."], tooEarly: ["First the somersault, then the bargain!"], warn: ["My bells are falling asleep."], fact: ["I've tied the king's shoelaces together. Shh."], payNotReady: ["Nope! One more joke, one more joke!"] },
     proofTips: ["Haha, a knight walks into a tin, says the tin: not another can!", "You get a free little bell for your cap!"], sideQuestions: [],
   },
-  petra: {
+  moni: {
     ask: { who: ["Who am I speaking to, please?"], what: ["And what is this about, please?"], proof: ["And it's really safe, for the whole family?", "May I ask why I can trust you?"], price: ["And how much would that be, please?"], pay: ["Wonderful, thank you so much. And what happens next?"] },
     ok: { who: ["Bros Inc., how do you do. Have you eaten?"], what: ["{Echo}? Pete! Have you been playing with it?"], proof: ["That's very reassuring, thank you."], price: ["{price} Bro-Bucks. That's half a week's shopping without Pete."] },
     lines: { like: ["{w}! Pete, did you HEAR that?"], dislike: ["{w}? Not at this table."], polite: ["How lovely, somebody who was brought up properly!"], empathy: ["Thank you. Nobody else ever asks."], reassure: ["That's good to know."], slang: ["“{w}”? Do I have to look that up?"], joke: ["Very nice. Pete isn't laughing. Pete never laughs."], gift: ["Oh, you really shouldn't."], pressure: ["Please don't rush me. I tell Pete that, too."], rude: ["Say sorry, please."], tooEarly: ["One step at a time, please."], warn: ["I'm counting to three. One …"], fact: ["I've seen Pete's room. Once. It was dark."], payNotReady: ["I'd like to sleep on it, please."] },

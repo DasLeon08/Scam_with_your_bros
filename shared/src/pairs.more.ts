@@ -115,19 +115,19 @@ export const CROWN: Record<Lang, PairWords> = {
     timeout: ["Die Zugbrücke geht runter. Endlich! Wir müssen los, bevor sie wieder klemmt."],
   },
   en: {
-    name: "Cuthbert and Hops of Highcastle",
+    name: "Humphrey and Hops of Highcastle",
     tagline: "King and jester · share one phone and one crown",
-    traits: ["👑 Cuthbert wants respect", "🃏 Hops wants nonsense", "🏰 The drawbridge is stuck"],
+    traits: ["👑 Humphrey wants respect", "🃏 Hops wants nonsense", "🏰 The drawbridge is stuck"],
     intel: {
       krone: { label: "The crown is made of “chocolate wrappers”. Only Hops knows.", keywords: ["chocolate wrapper"] },
       schach: { label: "The king loses the “egg-and-spoon race” through the throne room every evening.", keywords: ["egg-and-spoon", "egg and spoon"] },
     },
     halves: [
       {
-        id: "kunibert", name: "Cuthbert", startTrust: 34,
+        id: "kunibert", name: "Humphrey", startTrust: 34,
         likes: ["majesty", "crown", "throne", "honour", "gold", "humbly", "noble"], dislikes: ["mate", "discount", "cheap", "nonsense", "whoopee"],
         lines: {
-          greet: ["*fanfare* We, King Cuthbert, have decided to hold this conversation. Kneel. We can hear it."],
+          greet: ["*fanfare* We, King Humphrey, have decided to hold this conversation. Kneel. We can hear it."],
           up: ["Well spoken, subject."], down: ["We are not amused. None of us."], neutral: ["We are listening. Hops, take your finger out of the receiver."],
           pay: ["So be it! Bring forth the casket!"], hangup: ["Off to the dungeon with you! Guards! … We have no guards. *click*"], timeout: ["The banquet begins. We have spoken."],
         },
@@ -147,23 +147,23 @@ export const CROWN: Record<Lang, PairWords> = {
       },
     ],
     tips: ["Your Majesty is the wisest king in the land, and haha, the jester knows the best joke about it!", "I thank Your Majesty humbly, and for Hops there is a free set of bells!", "Majesty, it's a great honour. A toaster walks up to the king and the jester says: hot in here!"],
-    pay: ["Cuthbert: “So be it!” Hops: “Hooray!” For the first time they both laugh at the same thing. It's the receipt."],
+    pay: ["Humphrey: “So be it!” Hops: “Hooray!” For the first time they both laugh at the same thing. It's the receipt."],
     timeout: ["The drawbridge is going down. At last! We must go before it gets stuck again."],
   },
 };
 
 export const FAMILY: Record<Lang, PairWords> = {
   de: {
-    name: "Petra und Pit Pusemuckel",
+    name: "Moni und Pit Pusemuckel",
     tagline: "Mutter und Teenager · teilen sich das WLAN",
-    traits: ["👩 Petra mag Manieren", "🎧 Pit mag gar nichts. Ausser WLAN", "🚪 Die Tür knallt"],
+    traits: ["👩 Moni mag Manieren", "🎧 Pit mag gar nichts. Ausser WLAN", "🚪 Die Tür knallt"],
     intel: {
       passwort: { label: "Pit nennt seinen Hamster heimlich «Schnuffelprinz».", keywords: ["schnuffelprinz"] },
-      band: { label: "Petra war früher Sängerin der Band «Wilde Waschlappen».", keywords: ["waschlappen"] },
+      band: { label: "Moni war früher Sängerin der Band «Wilde Waschlappen».", keywords: ["waschlappen"] },
     },
     halves: [
       {
-        id: "petra", name: "Petra", startTrust: 40,
+        id: "moni", name: "Moni", startTrust: 40,
         likes: ["bitte", "danke", "gemüse", "jacke", "gesund", "aufräumen", "hausaufgaben"], dislikes: ["digga", "alter", "krass", "zocken", "energydrink"],
         lines: {
           greet: ["Pusemuckel, guten Tag! Pit, nimm die Kopfhörer ab, wir haben Besuch am Telefon!"],
@@ -186,20 +186,20 @@ export const FAMILY: Record<Lang, PairWords> = {
       },
     ],
     tips: ["Vielen Dank, dass Sie zuhören! Und krass, Pit, es gibt gratis Pizza dazu!", "Ich verstehe Sie sehr gut, Frau Pusemuckel. Und Alter, das WLAN wird doppelt so schnell!", "Bitte sehr, ganz ohne Stress: gesund für die Mama, zum Chillen für den Sohn!"],
-    pay: ["Petra: «Sehr gern!» Pit: «Ja, passt.» Petra weint ein bisschen. Er hat «Ja» gesagt."],
+    pay: ["Moni: «Sehr gern!» Pit: «Ja, passt.» Moni weint ein bisschen. Er hat «Ja» gesagt."],
     timeout: ["Das WLAN ist weg! *zwei Schreie gleichzeitig* *klick*"],
   },
   en: {
-    name: "Petra and Pete Puddle",
+    name: "Moira and Pete Puddle",
     tagline: "Mother and teenager · share the wifi",
-    traits: ["👩 Petra likes manners", "🎧 Pete likes nothing. Except wifi", "🚪 The door slams"],
+    traits: ["👩 Moira likes manners", "🎧 Pete likes nothing. Except wifi", "🚪 The door slams"],
     intel: {
       passwort: { label: "Pete secretly calls his hamster “Prince Snuffles”.", keywords: ["snuffles"] },
-      band: { label: "Petra used to sing in a band called “The Wild Flannels”.", keywords: ["flannels"] },
+      band: { label: "Moira used to sing in a band called “The Wild Flannels”.", keywords: ["flannels"] },
     },
     halves: [
       {
-        id: "petra", name: "Petra", startTrust: 40,
+        id: "moni", name: "Moira", startTrust: 40,
         likes: ["please", "thank", "vegetable", "jacket", "healthy", "tidy", "homework"], dislikes: ["dude", "bro", "sick", "gaming", "energy drink"],
         lines: {
           greet: ["Puddle, good afternoon! Pete, take off those headphones, we have somebody on the phone!"],
@@ -222,7 +222,7 @@ export const FAMILY: Record<Lang, PairWords> = {
       },
     ],
     tips: ["Thank you so much for listening! And dude, there's free pizza with it!", "I understand you very well, Mrs Puddle. And bro, the wifi will be twice as fast!", "There you are, no stress at all: healthy for Mum, and a chance to chill for Pete!"],
-    pay: ["Petra: “With pleasure!” Pete: “Yeah, fine.” Petra sheds a tear. He said yes."],
+    pay: ["Moira: “With pleasure!” Pete: “Yeah, fine.” Moira sheds a tear. He said yes."],
     timeout: ["The wifi is down! *two screams at once* *click*"],
   },
 };

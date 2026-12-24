@@ -49,6 +49,7 @@ export * from "./decor";
 export * from "./karaoke";
 export * from "./button";
 export * from "./escape";
+export * from "./postcards";
 export { CLUES, HUNT, ROOMS, TRAITS, bury, chestOf, clueOf, left as roomsLeft, roomOf, type Clue, type HuntView, type Room, type Trait } from "./treasure";
 export * from "./week";
 export * from "./hackgames";

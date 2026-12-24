@@ -59,7 +59,7 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   kunibert: { pitch: 0.5, rate: 0.78 },
   hops: { pitch: 1.6, rate: 1.25 },
   wlan: { pitch: 1.2, rate: 1 },
-  petra: { pitch: 1.25, rate: 1 },
+  moni: { pitch: 1.25, rate: 1 },
   pit: { pitch: 0.75, rate: 1.1 },
 };
 

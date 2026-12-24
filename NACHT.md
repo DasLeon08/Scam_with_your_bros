@@ -104,12 +104,14 @@ es, ohne etwas zu lesen?
   Allein war Tag 1 etwas schwerer als in 2.5, weil die Hotline schon am ersten Tag kommen konnte (jetzt ab Tag 2), Kaufknöpfe
   im Möbel-Tab waren verdeckt, eine Schicht konnte durch zwei Abzüge null Sekunden dauern, und ein Test hing vom Zufall ab.
 - **🐴👑📶 Drei neue Doppelanrufe** · bisher gab es nur zwei Paare für jede Schicht. Neu: ein Pferdekostüm (Karl vorne, Kalle
-  hinten), König Kunibert mit Hofnarr Hops, und Mutter Petra mit Teenager Pit. *Kalle fragen, wie es hinten so ist.*
+  hinten), König Kunibert mit Hofnarr Hops, und Mutter Moni mit Teenager Pit. *Kalle fragen, wie es hinten so ist.*
 - **☔🐜🥶🐈 Vier neue Ereignisse** · Es regnet rein, Ameisen klauen Buchstaben, die Klimaanlage friert alle ein, und eine Katze
   liegt auf der Tastatur. Jedes hat eine eigene Handbewegung. *Die Katze mit der Maus streicheln.*
 - **🔐 Eingeschlossen!** · ein Escape-Room als neuer Modus: zwei Uhr nachts, drei gezeichnete Räume, zwanzig Dinge zum
   Antippen, vier farbige Ziffern. Zahlen und Verstecke sind jedes Mal neu. Belohnung: eine Schlafmütze.
   *Mein Favorit der Nacht. Zu zweit aufteilen, und Herrn Kümmerling die Hand geben.*
+- **📬 Dankespost** · wer überzeugt wurde, schickt am Abend eine Postkarte aus einem erfundenen Ort. 38 Karten zum Sammeln,
+  im Album unter «Post». *Du hast wahrscheinlich schon beim ersten Start einen ganzen Stapel.*
 
 ## Runden für Fehler, Tempo und Handy
 
@@ -143,7 +145,7 @@ es, ohne etwas zu lesen?
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
    50 pro Modul. Zu ändern in `REPAIR` in `shared/src/repair.ts`.
-2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 30 neue Sachen. Angenommen habe ich: Du entscheidest
+2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 40 neue Sachen, darunter fünf neue Modi. Angenommen habe ich: Du entscheidest
    später, der Branch bleibt liegen. Mein Vorschlag wäre eine Version 3.0 mit allem. Vor dem Mergen braucht es in `toki.json`
    und `toki/listing.md` die neue Versionsnummer, neue Update-Notizen und «zehn Minispiele» statt «sieben» in der
    Beschreibung. Ich habe daran nichts geändert.

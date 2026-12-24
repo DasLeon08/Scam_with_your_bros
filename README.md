@@ -140,7 +140,7 @@ auch ein, wenn jemand trödelt. Texte: `shared/src/post.ts`, Ablauf: `server/src
 
 **👥 Zwei in einer Leitung (ab Tag 3).** Einmal pro Schicht ruft eines von fünf Paaren an: Hilde und Horst
 Streithahn, der zweiköpfige Drache Funk und Flamm, ein Pferdekostüm (Karl ist vorne, Kalle hinten), König Kunibert mit
-seinem Hofnarren oder Mutter Petra mit Teenager Pit. Jede Hälfte hat einen eigenen Vertrauensbalken und einen eigenen Geschmack, und was die
+seinem Hofnarren oder Mutter Moni mit Teenager Pit. Jede Hälfte hat einen eigenen Vertrauensbalken und einen eigenen Geschmack, und was die
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
@@ -259,6 +259,11 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**📬 Dankespost.** Wer überzeugt (oder enttarnt) wurde, schickt nach der Schicht eine Postkarte aus einem erfundenen Ort:
+Möwenhafen, Bad Krümelsbach, Schloss Gähn. 38 gezeichnete Karten zum Umdrehen, jede mit eigenem Text und Aufkleber. Neue
+Post erscheint neben der Karriere-Leiste, gelesene Karten hängen im Album unter «Post». Alles liegt nur im Browser. Texte:
+`shared/src/postcards.ts`, Bilder: `client/src/postcard.ts`.
 
 **🔐 Eingeschlossen!** Ein Escape-Room als eigener Modus. Es ist zwei Uhr nachts, Bruno hat abgeschlossen, und der Code für
 die Tür steckt in vier Farben, verteilt auf drei Räume: das Grossraumbüro, das Archiv (mit Herrn Kümmerling, Praktikant seit
@@ -570,6 +575,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Dankespost:** Ein Deal, am Abend eine Karte, umdrehen, im Album wiederfinden.
 - **Eingeschlossen:** Zwei Bros teilen sich auf und knacken die Tür; falscher Code, Tipp von Paul, neue Runde.
 - **Regen, Ameisen, Eis und Katze:** Eimer, verscheuchen, einander freiklopfen, streicheln, am Handy und am Computer.
 - **Der rote Knopf:** Einer drückt, bei beiden kommen die Enten; danach geht das Spiel normal weiter.

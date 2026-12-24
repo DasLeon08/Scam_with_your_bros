@@ -181,7 +181,7 @@ export const SPECIAL_CALLERS: Persona[] = [
 
 export const SPECIAL_CALLERS_EN: Record<string, PersonaWords> = {
   gerd: {
-    name: "Contrary Conrad",
+    name: "Contrary Clarence",
     tagline: "Means the opposite, 45 · is definitely not calling",
     traits: ["🙃 Gets everything backwards", "👋 Says “bye” for hello", "☂️ Opens his umbrella in the sun"],
     likes: ["rain", "monday", "traffic jam", "taxes", "sprouts", "opposite", "backwards", "reverse"],
@@ -191,7 +191,7 @@ export const SPECIAL_CALLERS_EN: Record<string, PersonaWords> = {
       geburtstag: { label: "He celebrates his “unbirthday”, 364 times a year.", keywords: ["unbirthday"] },
     },
     lines: {
-      greet: ["Goodbye forever! This is not Conrad at all.", "Bye! I have no time and I'm not calling. So, what is this NOT about?"],
+      greet: ["Goodbye forever! This is not Clarence at all.", "Bye! I have no time and I'm not calling. So, what is this NOT about?"],
       up: ["Unbearable! *beams*"],
       down: ["How delightful. *growls*"],
       neutral: ["Whatever you do, don't go on. *leans in*"],

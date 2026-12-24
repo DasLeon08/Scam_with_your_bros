@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  POSTCARDS,
   prankOf,
   THINGY,
   saysIt,
@@ -109,7 +110,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, xpForSong, xpForEscape, decorate, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, xpForSong, xpForEscape, myMail, newMail, readMail, decorate, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -128,6 +129,7 @@ import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
 import { mountEscape } from "./escape";
+import { cardFront, mailHtml } from "./postcard";
 import { buttonPanel, playPrank, stopPrank } from "./button";
 import { decorHtml, decorSays, decorStyle, windowOf } from "./decor";
 import { drawQuiz } from "./quiz";
@@ -171,7 +173,7 @@ let wantsDaily = false;
 let pickDuo = "";
 /** What I was typing before I went hacking in the middle of my call. */
 let sayDraft = "";
-let careerTab: "hats" | "badges" | "album" | "stories" | "inventions" | "week" = "hats";
+let careerTab: "hats" | "badges" | "album" | "mail" | "stories" | "inventions" | "week" = "hats";
 /** I'm choosing a role to put this call through. */
 let pickRole = "";
 /** The colleague's call I listen in on. */
@@ -2121,7 +2123,22 @@ function careerStrip(r: Reward) {
   return `<div class="career-strip"><span class="badge">⭐ ${level()}</span><div style="flex:1; min-width:0"><b>${levelName(level())}</b>${r.xp ? ` <span class="xp">+${r.xp} XP</span>` : ""}
     <div class="bar"><i style="width:${Math.round(p.share * 100)}%; background:var(--mustard)"></i><span>${career.xp}${p.next ? ` / ${p.next}` : ""} XP</span></div></div>
     ${r.levelUp || r.hats.length ? `<span class="new">${r.levelUp ? `🎉 ${L("Neue Stufe!", "Level up!")}` : `🎁 ${L("Neu!", "New!")}`}${r.hats.map((h) => art.hatArt(h.id, 34)).join("")}</span>` : ""}
-    <button class="btn xs ghost" data-act="career">${L("Karriere", "Career")}</button></div>`;
+    ${newMail().length ? `<button class="btn xs mail-chip" data-act="mail" data-v="">📬 ${newMail().length} ${newMail().length === 1 ? L("neue Karte", "new card") : L("neue Karten", "new cards")}</button>` : ""}<button class="btn xs ghost" data-act="career">${L("Karriere", "Career")}</button></div>`;
+}
+/** The stack of postcards I am looking at. */
+let mail = { ids: [] as string[], at: 0, turned: false };
+function showMail() {
+  const box = $("#overlay");
+  if (!box || !mail.ids.length) return;
+  const id = mail.ids[mail.at];
+  const html = mailHtml(mail.ids, mail.at, mail.turned, !!career.exposed[id], esc);
+  const open = box.querySelector<HTMLElement>(".mail-modal");
+  // turning is an animation, a new card is a new card
+  if (open && open.dataset.id === id) {
+    open.querySelector(".postcard")!.classList.toggle("turned", mail.turned);
+    open.querySelector(".pc-foot .hint")!.textContent = "";
+  } else box.innerHTML = `<div class="overlay"><div class="dim" data-act="mailclose"></div><div class="panel modal mail-modal" data-id="${id}" role="dialog" aria-label="${L("Post", "Mail")}">${html}</div></div>`;
+  readMail(id);
 }
 
 function showCareer() {
@@ -2164,6 +2181,8 @@ function showCareer() {
           }${seen ? ` · 🔓 ${found.length}/${x.intel.length}` : ""}</small></div></div>`;
         })
         .join("")}</div>`;
+  const mailTab = () => `<h3>📬 ${L("Dankespost", "Thank-you post")} <small>${myMail().length}/${POSTCARDS.length} · ${L("Wer überzeugt oder enttarnt wurde, schreibt eine Karte", "Whoever has been convinced or exposed writes a card")}</small></h3>
+      <div class="mailbox">${POSTCARDS.map((c) => (myMail().includes(c.id) ? `<button type="button" data-act="mail" data-v="${c.id}" class="${career.mail.includes(c.id) ? "" : "fresh"}">${cardFront(c, !!career.exposed[c.id])}</button>` : `<span class="blank">?</span>`)).join("")}</div>`;
   const stories = () => `<h3>💬 ${L("Geschichten", "Stories")} <small>${career.endings.length}/${STORIES.length * 3} ${L("Enden gesehen", "endings seen")}</small></h3>
       <div class="cstories">${STORIES.map((x) => `<div><b>${x.emoji} ${esc(x.title[uiLang()])}</b>${x.endings.map((text, n) => (career.endings.includes(`${x.id}:${n}`) ? `<p class="l${n}">${["🥉", "🥈", "🥇"][n]} ${esc(text[uiLang()])}</p>` : `<p class="locked">${["🥉", "🥈", "🥇"][n]} ???</p>`)).join("")}</div>`).join("")}</div>`;
   const inventions = () => {
@@ -2191,8 +2210,8 @@ function showCareer() {
         ${wornPin() ? `<span class="mypin">${art.medal(badgeOf(wornPin())!, 46)}</span>` : ""}<div style="flex:1"><small>${L("Stufe", "Level")} ${level()} ${L("von", "of")} ${LEVELS.length}</small><h2>${levelInfo()[uiLang()]}</h2>
           <div class="bar"><i style="width:${Math.round(p.share * 100)}%; background:var(--mustard)"></i><span>${career.xp}${p.next ? ` / ${p.next}` : ""} XP</span></div>
           <p class="disc">${p.next ? `${L("Als Nächstes", "Next")}: <b>${levelName(level() + 1)}</b>. ${L("Erfahrung gibt es für Deals, Hacks, Tipps und Sterne.", "Deals, hacks, tips and stars give experience.")}` : L("Höher geht's nicht. Chef Bruno hat Angst vor dir.", "You can't get higher. Boss Bruno is afraid of you.")}</p></div></div>
-      <div class="ctabs">${([["hats", "🎩", L("Hüte", "Hats")], ["badges", "🏅", L("Abzeichen", "Badges")], ["album", "📖", L("Album", "Album")], ["stories", "💬", L("Geschichten", "Stories")], ["inventions", "🧪", L("Erfindungen", "Inventions")], ["week", "🏆", L("Woche", "Week")]] as const).map(([id, em, name]) => `<button class="tab ${careerTab === id ? "on" : ""}" data-act="careertab" data-v="${id}">${em} ${name}</button>`).join("")}</div>
-      ${{ hats, badges: badgeTab, album: albumTab, stories, inventions, week }[careerTab]()}
+      <div class="ctabs">${([["hats", "🎩", L("Hüte", "Hats")], ["badges", "🏅", L("Abzeichen", "Badges")], ["album", "📖", L("Album", "Album")], ["mail", "📬", L("Post", "Mail")], ["stories", "💬", L("Geschichten", "Stories")], ["inventions", "🧪", L("Erfindungen", "Inventions")], ["week", "🏆", L("Woche", "Week")]] as const).map(([id, em, name]) => `<button class="tab ${careerTab === id ? "on" : ""}" data-act="careertab" data-v="${id}">${em} ${name}</button>`).join("")}</div>
+      ${{ hats, badges: badgeTab, album: albumTab, mail: mailTab, stories, inventions, week }[careerTab]()}
     </div></div>`;
 }
 
@@ -2673,6 +2692,26 @@ stage.addEventListener("click", async (e) => {
       break;
     case "build":
       send({ t: "build", cheap: v === "cheap" });
+      break;
+    case "mail":
+      mail = { ids: v ? [v] : newMail(), at: 0, turned: false };
+      sfx.shutter();
+      showMail();
+      break;
+    case "mailturn":
+      mail.turned = !mail.turned;
+      sfx.tap();
+      showMail();
+      break;
+    case "mailnext":
+      mail = { ...mail, at: Math.min(mail.ids.length - 1, mail.at + 1), turned: false };
+      showMail();
+      break;
+    case "mailclose":
+      $("#overlay")!.innerHTML = "";
+      // back to the album, if that's where the card was
+      if (mail.ids.length === 1 && careerTab === "mail") showCareer();
+      else render();
       break;
     case "decor":
       decorLine = "";
