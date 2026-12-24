@@ -199,6 +199,7 @@ export const XP_DAILY = 50;
 /** The mole got away, or you voted for the right one. */
 /** Role swap: for playing, per point, and for winning. */
 export const xpForSwap = (points: number, won: boolean) => 40 + points * 6 + (won ? 40 : 0);
+export const xpForPost = (hearts: number, extras: number, most: boolean) => 30 + hearts * 10 + extras * 5 + (most ? 30 : 0);
 export const xpForRepair = (won: number, rounds: number) => 15 * rounds + 25 * won + (won === rounds ? 40 : 0);
 export const XP_MOLE = { escaped: 60, found: 25 };
 

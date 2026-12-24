@@ -9,6 +9,7 @@ const KEY = "bros.voice";
 
 /** pitch 0–2, rate 0.1–10 (1 = normal). */
 const VOICES: Record<string, { pitch: number; rate: number }> = {
+  narrator: { pitch: 1, rate: 1.05 },
   gustav: { pitch: 0.55, rate: 0.85 },
   kiki: { pitch: 1.7, rate: 1.25 },
   balduin: { pitch: 0.85, rate: 0.95 },

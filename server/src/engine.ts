@@ -107,9 +107,10 @@ import {
   type Whisper,
 } from "@bros/shared";
 import type { Intent } from "./brain/nlu";
-import { createMind, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
+import { SmartBrain, createMind, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
 import type { Stat } from "./stats";
+import { PostGame } from "./post";
 import { RepairGame } from "./repair";
 import { SwapGame } from "./swap";
 
@@ -364,6 +365,7 @@ export class GameEngine {
   private mode: Mode = "shift";
   private swap: SwapGame | null = null;
   private repair: RepairGame | null = null;
+  private post: PostGame | null = null;
   /** How far the callers' stories are: next step, points, and the last day something happened. */
   private stories = new Map<string, { step: number; points: number; day: number }>();
   /** The boss' chair: who sits in it, and what the boss has left in this shift. */
@@ -564,7 +566,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -595,6 +597,10 @@ export class GameEngine {
         }
         if (this.mode === "repair") {
           this.startRepair();
+          break;
+        }
+        if (this.mode === "post") {
+          this.startPost();
           break;
         }
         if (this.mode === "daily") {
@@ -698,6 +704,18 @@ export class GameEngine {
             else this.toLobby();
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
+        break;
+      case "post":
+        if (this.phase !== "post" || !this.post) break;
+        if (msg.do === "lobby" || msg.do === "again") {
+          if (!host || this.post.view().stage !== "end") break;
+          if (msg.do === "again") this.startPost();
+          else this.toLobby();
+        } else {
+          const before = this.post.view().stage;
+          this.post.handle(id, msg as unknown as Record<string, unknown>, host);
+          this.postOver(before);
+        }
         break;
       case "repair":
         if (this.phase !== "repair" || !this.repair) break;
@@ -988,7 +1006,11 @@ export class GameEngine {
   tick() {
     const now = this.io.now();
     if (this.phase === "swap") this.swap!.tick();
-    else if (this.phase === "repair") {
+    else if (this.phase === "post") {
+      const before = this.post!.view().stage;
+      this.post!.tick();
+      this.postOver(before);
+    } else if (this.phase === "repair") {
       const before = this.repair!.view().stage;
       this.repair!.tick();
       this.repairOver(before);
@@ -1974,6 +1996,30 @@ export class GameEngine {
     this.startDay();
   }
 
+  private startPost() {
+    this.post = null;
+    this.phase = "post";
+    this.game++;
+    this.began();
+    this.post = new PostGame({
+      now: () => this.io.now(),
+      random: () => this.io.random(),
+      lang: () => this.lang,
+      crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean),
+      // nobody waits for an answer here, so this caller doesn't have to pretend to think
+      brain: new SmartBrain({ random: () => this.io.random() }),
+      touch: () => {
+        this.touch();
+        if (this.post) this.flush();
+      },
+    });
+    this.touch();
+  }
+  private postOver(before: string) {
+    const v = this.post!.view();
+    if (v.stage === "end" && before !== "end") this.io.stat?.({ e: "post", stories: v.sheets, paid: v.stories.filter((s) => s.paid).length, players: this.connectedCount });
+  }
+
   private startRepair() {
     this.phase = "repair";
     this.game++;
@@ -2003,6 +2049,7 @@ export class GameEngine {
     this.phase = "lobby";
     this.swap = null;
     this.repair = null;
+    this.post = null;
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
     this.touch();
@@ -2940,6 +2987,7 @@ export class GameEngine {
       today: dateOf(this.io.now()),
       swap: this.swap?.view() ?? null,
       repair: this.repair?.view() ?? null,
+      post: this.post?.view() ?? null,
       paper: this.paper.map((x) => newsText(x, this.lang)),
       resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,
       moleMode: this.moleMode,

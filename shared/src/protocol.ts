@@ -15,9 +15,9 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily" | "repair";
+export type Mode = "shift" | "swap" | "daily" | "repair" | "post";
 
 export interface PlayerStats {
   calls: number;
@@ -209,6 +209,30 @@ export interface SwapView {
   guesses: { playerId: string; quirkId: string }[];
   scores: { playerId: string; points: number; gained: number }[];
   golds: { playerId: string; name: string; text: string; caller: string; personaId: string }[];
+}
+
+export type PostStage = "write" | "read" | "heart" | "end";
+/** "Pass it on": while writing, everybody only gets the last sentence of the sheet in front of them. */
+export interface PostView {
+  stage: PostStage;
+  endsAt: number;
+  /** 0–4: greeting, problem, proof, price, ending. */
+  step: number;
+  sheets: number;
+  /** The story that is being read. */
+  sheet: number;
+  desks: { playerId: string; last: string; schemeId: string; ingredient: number; done: boolean }[];
+  stories: {
+    schemeId: string;
+    personaId: string;
+    /** The caller hung up after this many sentences (0 = no, or nobody knows yet). */
+    cut: number;
+    paid: number;
+    done: boolean;
+    /** ingredient: which one is in there (-1 = none); delta and trust are null until the caller has answered. */
+    lines: { playerId: string; name: string; text: string; ingredient: number; reply: string; delta: number | null; trust: number | null; hearts: string[] }[];
+  }[];
+  voters: number;
 }
 
 export type RepairStage = "brief" | "fix" | "result" | "end";
@@ -520,6 +544,7 @@ export interface RoomState {
   resume: { day: number; wallet: number; names: string[] } | null;
   swap: SwapView | null;
   repair: RepairView | null;
+  post: PostView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -569,6 +594,10 @@ export type ClientMsg =
   | { t: "poke"; id: string }
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
+  /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  | { t: "post"; do: "write"; text: string }
+  | { t: "post"; do: "heart"; line: number }
+  | { t: "post"; do: "next" | "stop" | "again" | "lobby" }
   /** Emergency service: m = which module; the host may stop, skip the waiting, or go on afterwards. */
   | { t: "repair"; do: "swap"; m: number; i: number; j: number }
   | { t: "repair"; do: "dial"; m: number; i: number; by: 1 | -1 }

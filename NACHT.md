@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-4. **📜 Stille Post:** Kurzer Modus ab 2 Bros. Jeder schreibt einen Satz und sieht nur den letzten davor. Am Schluss hört ein
-   Anrufer die ganze Geschichte.
 5. **👵👴 Doppelanruf:** Ein Ehepaar in einer Leitung. Zwei Vertrauensbalken, und was sie mag, nervt ihn.
 6. **🏅 Abzeichen-Wand:** Rund 30 Erfolge mit Humor, damit man auch nach dem Finale noch Ziele hat.
 7. **🏺 Kuriositäten-Kabinett:** Manche Anrufer zahlen lieber mit einer Posaune. Geld oder Sammelstück?
@@ -33,6 +31,8 @@ es, ohne etwas zu lesen?
   Bewertung oder im Shop ab. Gemessen: Keine Karte ist übermächtig (0,65 bis 0,87 der Quote, ohne Karte 0,71).
 - **🧰 Technischer Notdienst** · neuer Modus in der Lobby. Einer sieht das durchgedrehte Gerät, die anderen nur das Handbuch.
   Fünf Rätsel-Arten, jedes Mal neu gewürfelt. Alleine liegt das Handbuch daneben. *Unbedingt zu zweit mit Sprachchat testen.*
+- **📜 Stille Post** · neuer Modus. Jeder schreibt einen Satz und sieht nur den davor, am Schluss hört ein Anrufer die ganze
+  Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 
 ## Fragen an Leon
 
