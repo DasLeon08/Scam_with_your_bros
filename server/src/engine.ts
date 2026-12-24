@@ -1,4 +1,5 @@
 import {
+  HOTLINE,
   EMPTY_JINGLE,
   setNotes,
   styleDef,
@@ -168,6 +169,7 @@ import type { Intent } from "./brain/nlu";
 import { Radio } from "./radio";
 import { WeekLog } from "./recap";
 import { lastNight, type Message } from "./tape";
+import { Hotline } from "./hotline";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -1254,7 +1256,7 @@ export class GameEngine {
           this.touch();
         }
       }
-      if (now >= this.nextSpawnAt && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue)) {
+      if (now >= this.nextSpawnAt && !this.lineDead && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue)) {
         this.spawnCaller();
         const players = Math.max(1, this.crewSize);
         this.nextSpawnAt = now + ((RULES.spawnEvery * 1000 * 2) / players) * (this.has("patience") ? COURSE.patienceSpawn : 1);
@@ -1288,12 +1290,15 @@ export class GameEngine {
       this.tickMole(now);
       this.tickChief(now);
       this.tickInspection(now);
+      this.tickHotline(now);
       this.tickRadio(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.afterHappening(this.happening);
         this.happening = null;
         this.touch();
       }
+      // whoever is alone and on the phone can't call a hotline: a little later, then
+      if (this.plan[0]?.id === "hotline" && now >= this.plan[0].at && ![...this.players.values()].some((p) => p.connected && !p.callId)) this.plan[0].at = now + 4000;
       if (!this.happening && this.plan.length && now >= this.plan[0].at) {
         const next = this.plan.shift()!;
         if (this.dayEndsAt - now > 15_000) this.trigger(next.id);
@@ -1389,7 +1394,7 @@ export class GameEngine {
   /* ---------------- calls ---------------- */
 
   private onAnswer(p: Player, callId: string): Call | undefined {
-    if (this.happening?.id === "pigeon") return; // she has the receivers
+    if (this.happening?.id === "pigeon" || this.lineDead) return; // she has the receivers
     if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
     const persona = q && this.world.persona(q.personaId);
@@ -2885,6 +2890,34 @@ export class GameEngine {
     return this.blackout || this.happening?.id === "pigeon";
   }
 
+  /** The hotline: calls that are going on can go on, but nobody new gets through. */
+  private menu: Hotline | null = null;
+  private get lineDead() {
+    return this.happening?.id === "hotline" && this.happening.menu?.stage !== "human";
+  }
+  private tickHotline(now: number) {
+    const h = this.happening;
+    if (!h?.menu || !this.menu?.tick(now)) return;
+    this.showMenu(now, "");
+  }
+  private showMenu(now: number, playerId: string) {
+    const h = this.happening!;
+    h.menu = { ...this.menu!.view };
+    if (h.menu.stage === "human") {
+      const reward = HOTLINE.reward * Math.max(1, this.connectedCount);
+      this.bucks += reward;
+      for (const q of this.queue) q.expiresAt = Math.min(q.expiresAt, now + RULES.queueWait * 1000);
+      this.systemChat(this.L(`📞 Die Leitung geht wieder! Entschädigung: +${reward} Bro-Bucks.`, `📞 The line works again! Compensation: +${reward} Bro-Bucks.`));
+      this.setBoss(this.L("Ihr habt einen MENSCHEN erreicht?! Ich warte seit 1998!", "You've reached a HUMAN?! I've been on hold since 1998!"));
+      const hero = this.players.get(playerId) ?? [...this.players.values()].find((p) => p.connected);
+      if (hero) this.report("human", { p: hero.name });
+      for (let i = 0; i < HOTLINE.callers && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue); i++) this.spawnCaller();
+      this.nextSpawnAt = now + RULES.spawnEvery * 1000;
+      h.endsAt = now + 7000;
+    }
+    this.touch();
+  }
+
   /** 2–3 events spread over the day; every kind comes once before one repeats. */
   private planHappenings(now: number, seconds: number): { at: number; id: HappeningId }[] {
     if (this.kind === "calm") return [];
@@ -2925,6 +2958,9 @@ export class GameEngine {
       const i = h.inspect!;
       if (i.said || i.end || i.order[n] === undefined) return;
       this.excuse(now, p.id, n);
+    } else if (h.id === "hotline") {
+      if (this.menu?.press(p.id, n, now)) this.showMenu(now, p.id);
+      return;
     } else if (h.id === "cake" && !h.wished!.includes(p.id)) {
       h.wished = [...h.wished!, p.id];
       this.eventBucks(p, EVENTS.wish);
@@ -3056,6 +3092,10 @@ export class GameEngine {
   private afterHappening(h: Happening) {
     if (h.id === "money") this.systemChat(this.eventSum ? `🖨️ ${this.L("Ihr habt Scheine gefangen", "You caught banknotes")}: +${this.eventSum} Bro-Bucks` : this.L("🖨️ Der Chef hat alle Scheine eingesammelt.", "🖨️ The boss picked up all the notes."));
     if (h.id === "pigeon" && h.taps! > 0) this.systemChat(this.L("🐦 Gudrun hat genug telefoniert und bringt die Hörer zurück.", "🐦 Gudrun is done with her calls and brings the receivers back."));
+    if (h.id === "hotline" && h.menu?.stage !== "human") {
+      this.systemChat(this.L("🐦 Gudrun hat auf das Kabel gehackt. Die Leitung geht wieder!", "🐦 Gudrun has pecked at the cable. The line works again!"));
+      this.nextSpawnAt = this.io.now() + 1000;
+    }
     if (h.id === "lift") this.setBoss(this.L("Ich bin wieder DA! Was habe ich verpasst?!", "I'm BACK! What did I miss?!"));
     if (h.id === "cake" && !h.wished!.length) this.setBoss(this.L("Niemand? … NIEMAND?! Dann esse ich die Torte allein.", "Nobody? … NOBODY?! Then I'll eat the cake alone."));
   }
@@ -3080,6 +3120,13 @@ export class GameEngine {
       taps: id === "pigeon" ? (this.knows("handy") ? 2 : EVENTS.pigeon + EVENTS.pigeonPerPlayer * crew) : undefined,
       wished: id === "cake" ? [] : undefined,
     };
+    if (id === "hotline") {
+      this.menu = new Hotline(this.lang, () => ({ players: this.connectedCount, day: this.daily ? 99 : this.day }), () => this.io.random(), now);
+      this.happening.menu = { ...this.menu.view };
+      // whoever is ringing already stays on the line
+      for (const q of this.queue) q.expiresAt += seconds * 1000;
+      this.setBoss(this.L("Warum klingelt es nicht?! Ruft jemanden an! IRGENDJEMANDEN!", "Why isn't it ringing?! Call somebody! ANYBODY!"));
+    }
     if (id === "inspection") {
       this.suspicions = this.shuffled(SUSPICIONS.map((x) => x.id)).slice(0, INSPECTION.questions);
       this.happening.inspect = { id: "", order: [], n: 0, strikes: 0, until: 0, said: null, end: "" };
@@ -3446,7 +3493,7 @@ export class GameEngine {
       }
       return;
     }
-    if (what !== "call" || p.callId || this.isChief(p) || this.happening?.id === "pigeon") return;
+    if (what !== "call" || p.callId || this.isChief(p) || this.happening?.id === "pigeon" || this.lineDead) return;
     if (m.kind === "trap") {
       const cost = Math.min(TAPE.trap, Math.max(0, this.bucks));
       this.bucks -= cost;

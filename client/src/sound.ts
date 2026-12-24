@@ -126,6 +126,12 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** The two tones of a phone key (10 = star, 11 = hash). */
+  key(k: number) {
+    const at = k === 0 ? 10 : k === 10 ? 9 : k === 11 ? 11 : k - 1;
+    tone([697, 770, 852, 941][Math.floor(at / 3)], 0, 0.13, "sine", 0.05);
+    tone([1209, 1336, 1477][at % 3], 0, 0.13, "sine", 0.04);
+  },
   /** "Beep", says the answering machine. */
   beep() {
     tone(880, 0, 0.28, "sine", 0.05);

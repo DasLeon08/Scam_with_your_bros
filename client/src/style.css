@@ -1954,3 +1954,25 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 .phone .cp-btns .btn { flex: 1; font-size: 15px; padding: 6px 8px; white-space: nowrap; }
 .phone .cp-found i { width: 32px; height: 32px; }
 @media (prefers-reduced-motion: reduce) { .cp-cell.on { animation: none; } }
+
+/* the hotline */
+.hotline { position: absolute; right: 8px; top: 84px; width: 292px; padding: 12px; pointer-events: auto; background: #e9f3ff; box-shadow: 0 8px 0 rgba(33,24,48,.35); animation: badge-in .45s cubic-bezier(.2, 1.6, .4, 1); display: grid; gap: 8px; }
+.hotline[data-stage="hold"] { background: #ffe3dc; }
+.hotline[data-stage="human"] { background: #d9f7e6; }
+.hl-top { display: flex; align-items: center; gap: 8px; }
+.hl-top b { font: 400 18px "Lilita", system-ui, sans-serif; display: flex; align-items: center; gap: 6px; }
+.hl-dots { display: flex; gap: 4px; margin-left: auto; }
+.hl-dots i { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; }
+.hl-dots i.on { background: var(--mint); } .hl-dots i.now { background: var(--mustard); }
+.hl-say { margin: 0; background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: 9px 12px; font-size: 15px; line-height: 1.35; font-weight: 800; }
+.hotline small { font-weight: 900; } .hotline small.good { color: #0c7a57; } .hotline small.bad { color: #b3261e; }
+.hl-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.hl-keys button { font: 400 22px "Lilita", system-ui, sans-serif; height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--ink); touch-action: manipulation; }
+.hl-keys button:active { transform: translateY(3px); box-shadow: none; background: var(--mustard); }
+.hl-keys button:disabled { opacity: .45; cursor: default; }
+.hotline.busy .hl-keys, .hotline.busy small { display: none; }
+.hotline.busy .hl-say { font-size: 12.5px; padding: 6px 10px; }
+.phone .hotline { left: 8px; right: 8px; width: auto; top: 8px; padding: 10px; gap: 7px; }
+.phone .hl-keys button { height: 48px; }
+.phone .hotline.busy .hl-say { display: none; }
+@media (prefers-reduced-motion: reduce) { .hotline { animation: none; } }

@@ -25,7 +25,7 @@ export const RADIO = {
 };
 
 /** Things that really happened. {p} = who, {c} = the caller, {t} = what it was about, {n} = a number. */
-export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund" | "trapped";
+export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund" | "trapped" | "human";
 type T = Record<Lang, string>;
 const t = (de: string, en: string): T => ({ de, en });
 
@@ -66,6 +66,10 @@ export const REPORTS: Record<Moment, T[]> = {
   busted: [t("Der Blumenladen im zweiten Stock musste schliessen. Er hatte acht Minuten geöffnet. Wir werden ihn vermissen.", "The flower shop on the second floor had to close. It was open for eight minutes. We shall miss it.")],
   hack: [t("{p} hat den Computer von {c} aufgeräumt. Unaufgefordert. So sind sie, die Bros.", "{p} tidied up {c}'s computer. Without being asked. That's the Bros for you.")],
   calmed: [t("Historischer Moment: Reklamations-Rita ist zufrieden. {p} hat es geschafft. Bitte schauen Sie nach, ob der Himmel noch oben ist.", "Historic moment: Complaints Rita is content. {p} did it. Please check whether the sky is still up.")],
+  human: [
+    t("Sensation! {p} hat bei einer Hotline einen MENSCHEN erreicht! Forscher sind unterwegs, um ihn zu zählen.", "Sensation! {p} has reached a HUMAN on a hotline! Scientists are on their way to count them."),
+    t("Die Telefone gehen wieder. {p} hat das Menü besiegt. Drücken Sie die 1, wenn Sie das auch toll finden. Gurr.", "The phones are working again. {p} has beaten the menu. Press 1 if you think that's great, too. Coo."),
+  ],
   trapped: [
     t("Eilmeldung: Ein Callcenter ist auf ein Callcenter hereingefallen. {p} hat bei «{t}» zurückgerufen. Wir lachen nicht. Doch, wir lachen.", "Breaking news: a call centre has fallen for a call centre. {p} called back “{t}”. We aren't laughing. Yes, we are."),
     t("{p} hat zurückgerufen. Bei «{t}». Freiwillig! Gurr. Meine Küken haben das durchschaut, und die sind noch im Ei.", "{p} called back. “{t}”, of all people. Voluntarily! Coo. My chicks saw through it, and they're still in the egg."),

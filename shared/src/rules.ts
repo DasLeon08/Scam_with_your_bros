@@ -1,3 +1,4 @@
+import { HOTLINE } from "./hotline";
 /** Tunable numbers of the game. */
 export const RULES = {
   maxPlayers: 8,
@@ -152,6 +153,7 @@ export const HAPPENINGS = {
   backwards: { emoji: "🔁", title: "Verdrehte Leitung!", text: "Alle Anrufer reden rückwärts. Wer trotzdem weiterredet, bekommt +3 Vertrauen.", seconds: 25 },
   hiccup: { emoji: "🤭", title: "Schluckauf!", text: "Alle Bros hicksen am Telefon. Die Anrufer finden das süss: +3 Vertrauen.", seconds: 25 },
   cake: { emoji: "🎂", title: "Chef Bruno hat Geburtstag!", text: "Schon wieder! Jeder Glückwunsch im Team-Chat bringt Bro-Bucks.", seconds: 30 },
+  hotline: { emoji: "📵", title: "Die Leitung ist tot!", text: "Kein Telefon klingelt mehr. Wer frei ist, kämpft sich durch das Menü der Hotline.", seconds: HOTLINE.seconds },
   inspection: { emoji: "🕵️", title: "Das Amt ist da!", text: "Wir sind ein Blumenladen! Sucht die blumigste Ausrede. Am Telefon helfen Blumenwörter.", seconds: 62 },
 } as const;
 

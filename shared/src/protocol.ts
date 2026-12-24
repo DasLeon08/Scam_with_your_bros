@@ -13,6 +13,7 @@ import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
+import type { MenuView } from "./hotline";
 import type { StyleId } from "./jingle";
 import type { Slide } from "./recap";
 import type { TrainPart } from "./train";
@@ -461,7 +462,7 @@ export interface Mission {
 /** How a caller remembers the last call with Bros Inc. */
 export type Regular = "happy" | "angry";
 
-export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake" | "inspection";
+export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake" | "inspection" | "hotline";
 
 /** Something that happens in the office for a short time. */
 export interface Happening {
@@ -479,6 +480,8 @@ export interface Happening {
   taps?: number;
   /** cake: who has congratulated the boss (player ids). */
   wished?: string[];
+  /** hotline: the menu that is on. */
+  menu?: MenuView;
   /** inspection: the thing he points at, the order of the answers (0 = the good one is hidden from nobody who cheats), and how it is going. */
   inspect?: { id: string; order: number[]; n: number; strikes: number; until: number; /** While he reacts: who answered what. */ said: { playerId: string; choice: number; ok: boolean; line: string } | null; end: "" | "bye" | "perfect" | "busted" };
 }

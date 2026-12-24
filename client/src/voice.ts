@@ -38,6 +38,7 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   konfetti: { pitch: 1.9, rate: 1.2 },
   amor: { pitch: 1.25, rate: 0.85 },
   gudrun: { pitch: 1.5, rate: 1.05 },
+  hotline: { pitch: 1.3, rate: 1.02 },
   rita: { pitch: 1.35, rate: 1.25 },
   minka: { pitch: 1.7, rate: 0.95 },
   ottokar: { pitch: 0.6, rate: 0.85 },

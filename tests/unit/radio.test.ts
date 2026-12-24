@@ -31,7 +31,7 @@ function room(seed = 7) {
 
 describe("Radio Coo", () => {
   it("the programme is complete in both languages, and every gap gets filled", () => {
-    const needs = { paid: "pctn", big: "pctn", quick: "pctn", pair: "pctn", vip: "pctn", hangup: "pc", baited: "pc", exposed: "p", curio: "pt", missed: "c", hack: "pc", won: "p", calmed: "p", refund: "n", trapped: "pt" } as Partial<Record<Moment, string>>;
+    const needs = { paid: "pctn", big: "pctn", quick: "pctn", pair: "pctn", vip: "pctn", hangup: "pc", baited: "pc", exposed: "p", curio: "pt", missed: "c", hack: "pc", won: "p", calmed: "p", refund: "n", trapped: "pt", human: "p" } as Partial<Record<Moment, string>>;
     for (const [kind, lines] of Object.entries(REPORTS)) for (const x of lines) for (const lang of ["de", "en"] as const) {
       expect(x[lang].length, kind).toBeGreaterThan(20);
       expect(x[lang], kind).not.toMatch(/ß/);

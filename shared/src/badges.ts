@@ -25,6 +25,7 @@ export const BADGES: Badge[] = [
   b("phone", "bronze", "first", "🐣", 1, ["Erste Lüge", "Schliess deinen ersten Deal ab"], ["First Fib", "Close your first deal"]),
   b("phone", "silver", "wins", "📞", 25, ["Heiser", "Schliess 25 Deals ab"], ["Hoarse", "Close 25 deals"]),
   b("phone", "gold", "throat", "👑", 100, ["Goldkehle", "Schliess 100 Deals ab"], ["Golden Throat", "Close 100 deals"]),
+  b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("office", "silver", "styles", "🎹", 5, ["Hofkomponist", "Spiel Schichten mit fünf verschiedenen Warteschleifen"], ["Court Composer", "Play shifts with five different kinds of hold music"]),
   b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
   b("phone", "silver", "quick", "⚡", 1, ["Kurz und schmerzlos", "Schliess einen Deal mit höchstens vier Sätzen ab"], ["Short and Sweet", "Close a deal with four sentences at most"]),
@@ -143,6 +144,7 @@ export class BadgeWatcher {
       this.bump("hacks");
       this.add("hackkinds", h.kind);
     }
+    if (next.happening?.menu?.stage === "human" && !next.happening.menu.wrong && prev.happening?.menu?.stage === "menu") this.bump("human");
     // everybody at the office was a florist
     if (next.happening?.inspect?.end === "perfect" && prev.happening?.inspect?.end !== "perfect") this.bump("florist");
     if (next.phase === "review" && prev.phase !== "review" && next.review) {

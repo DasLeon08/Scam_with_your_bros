@@ -1122,7 +1122,7 @@ function mountDay(): Mounted {
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
       bo.innerHTML = dark ? `<div><b>${L("⚡ Stromausfall!", "⚡ Blackout!")}</b><span>${L("Niemand kann tippen. Noch <span", "Nobody can type. Still <span")} data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
-      showEvent($("#events")!, s.happening, me, now(), (n) => send({ t: "join", n }));
+      showEvent($("#events")!, s.happening, me, now(), (n) => send({ t: "join", n }), { lang: s.lang, busy: !!myCall(), name: (id) => esc(player(id)?.name ?? "?") });
       updateChat();
       tickTimers();
     },
@@ -1233,7 +1233,7 @@ const inWave = () => !!S?.waveAt && now() >= S.waveAt && now() < S.waveAt + SHIP
 
 function happeningPanel() {
   const h = S!.happening;
-  if (h?.inspect) return ""; // his card lies on top anyway
+  if (h?.inspect || h?.menu) return ""; // the card lies on top anyway
   if (!h || h.id === "blackout") return "";
   const more = h.notes
     ? L(`Noch ${h.notes.length} Scheine in der Luft`, `${h.notes.length} notes still in the air`)
@@ -1508,11 +1508,12 @@ function officeView() {
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
   const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
-  return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
+  return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
-            <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}">${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
+            <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}" ${dead ? "disabled" : ""}>${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
           .join("")}</div>`
       : `<div class="empty-note">${L(`Gerade klingelt nichts. Gleich geht's weiter!`, `Nothing is ringing right now. More in a moment!`)}</div>`}
     ${around ? `<div class="around">${around}</div>` : ""}
