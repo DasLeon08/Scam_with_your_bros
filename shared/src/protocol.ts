@@ -16,6 +16,7 @@ import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
 import type { PaperView } from "./paper";
 import type { QuizView } from "./quiz";
+import type { HuntView } from "./treasure";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -649,6 +650,8 @@ export interface RoomState {
   swap: SwapView | null;
   repair: RepairView | null;
   post: PostView | null;
+  /** The treasure hunt (null: no map has turned up yet). */
+  hunt: HuntView | null;
   /** Bruno's quiz after the shift; ready = there is enough to ask about. */
   quiz: QuizView | null;
   quizReady: boolean;
@@ -721,6 +724,9 @@ export type ClientMsg =
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  /** The treasure map: the shared pencil, and the spade (host, after the shift). */
+  | { t: "mark"; room: string; mark: "x" | "?" | "" }
+  | { t: "dig"; room: string }
   /** Bruno's quiz: the host starts it, everybody picks one answer. */
   | { t: "quiz"; do: "start" }
   | { t: "quiz"; do: "answer"; option: number }
@@ -795,6 +801,9 @@ export type GameEvent =
   | { kind: "photo"; playerId: string; bomb: BombId; seed: number; guest: string }
   /** A stage is finished, or Paul has leaned against it (mishap: which one, -1 = none). */
   | { kind: "built"; id: ProjectId; stage: number; mishap: number; cost: number }
+  /** A piece of the treasure map has turned up; and what was in the hole (amount 0 = no treasure). */
+  | { kind: "piece"; playerId: string; n: number }
+  | { kind: "dug"; room: string; amount: number; clues: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

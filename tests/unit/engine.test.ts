@@ -383,6 +383,7 @@ describe("GameEngine", () => {
     const m = h.state().mission!;
     expect(m).toMatchObject({ title: "Hackt 3 Dateien", goal: 3, progress: 0, done: false });
     let hacked = 0;
+    (h.eng as unknown as { ritaWeek: number }).ritaWeek = 9999; // nobody wants money back today
     for (let i = 0; i < 60 && hacked < 4; i++) {
       h.advance(5000); // also closes the last hack window
       const q = h.state().queue[0];

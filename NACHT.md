@@ -8,6 +8,8 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
+36. **👵 Vertretungs-Chefs:** Bruno ist eine Woche in den Ferien. Es kommt seine Mutter, ein Roboter oder eine Yogalehrerin,
+    jede mit eigener Regel und eigenen Sprüchen.
 34. **🕯️ Geisterstunde:** Ein Kalenderblatt, bei dem das Licht ausfällt und nur noch schaurige Anrufer durchkommen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
@@ -25,7 +27,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 50 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 52 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -75,6 +77,8 @@ es, ohne etwas zu lesen?
   und grossen Knöpfen, auf allen Bildschirmen. *Einfach das Handy drehen, auch mitten im Gespräch.*
 - **🧠 Brunos Quiz** · Knopf im Zeugnis nach der Schicht: vier Fragen zu eurer eigenen Schicht, alle antworten für sich, jede
   richtige Antwort bringt Bro-Bucks. *Eine Schicht mit mindestens zwei Anrufen spielen.*
+- **🗺️ Die Schatzkarte** · ein Knobelspiel über mehrere Tage: pro Schicht ein Hinweis, auf dem Plan gemeinsam Räume streichen,
+  nach der Schicht graben. *Tag 2 spielen, einen Computer hacken, dann im Büro auf die Karte tippen.*
 
 ## Runden für Fehler, Tempo und Handy
 
@@ -99,10 +103,19 @@ es, ohne etwas zu lesen?
   Rechenzeit. In der Lobby war der Knopf 🚪 aus der Reihe gerutscht: Teamfoto und Warteschleife stehen jetzt beschriftet bei
   der Belegschaft.
 
+- **Nach 30 Features:** 420 ganze Zufallsspiele mit Quiz, Ei und Baustelle und 500 Runden in den anderen Modi, ohne Absturz
+  und ohne Hänger. Teile des Bildschirms werden nur noch neu gezeichnet, wenn sich etwas geändert hat: Das Handy braucht bei
+  laufenden Aktualisierungen statt 32 nur noch 12 % Rechenzeit, und kein Klick geht mehr verloren. Der Spielstand, den der
+  Server verschickt, ist auch mit allem Neuen höchstens 11 KB gross (vor dem Komprimieren).
+
 ## Fragen an Leon
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
    50 pro Modul. Zu ändern in `REPAIR` in `shared/src/repair.ts`.
+2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 30 neue Sachen. Angenommen habe ich: Du entscheidest
+   später, der Branch bleibt liegen. Mein Vorschlag wäre eine Version 3.0 mit allem. Vor dem Mergen braucht es in `toki.json`
+   und `toki/listing.md` die neue Versionsnummer, neue Update-Notizen und «zehn Minispiele» statt «sieben» in der
+   Beschreibung. Ich habe daran nichts geändert.
 
 ## Probleme
 

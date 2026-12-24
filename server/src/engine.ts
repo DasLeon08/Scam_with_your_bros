@@ -1,4 +1,10 @@
 import {
+  HUNT,
+  bury,
+  chestOf,
+  clueOf,
+  roomOf,
+  type Hunt,
   MOTTOS,
   QUIZ,
   EGG,
@@ -917,6 +923,17 @@ export class GameEngine {
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
         break;
+      case "mark": {
+        const h = this.hunt;
+        if (!h || h.won || !roomOf(msg.room) || h.holes.includes(msg.room)) break;
+        if (msg.mark === "x" || msg.mark === "?") h.marks[msg.room] = msg.mark;
+        else delete h.marks[msg.room];
+        this.touch();
+        break;
+      }
+      case "dig":
+        if (host) this.onDig(msg.room);
+        break;
       case "quiz":
         this.onQuiz(p, msg, host);
         break;
@@ -1143,6 +1160,7 @@ export class GameEngine {
     this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
     this.layEgg();
+    this.newHunt();
     this.fillTape();
     if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
@@ -1939,6 +1957,7 @@ export class GameEngine {
       // the agreed price, adjusted by how much money the caller has
       const doubled = this.happening?.id === "boss";
       this.deals++;
+      if (this.deals >= HUNT.deals) this.findPiece(p);
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
       const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
@@ -2625,6 +2644,7 @@ export class GameEngine {
       paul: this.talents,
       rita: this.ritaWeek,
       jingle: this.jingle,
+      hunt: this.hunt,
       egg: this.egg?.warm ?? -1,
       eggWeek: this.eggWeek,
       styles: this.styles,
@@ -2662,6 +2682,7 @@ export class GameEngine {
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
+    this.hunt = s.hunt;
     this.egg = s.egg < 0 ? null : { taps: 0, warm: s.egg };
     this.eggWeek = s.eggWeek;
     this.styles = s.styles;
@@ -2717,6 +2738,7 @@ export class GameEngine {
     this.paulOffer = [];
     this.ritaWeek = 0;
     this.project = "";
+    this.hunt = null;
     this.egg = this.hatched = null;
     this.eggWeek = 0;
     this.pets = [];
@@ -3709,6 +3731,7 @@ export class GameEngine {
         this.report("hack", { p: p.name, c: shortName(call.persona.name) });
         this.log.hacked({ id: p.id, name: p.name });
         this.styles.hack++;
+        this.findPiece(p);
       }
     }
     this.touch();
@@ -3940,6 +3963,7 @@ export class GameEngine {
     const intel = this.hiddenIntel(call)[0];
     if (intel) {
       call.intel.push({ id: intel.id, label: intel.label, by: this.world.intern.name, used: false });
+      this.findPiece(undefined);
       this.notes.files.push({ caller: shortName(call.persona.name), label: intel.label });
       call.messages.push(this.sys(`🔓 ${this.world.intern.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
       this.event({ kind: "intel", callId: call.id, playerId: call.playerId, label: intel.label, intern: true });
@@ -4103,6 +4127,46 @@ export class GameEngine {
     this.event({ kind: "curio", id, playerId: p.id, price });
     this.io.stat?.({ e: "curio", id, price });
     this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
+    this.handOutSave();
+    this.touch();
+  }
+
+  /* the treasure map */
+  private hunt: Hunt | null = null;
+  private dug = false;
+  private pieceToday = false;
+  private newHunt() {
+    this.dug = this.pieceToday = false;
+    if (this.daily || this.day < HUNT.fromDay || (this.hunt && !(this.hunt.won && this.hunt.week < this.week))) return;
+    this.hunt = { ...bury(() => this.io.random(), this.hunt?.room), found: 0, marks: {}, holes: [], won: 0, week: this.week };
+  }
+  private findPiece(p: Player | undefined) {
+    const h = this.hunt;
+    if (!h || h.won || this.pieceToday || this.finale || h.found >= HUNT.clues) return;
+    this.pieceToday = true;
+    const clue = clueOf(h.clues[h.found++])!;
+    this.systemChat(`🗺️ ${p?.name ?? this.world.intern.name} ${this.L("hat ein Stück Schatzkarte gefunden", "has found a piece of a treasure map")} (${h.found}/${HUNT.clues}): ${this.L("«", "“")}${clue.text[this.lang]}${this.L("»", "”")}`);
+    this.event({ kind: "piece", playerId: p?.id ?? "", n: h.found });
+    this.touch();
+  }
+  private onDig(room: string) {
+    const h = this.hunt;
+    const x = roomOf(room);
+    if (!h || !x || h.won || this.dug || !h.found || (this.phase !== "review" && this.phase !== "shop") || h.holes.includes(room)) return;
+    this.dug = true;
+    const amount = room === h.room ? chestOf(h.found, h.holes.length, this.priceFactor) : 0;
+    if (amount) {
+      h.won = amount;
+      h.week = this.week;
+      this.wallet += amount;
+      this.systemChat(this.L(`🏆 Der Schatz! Er lag hier: ${x.name.de}. +${amount} Bro-Bucks in die Kasse!`, `🏆 The treasure! It was here: ${x.name.en}. +${amount} Bro-Bucks for the till!`));
+      this.setBoss(this.L("Ein SCHATZ?! In MEINER Firma?! … Halbe-halbe?", "A TREASURE?! In MY company?! … Fifty-fifty?"));
+    } else {
+      h.holes.push(room);
+      delete h.marks[room];
+      this.systemChat(`⛏️ ${x.name[this.lang]}: ${x.junk[this.lang]}`);
+    }
+    this.event({ kind: "dug", room, amount, clues: h.found });
     this.handOutSave();
     this.touch();
   }
@@ -4368,6 +4432,7 @@ export class GameEngine {
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       jingle: this.jingle,
+      hunt: this.hunt && (this.hunt.found || this.hunt.won) ? { clues: this.hunt.clues.slice(0, this.hunt.found), marks: { ...this.hunt.marks }, holes: [...this.hunt.holes], canDig: (this.phase === "review" || this.phase === "shop") && !this.dug && !this.hunt.won, chest: chestOf(this.hunt.found, this.hunt.holes.length, this.priceFactor), won: this.hunt.won ? { room: this.hunt.room, amount: this.hunt.won } : null } : null,
       nest: { egg: this.egg && { ...this.egg }, pets: this.pets.map((p) => ({ ...p })), fresh: this.phase === "review" || this.phase === "shop" ? this.hatched : null },
       project: this.project,
       built: this.built,

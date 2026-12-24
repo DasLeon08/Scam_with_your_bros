@@ -2229,3 +2229,29 @@ button.pa-word:hover { transform: translateY(-1px); } button.pa-word.on { backgr
 .phone .modal.quiz { width: calc(100% - 18px); } .phone .qz-options { grid-template-columns: 1fr; gap: 8px; } .phone .qz-options button { min-height: 52px; }
 .phone .quiz h2 { font-size: 21px; } .phone .qz-boss svg { width: 68px; height: 68px; } .phone .qz-boss p { font-size: 15.5px; padding: 8px 12px; }
 .wide .modal.quiz { width: 640px; gap: 7px; } .wide .qz-options { grid-template-columns: 1fr 1fr; } .wide .qz-options button { min-height: 46px; } .wide .qz-boss svg { width: 52px; height: 52px; }
+
+/* the treasure map */
+.map-btn { background: #f6e2b5; } .map-btn:hover { background: #efd498; }
+.thing.t-map { position: relative; align-self: flex-end; } .t-map span { font-size: 40px; line-height: 1.1; display: block; } .t-map i { position: absolute; right: -4px; bottom: -4px; font: 900 11px "Nunito", system-ui, sans-serif; background: var(--mustard); border: 2px solid var(--ink); border-radius: 99px; padding: 0 5px; }
+.modal.hunt { width: 960px; max-height: 700px; overflow-y: auto; padding: 14px 18px; gap: 10px; text-align: left; background: #f4dfb0; }
+.modal.hunt > * { flex: none; }
+.hm { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; }
+.hm-house { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; border: 4px solid var(--ink); border-radius: 12px; background: #8a5f3a; padding: 6px; }
+.hm-room { position: relative; font: inherit; color: var(--ink); display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 104px; border: 2.5px solid var(--ink); border-radius: 8px; padding: 5px 4px; cursor: pointer; background: #fff6dd; }
+.hm-room.f3 { background: #cdeaff; } .hm-room.f0 { background: #d9cfc4; }
+.hm-em { font-size: 30px; line-height: 1.1; } .hm-room b { font-size: 14px; line-height: 1.1; } .hm-traits { display: flex; gap: 2px; font-size: 13.5px; } .hm-traits i { font-style: normal; }
+.hm-room.picked { outline: 5px solid #ff5d8f; outline-offset: -1px; z-index: 1; }
+.hm-room.out > * { opacity: .28; } .hm-room.out::after { content: "✗"; position: absolute; inset: 0; display: grid; place-items: center; font: 400 74px "Lilita", system-ui, sans-serif; color: #d6362b; opacity: .8; }
+.hm-room.maybe { background: #ffe27a; } .hm-room.maybe::after { content: "?"; position: absolute; right: 8px; top: 2px; font: 400 30px "Lilita", system-ui, sans-serif; color: #b3261e; }
+.hm-room.hole { background: #b7a48f; } .hm-room.won { background: #aef0cd; }
+.hm-notes { display: grid; gap: 9px; align-content: start; }
+.hm-note { margin: 0; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 3px 14px 4px 12px; padding: 9px 12px; font-size: 15px; font-weight: 800; line-height: 1.3; box-shadow: 2px 3px 0 rgba(27, 21, 48, .3); }
+.hm-note.n0, .hm-note.n2 { rotate: -1.2deg; } .hm-note.n1, .hm-note.n3 { rotate: 1deg; }
+.hm-note.none { background: rgba(255, 250, 240, .4); border-style: dashed; box-shadow: none; color: #6b5636; font-size: 13.5px; }
+.hm-legend { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px; font-weight: 800; }
+.hm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 46px; background: #fffaf0; border: 3px solid var(--ink); border-radius: 14px; padding: 7px 14px; }
+.hm-bar > b { font: 400 20px "Lilita", system-ui, sans-serif; } .hm-win { margin: 0; font-size: 18px; font-weight: 900; }
+.phone .modal.hunt { width: calc(100% - 16px); max-height: calc(100% - 16px); padding: 10px; gap: 8px; }
+.phone .hm { grid-template-columns: 1fr; gap: 10px; } .phone .hm-room { min-height: 74px; padding: 3px 2px; } .phone .hm-em { font-size: 23px; } .phone .hm-room b { font-size: 12.5px; } .phone .hm-traits { font-size: 11.5px; gap: 1px; } .phone .hm-room.out::after { font-size: 54px; }
+.phone .hm-note { font-size: 14px; padding: 6px 10px; } .phone .hunt h2 { font-size: 20px; } .phone .hm-bar { position: sticky; bottom: -10px; z-index: 2; } .phone .hm-bar .btn { flex: 1; font-size: 14px; padding: 5px 6px; white-space: nowrap; } .phone .hm-bar > b { flex-basis: 100%; font-size: 17px; }
+.wide .hm { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .wide .hm-room { min-height: 62px; }

@@ -30,6 +30,8 @@ export const BADGES: Badge[] = [
   b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("team", "bronze", "photo", "📸", 1, ["Bitte lächeln", "Sei auf einem Teamfoto"], ["Say Cheese", "Be in a team photo"]),
   b("team", "silver", "quiz", "🧠", 1, ["Streber", "Beantworte in Brunos Quiz jede Frage richtig"], ["Swot", "Answer every question in Bruno's quiz right"]),
+  b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
+  b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "hatch", "🥚", 1, ["Glucke", "Lass ein Ei schlüpfen"], ["Mother Hen", "Hatch an egg"]),
   b("office", "gold", "zoo", "🐾", 4, ["Bürozoo", "Finde vier verschiedene Haustiere"], ["Office Zoo", "Find four different pets"]),
   b("office", "gold", "builder", "🏗️", 1, ["Richtfest", "Stellt ein Grossprojekt fertig"], ["Topping Out", "Finish a big project"]),
@@ -190,6 +192,10 @@ export class BadgeWatcher {
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
     if (e.kind === "photo") this.bump("photo");
+    if (e.kind === "dug" && e.amount) {
+      this.bump("treasure");
+      if (e.clues <= 2) this.bump("nose");
+    }
     if (e.kind === "built" && e.mishap < 0 && e.stage >= PROJECT.costs.length) this.bump("builder");
     if (e.kind === "tape" && e.playerId === me && e.what === "right") this.bump("tape");
     if (e.kind === "tape" && e.playerId === me && e.what === "trap") this.bump("trapped");

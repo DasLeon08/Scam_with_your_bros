@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  roomOf,
   MISHAPS,
   PROJECT,
   projectOf,
@@ -111,6 +112,7 @@ import { buildingSite } from "./project";
 import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { drawQuiz } from "./quiz";
+import { closeMap, drawMap, huntStrip, pickRoom, pickedRoom } from "./treasure";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -594,14 +596,25 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "piece":
+      sfx.intel();
+      toast(`🗺️ ${L(`Ein Stück Schatzkarte! ${e.n} von 4. Tippt im Büro auf die Karte.`, `A piece of a treasure map! ${e.n} of 4. Tap the map at the office.`)}`, "good");
+      break;
+    case "dug": {
+      const x = roomOf(e.room)!;
+      if (e.amount) sfx.fireworks();
+      else sfx.oops();
+      toast(e.amount ? `🏆 ${L("DER SCHATZ", "THE TREASURE")}! ${x.name[uiLang()]}: +${e.amount} BB` : `⛏️ ${x.name[uiLang()]}: ${x.junk[uiLang()]}`, e.amount ? "good" : "");
+      break;
+    }
     case "built": {
       const p = projectOf(e.id)!;
       if (e.mishap >= 0) {
         sfx.oops();
-        toast(`🚧 ${esc(MISHAPS[e.mishap][uiLang()])} −${e.cost} BB`, "bad");
+        toast(`🚧 ${MISHAPS[e.mishap][uiLang()]} −${e.cost} BB`, "bad");
       } else {
         (e.stage >= PROJECT.costs.length ? sfx.fireworks : sfx.cash)();
-        toast(`${p.emoji} ${e.stage >= PROJECT.costs.length ? esc(p.done[uiLang()]) : `${L("Fertig", "Finished")}: ${esc(p.stages[e.stage - 1].name[uiLang()])}`}`, "good");
+        toast(`${p.emoji} ${e.stage >= PROJECT.costs.length ? p.done[uiLang()] : `${L("Fertig", "Finished")}: ${p.stages[e.stage - 1].name[uiLang()]}`}`, "good");
       }
       break;
     }
@@ -617,7 +630,7 @@ function onEvent(e: GameEvent) {
       break;
     }
     case "tape": {
-      const n = esc(e.name);
+      const n = e.name;
       if (e.what === "trap") {
         sfx.oops();
         toast(`🪤 ${L(`${who} ist auf «${n}» hereingefallen. Ein Callcenter! ${e.amount ? `−${e.amount} BB` : "Zum Glück ist die Kasse leer."}`, `${who} fell for “${n}”. A call centre! ${e.amount ? `−${e.amount} BB` : "Luckily, the till is empty."}`)}`, "bad");
@@ -710,6 +723,7 @@ function render(again = false) {
   }
   screen.update();
   if ($(".photo-modal")) booth?.update();
+  if ($(".hunt") && S) drawMap($("#overlay")!, S, isHost(), esc);
   // the quiz lies on top for everybody, until they close it
   if (S?.quiz && quizClosed !== `${S.code}:${S.day}`) {
     if ($("#overlay") && (!$("#overlay")!.innerHTML || $(".quiz"))) drawQuiz($("#overlay")!, S, me, esc);
@@ -2172,6 +2186,7 @@ function mountReview(): Mounted {
         <table class="${r.rows.length > 5 ? "dense" : ""}"><tr><th>Bro</th><th>${L("Anrufe", "Calls")}</th><th>${L("Erfolge", "Deals")}</th><th>Hacks</th><th>${L("Tipps", "Tips")}</th><th>Bro-Bucks</th><th>${L("Auszeichnung", "Award")}</th></tr>
           ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28, row.hat)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.tips}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
         </table>
+        ${huntStrip(S!)}
         ${S!.quizReady ? (isHost() ? `<button class="quiz-btn" data-act="quiz"><span>🧠</span><div><b>${L("Brunos Quiz", "Bruno's quiz")}</b><small>${L("Was ist heute wirklich passiert? Jede richtige Antwort bringt Bro-Bucks.", "What really happened today? Every right answer brings Bro-Bucks.")}</small></div><span style="margin-left:auto">▶</span></button>` : `<p class="hint">🧠 ${L("Der Host kann Brunos Quiz starten.", "The host can start Bruno's quiz.")}</p>`) : ""}
         <div class="notes ${r.daily ? "three" : ""}">
           <div><b class="display" style="font-size:17px">${L(`📝 Notizen vom Chef`, `📝 The boss' notes`)}</b><br>${r.notes.map(esc).join("<br>")}${r.best ? `<div class="line-day">🏅 ${qu(esc(short(r.best.text, 70)))} <button class="btn xs ghost" data-act="card" data-v="day">🖼️ ${L("Als Bild", "As a picture")}</button></div>` : ""}</div>
@@ -2481,6 +2496,28 @@ stage.addEventListener("click", async (e) => {
       break;
     case "build":
       send({ t: "build", cheap: v === "cheap" });
+      break;
+    case "map":
+      if (S?.hunt && $("#overlay")) {
+        closeMap();
+        drawMap($("#overlay")!, S, isHost(), esc);
+      }
+      break;
+    case "mapclose":
+      closeMap();
+      $("#overlay")!.innerHTML = "";
+      break;
+    case "maproom":
+      sfx.tap();
+      pickRoom(v);
+      drawMap($("#overlay")!, S!, isHost(), esc);
+      break;
+    case "mapmark":
+      sfx.tap();
+      send({ t: "mark", room: pickedRoom(), mark: S?.hunt?.marks[pickedRoom()] === v ? "" : (v as "x" | "?") });
+      break;
+    case "mapdig":
+      send({ t: "dig", room: pickedRoom() });
       break;
     case "quiz":
       quizClosed = "";

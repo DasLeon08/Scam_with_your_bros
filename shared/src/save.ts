@@ -10,6 +10,7 @@ import { COURSE, isCourse, type CourseId } from "./courses";
 import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
 import { cleanJingle } from "./jingle";
+import { HUNT, ROOMS, clueOf, left as roomsLeft, roomOf } from "./treasure";
 import { EGG, noStyles, petKind, petName, type Pet, type Styles } from "./pets";
 import { PROJECT, PROJECTS, projectOf, type Built, type ProjectId } from "./projects";
 import { PAIRS } from "./pairs";
@@ -58,6 +59,8 @@ export interface SaveGame {
   eggWeek: number;
   styles: Styles;
   pets: Pet[];
+  /** The treasure hunt, as far as it is. */
+  hunt: Hunt | null;
   /** The hold music (see jingle.ts). */
   jingle: string;
   /** What Paul has learned. */
@@ -75,6 +78,25 @@ const int = (x: unknown, lo: number, hi: number, or = lo) => (typeof x === "numb
 const list = (x: unknown, max: number): unknown[] => (Array.isArray(x) ? x.slice(0, max) : []);
 const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 const STATS: (keyof PlayerStats)[] = ["calls", "wins", "bucks", "hacks", "hangups", "baited", "tips", "handovers"];
+
+export interface Hunt {
+  room: string;
+  clues: string[];
+  /** How many pieces of the map have turned up. */
+  found: number;
+  marks: Record<string, "x" | "?">;
+  holes: string[];
+  won: number;
+  week: number;
+}
+function cleanHunt(raw: unknown): Hunt | null {
+  const h = obj(raw);
+  const clues = list(h.clues, HUNT.clues).filter((c): c is string => !!clueOf(c));
+  const rooms = roomsLeft(clues);
+  if (clues.length !== HUNT.clues || rooms.length !== 1 || rooms[0].id !== h.room) return null;
+  const marks = obj(h.marks);
+  return { room: rooms[0].id, clues, found: int(h.found, 0, HUNT.clues), marks: Object.fromEntries(ROOMS.flatMap((x) => (marks[x.id] === "x" || marks[x.id] === "?" ? [[x.id, marks[x.id] as "x" | "?"]] : []))), holes: [...new Set(list(h.holes, ROOMS.length).filter((x): x is string => !!roomOf(x) && x !== rooms[0].id))], won: int(h.won, 0, 99_999), week: int(h.week, 0, 9999) };
+}
 
 /** Takes over what makes sense; null if it is no save at all. */
 export function cleanSave(raw: unknown): SaveGame | null {
@@ -120,6 +142,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     courseOffer: [...new Set(list(s.courseOffer, COURSE.offer).filter(isCourse))].filter((id) => !list(s.courses, 30).includes(id)),
     cabinet: list(s.cabinet, 40).flatMap((x) => (curioOf(obj(x).id) ? [{ id: String(obj(x).id), worth: int(obj(x).worth, 10, 5000) }] : [])).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
     rita: int(s.rita, 0, 9999),
+    hunt: cleanHunt(s.hunt),
     jingle: cleanJingle(s.jingle),
     egg: int(s.egg, -1, EGG.shifts, -1),
     eggWeek: int(s.eggWeek, 0, 9999),

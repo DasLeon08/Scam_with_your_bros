@@ -62,7 +62,7 @@ export const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "p
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.project, JSON.stringify([s.built, s.nest]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -90,7 +90,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const floors = rows(FLOOR, 6);
   const sign = `<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span>`;
   return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    ${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}`}</div>`).join("")}</div>${vitrine(s)}`;
+    ${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}${s.hunt && !s.hunt.won ? `<button class="thing t-map" data-act="map" title="${L("Die Schatzkarte", "The treasure map")}" aria-label="${L("Die Schatzkarte", "The treasure map")}"><span>🗺️</span><i>${s.hunt.clues.length}/4</i></button>` : ""}`}</div>`).join("")}</div>${vitrine(s)}`;
 }
 
 /** The cabinet of curiosities: a compartment for each kind, lit up as soon as there are three. */

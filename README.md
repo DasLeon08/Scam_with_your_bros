@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 50 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 52 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -241,6 +241,12 @@ Lücken. Worum es geht, erfährt man erst beim Vorlesen, auch der Browser weiss 
 passiert ist («Was habt ihr Gustav verkauft?», «Wer hat das gesagt?»). Alle antworten gleichzeitig und für sich, danach sieht
 man, wer was getippt hat. Jede richtige Antwort bringt Bro-Bucks in die Team-Kasse. Fragen gibt es nur, wenn sie genau eine
 richtige Antwort haben, und die Lösung verlässt den Server erst bei der Auflösung. Alles dazu: `server/src/quiz.ts`.
+
+**🗺️ Die Schatzkarte (ab Tag 2).** Irgendwo bei Bros Inc. liegt eine Truhe. In jeder Schicht taucht ein Stück Karte mit einem
+Hinweis auf (nach dem ersten Hack oder nach drei Deals): «Nehmt eine Kerze mit. Eine Steckdose sucht ihr dort vergeblich.»
+Auf dem Plan mit zwölf Räumen streicht das Team gemeinsam durch, was nicht passt, und gräbt nach der Schicht, einmal pro Tag.
+Vier Hinweise führen immer zu genau einem Raum, aber wer früher richtig gräbt, findet mehr in der Truhe. In der Woche nach dem
+Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `shared/src/treasure.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -505,6 +511,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Schatzkarte:** Zu zweit Räume streichen, einmal daneben graben, am nächsten Tag die Truhe finden.
 - **Brunos Quiz:** Zu zweit antworten, einer liegt falsch, das Geld landet in der Kasse.
 - **Handy quer:** Vom Titel bis zum Schaufenster im Querformat, ein Anruf mit Reitern, und zurück ins Hochformat.
 - **Abendzeitung:** Zu zweit Wörter abgeben, Vorlesen, ein Herz, die fertige Ausgabe.
