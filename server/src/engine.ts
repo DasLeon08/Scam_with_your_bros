@@ -1,4 +1,11 @@
 import {
+  EGG,
+  hatch,
+  noStyles,
+  petKind,
+  petName,
+  petPerks,
+  type Pet,
   MISHAPS,
   PROJECT,
   buildCost,
@@ -848,6 +855,17 @@ export class GameEngine {
       case "photo":
         this.onPhoto(p);
         break;
+      case "petname": {
+        const pet = Number.isInteger(msg.index) ? this.pets[msg.index] : undefined;
+        const name = pet && this.phase !== "day" ? petName(msg.name, this.lang) : "";
+        if (pet && name) {
+          pet.name = name;
+          this.systemChat(`${petKind(pet.id)!.emoji} ${this.L("Unser Haustier heisst jetzt", "Our pet is now called")} ${name}.`);
+          this.handOutSave();
+          this.touch();
+        }
+        break;
+      }
       case "pretend":
         this.onPretend(p, msg.callId, msg.yes === true);
         break;
@@ -1097,6 +1115,7 @@ export class GameEngine {
     this.tellHold();
     this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
+    this.layEgg();
     this.fillTape();
     if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
@@ -1242,6 +1261,7 @@ export class GameEngine {
     };
     if (!this.daily) {
       this.wallet += this.bucks;
+      this.hatchEgg();
       const visitors = visitorsPay(this.built, this.priceFactor);
       if (visitors) {
         this.wallet += visitors;
@@ -1429,7 +1449,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * this.petHelp.wait * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
       suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1470,10 +1490,10 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
-      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
+      endsAt: now + (RULES.callSeconds + this.petHelp.seconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
       ended: false,
       endedAt: 0,
       turns: 0,
@@ -1753,7 +1773,14 @@ export class GameEngine {
         extra.push(this.L("− Katerstimmung", "− feeling down"));
       }
     }
+    this.styles.talk += countWords(spoken);
+    if (reply.landed?.includes("flatter") || reply.landed?.includes("polite") || reply.landed?.includes("empathy")) this.styles.polite++;
+    if (reply.landed?.includes("joke") && this.petHelp.joke) {
+      delta += this.petHelp.joke;
+      extra.push(`+ ${this.pets.find((x) => x.id === "duck")!.name} ${this.L("lacht mit", "is laughing, too")} 🦆`);
+    }
     if (reply.landed?.includes("joke")) {
+      this.styles.joke++;
       this.advance("jokes");
       if (this.owned.includes("disco")) {
         delta += FURNITURE.disco;
@@ -1878,7 +1905,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -1981,6 +2008,8 @@ export class GameEngine {
     call.endedAt = this.io.now();
     call.outcome = outcome;
     if (outcome !== "dropped") this.outcomes.push(outcome);
+    if (outcome === "hangup" || outcome === "timeout") this.styles.grump++;
+    if (outcome === "paid" || outcome === "played") this.styles.money++;
     if (outcome === "hangup" || outcome === "timeout") {
       if (this.has("rush")) this.coldUntil = this.io.now() + COURSE.rushSeconds * 1000;
       if (this.has("insurance") && !this.finale) {
@@ -2558,6 +2587,10 @@ export class GameEngine {
       paul: this.talents,
       rita: this.ritaWeek,
       jingle: this.jingle,
+      egg: this.egg?.warm ?? -1,
+      eggWeek: this.eggWeek,
+      styles: this.styles,
+      pets: this.pets,
       project: this.project,
       built: this.built,
       best: this.best,
@@ -2591,6 +2624,11 @@ export class GameEngine {
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
+    this.egg = s.egg < 0 ? null : { taps: 0, warm: s.egg };
+    this.eggWeek = s.eggWeek;
+    this.styles = s.styles;
+    this.pets = s.pets;
+    this.hatched = null;
     this.project = s.project;
     this.built = s.built;
     this.paulOffer = [];
@@ -2641,6 +2679,10 @@ export class GameEngine {
     this.paulOffer = [];
     this.ritaWeek = 0;
     this.project = "";
+    this.egg = this.hatched = null;
+    this.eggWeek = 0;
+    this.pets = [];
+    this.styles = noStyles();
     this.built = {};
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
@@ -3568,7 +3610,7 @@ export class GameEngine {
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
     const now = this.io.now();
-    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0) + (this.perk("beast") ? CURIO_PERK.beastSeconds : 0) + (this.omen?.hack ?? 0);
+    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0) + (this.perk("beast") ? CURIO_PERK.beastSeconds : 0) + (this.omen?.hack ?? 0) + this.petHelp.hack;
     this.hacks.set(p.id, { ...newGame(this.nextGame(p), () => this.io.random(), this.lang, now), callId, playerId: p.id, endsAt: now + secs * 1000, result: null, closeAt: 0 });
     this.touch();
   }
@@ -3605,6 +3647,7 @@ export class GameEngine {
         this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
         this.report("hack", { p: p.name, c: shortName(call.persona.name) });
         this.log.hacked({ id: p.id, name: p.name });
+        this.styles.hack++;
       }
     }
     this.touch();
@@ -3738,15 +3781,18 @@ export class GameEngine {
   /** Sounds and pokes: only fun, but not too much of it. */
   private onFun(p: Player, event: { kind: "horn"; id: unknown } | { kind: "poke"; id: unknown }) {
     const now = this.io.now();
-    if (now - p.lastFun < FUN.player * 1000 || now - this.lastFun < FUN.room * 1000) return;
+    // everybody can keep the egg warm at the same time
+    const egg = event.kind === "poke" && event.id === "egg";
+    if (now - p.lastFun < (egg ? 1 : FUN.player) * 1000 || (!egg && now - this.lastFun < FUN.room * 1000)) return;
     if (event.kind === "horn") {
       const horn = HORNS.find((x) => x.id === event.id);
       if (!horn) return;
       this.event({ kind: "horn", playerId: p.id, id: horn.id });
       if (++this.air.horns === RADIO.loud) this.report("horns");
     } else {
-      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "project" && this.project))) return;
+      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "project" && this.project) || (event.id === "egg" && this.egg) || (/^pet\d$/.test(event.id) && this.pets[Number(event.id[3])]))) return;
       this.advance("pet");
+      if (event.id === "egg") this.warmEgg();
       if (event.id === "pigeon" && ++this.air.pokes === RADIO.pokes) this.report("pokes");
       this.event({ kind: "poke", playerId: p.id, id: event.id, line: Math.floor(this.io.random() * 1000) });
     }
@@ -3999,6 +4045,43 @@ export class GameEngine {
     this.touch();
   }
 
+  /* the egg */
+  private egg: { taps: number; warm: number } | null = null;
+  private eggWeek = 0;
+  private styles = noStyles();
+  private pets: Pet[] = [];
+  private hatched: { index: number; n: number } | null = null;
+  /** On the shift of the day everybody has the same chances, and the big client isn't fond of animals. */
+  private get petHelp() {
+    return petPerks(this.daily || this.finale ? [] : this.pets);
+  }
+  private layEgg() {
+    this.hatched = null;
+    if (this.egg) this.egg.taps = 0;
+    if (this.daily || this.egg || this.day < EGG.fromDay || this.eggWeek >= this.week || this.pets.length >= EGG.most) return;
+    this.egg = { taps: 0, warm: 0 };
+    this.eggWeek = this.week;
+    this.styles = noStyles();
+    this.systemChat(this.L("🥚 Im Büro liegt ein Ei! Niemand will es gewesen sein. Tippt es an, damit es warm bleibt.", "🥚 There's an egg at the office! Nobody admits to anything. Tap it to keep it warm."));
+  }
+  private warmEgg() {
+    if (!this.egg || this.phase !== "day" || this.egg.taps >= EGG.taps) return;
+    if (++this.egg.taps === EGG.taps) {
+      this.egg.warm++;
+      this.systemChat(this.egg.warm >= EGG.shifts ? this.L("🥚 Es knackt! Nach dieser Schicht passiert etwas.", "🥚 It's cracking! Something will happen after this shift.") : this.L("🥚 Das Ei ist schön warm. Morgen nochmal!", "🥚 The egg is nice and warm. Once more tomorrow!"));
+    }
+    this.touch();
+  }
+  private hatchEgg() {
+    if (!this.egg || this.egg.warm < EGG.shifts) return;
+    const { id, n } = hatch(this.styles, this.pets.map((p) => p.id));
+    const kind = petKind(id)!;
+    this.pets = [...this.pets, { id, name: kind.name[this.lang] }];
+    this.hatched = { index: this.pets.length - 1, n };
+    this.egg = null;
+    this.systemChat(`🐣 ${this.L("Es ist geschlüpft", "It has hatched")}: ${kind.emoji} ${kind.kind[this.lang]}, ${kind.why[this.lang].replace("{n}", String(n))}.`);
+  }
+
   /* the building site */
   private project: ProjectId | "" = "";
   private built: Built = {};
@@ -4184,6 +4267,7 @@ export class GameEngine {
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       jingle: this.jingle,
+      nest: { egg: this.egg && { ...this.egg }, pets: this.pets.map((p) => ({ ...p })), fresh: this.phase === "review" || this.phase === "shop" ? this.hatched : null },
       project: this.project,
       built: this.built,
       hold: this.phase === "day" ? (this.hold?.id ?? "") : "",

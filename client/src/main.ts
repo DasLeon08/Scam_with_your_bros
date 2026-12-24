@@ -108,6 +108,7 @@ import { musicOn, setOurs, setTune, toggleMusic, type Tune } from "./music";
 import { composer, type Composer } from "./composer";
 import { photoBooth, type PhotoBooth } from "./photo";
 import { buildingSite } from "./project";
+import { showHatch } from "./pets";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -646,7 +647,7 @@ function onEvent(e: GameEvent) {
       if (!$("#office-room")) break;
       sfx.poke();
       chatterAt = Date.now() + 12_000;
-      pokeThing(stage, e.id, lineOf(e.id, e.line));
+      pokeThing(stage, e.id, lineOf(e.id, e.line, S));
       break;
     case "sabotage":
       sfx.alarm();
@@ -669,6 +670,16 @@ interface Mounted {
 let screen: Mounted | null = null;
 
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
+let seenHatch = "";
+/** Once the badges have flown past, so that nobody misses it. */
+function hatchSoon(tries: number) {
+  setTimeout(() => {
+    const box = $("#overlay");
+    if (!box || !S?.nest.fresh) return;
+    if (tries && (box.innerHTML || $("#toasts")?.childElementCount)) return hatchSoon(tries - 1);
+    if (!box.innerHTML) showHatch(box, S, (index, name) => send({ t: "petname", index, name }));
+  }, 700);
+}
 function render(again = false) {
   const key = !S ? "title" : S.phase;
   for (const b of ["moon", "ship", "volcano", "train"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
@@ -684,6 +695,12 @@ function render(again = false) {
   }
   screen.update();
   if ($(".photo-modal")) booth?.update();
+  // the egg: once per hatching, and only if nothing else lies on top
+  const born = S?.nest.fresh ? `${S.code}:${S.day}:${S.nest.fresh.index}` : "";
+  if (born && born !== seenHatch) {
+    seenHatch = born;
+    hatchSoon(16);
+  }
   if (composing && S) composing.box.isConnected && composing.box.querySelector(".cp") ? composing.update(S.jingle) : stopComposing();
   if ($(".course-modal")) S?.courseOffer.length ? showCourses() : ($("#overlay")!.innerHTML = "");
   showHint();

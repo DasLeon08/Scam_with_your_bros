@@ -29,6 +29,8 @@ export const BADGES: Badge[] = [
   b("phone", "silver", "places", "🍕", 4, ["Multitalent", "Spiel bei vier verschiedenen Verwählten überzeugend mit"], ["Jack of All Trades", "Play along convincingly with four different wrong numbers"]),
   b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("team", "bronze", "photo", "📸", 1, ["Bitte lächeln", "Sei auf einem Teamfoto"], ["Say Cheese", "Be in a team photo"]),
+  b("office", "silver", "hatch", "🥚", 1, ["Glucke", "Lass ein Ei schlüpfen"], ["Mother Hen", "Hatch an egg"]),
+  b("office", "gold", "zoo", "🐾", 4, ["Bürozoo", "Finde vier verschiedene Haustiere"], ["Office Zoo", "Find four different pets"]),
   b("office", "gold", "builder", "🏗️", 1, ["Richtfest", "Stellt ein Grossprojekt fertig"], ["Topping Out", "Finish a big project"]),
   b("office", "silver", "styles", "🎹", 5, ["Hofkomponist", "Spiel Schichten mit fünf verschiedenen Warteschleifen"], ["Court Composer", "Play shifts with five different kinds of hold music"]),
   b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
@@ -163,6 +165,10 @@ export class BadgeWatcher {
         if (r.rows.length >= 5) this.bump("crowd");
         if (next.branch !== "office") this.add("branches", next.branch);
       }
+    }
+    if (next.nest.fresh && !prev.nest?.fresh) {
+      this.bump("hatch");
+      this.add("zoo", next.nest.pets[next.nest.fresh.index].id);
     }
     if (next.phase === "day" && next.hold) this.add("styles", next.hold);
     if (next.phase !== "lobby") for (const id of next.courses) this.add("courses", id);

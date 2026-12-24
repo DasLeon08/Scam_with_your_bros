@@ -14,6 +14,7 @@ import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
+import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
 import type { PlaceId } from "./wrong";
@@ -601,6 +602,8 @@ export interface RoomState {
   omen: Effect | null;
   /** What is on the answering machine. */
   tape: TapeView[];
+  /** The egg (taps this shift, warm shifts so far) and the animals. fresh: just hatched, and how often they did what decided it. */
+  nest: { egg: { taps: number; warm: number } | null; pets: Pet[]; fresh: { index: number; n: number } | null };
   /** The building site. */
   project: ProjectId | "";
   built: Built;
@@ -700,6 +703,8 @@ export type ClientMsg =
   /** The building site (host): pick a project ("" = pick again), or build the next stage. */
   | { t: "project"; id: string }
   | { t: "build"; cheap: boolean }
+  /** A name for an animal. */
+  | { t: "petname"; index: number; name: string }
   /** Wrong number: play along, or say so. */
   | { t: "pretend"; callId: string; yes: boolean }
   /** Notes for the hold music, painted or rubbed out. */

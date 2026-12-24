@@ -10,6 +10,7 @@ import { COURSE, isCourse, type CourseId } from "./courses";
 import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
 import { cleanJingle } from "./jingle";
+import { EGG, noStyles, petKind, petName, type Pet, type Styles } from "./pets";
 import { PROJECT, PROJECTS, projectOf, type Built, type ProjectId } from "./projects";
 import { PAIRS } from "./pairs";
 import { talentOf, type TalentId } from "./paul";
@@ -52,6 +53,11 @@ export interface SaveGame {
   /** The building site: what is being built, and how far everything is. */
   project: ProjectId | "";
   built: Built;
+  /** The egg (how many warm shifts; -1 = none), the week it came, how the team has played since, and the animals. */
+  egg: number;
+  eggWeek: number;
+  styles: Styles;
+  pets: Pet[];
   /** The hold music (see jingle.ts). */
   jingle: string;
   /** What Paul has learned. */
@@ -115,6 +121,10 @@ export function cleanSave(raw: unknown): SaveGame | null {
     cabinet: list(s.cabinet, 40).flatMap((x) => (curioOf(obj(x).id) ? [{ id: String(obj(x).id), worth: int(obj(x).worth, 10, 5000) }] : [])).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
     rita: int(s.rita, 0, 9999),
     jingle: cleanJingle(s.jingle),
+    egg: int(s.egg, -1, EGG.shifts, -1),
+    eggWeek: int(s.eggWeek, 0, 9999),
+    styles: Object.fromEntries(Object.keys(noStyles()).map((k) => [k, int(obj(s.styles)[k], 0, 99_999)])) as Styles,
+    pets: list(s.pets, EGG.most).flatMap((x) => { const k = petKind(obj(x).id); return k ? [{ id: k.id, name: petName(obj(x).name, lang) || k.name[lang] }] : []; }),
     project: projectOf(s.project)?.id ?? "",
     built: Object.fromEntries(PROJECTS.flatMap((p) => { const n = int(obj(s.built)[p.id], 0, PROJECT.costs.length); return n ? [[p.id, n]] : []; })),
     paul: [...new Set(list(s.paul, 20).filter((id): id is TalentId => !!talentOf(id)))],

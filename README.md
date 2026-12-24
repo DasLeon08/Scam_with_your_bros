@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 47 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 49 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -225,6 +225,11 @@ Posen und Pannen: `shared/src/photo.ts`, Zeichnung: `client/src/photo.ts`.
 oder Bürostuhl-Riesenrad, je fünf Stufen. Die Fachfirma kostet den vollen Preis, Paul und Gudrun die Hälfte, dafür geht
 jedes dritte Mal etwas schief. Jede Stufe hilft auf Dauer (Besuchergeld, besser bezahlte Deals, geduldigere Anrufer), und
 das Projekt steht im Büro. Fertige Stufen bleiben, auch wenn man wechselt. Zahlen und Texte: `shared/src/projects.ts`.
+
+**🥚 Das Ei (ab Tag 2, jede Woche eins).** Eines Morgens liegt es im Büro. Wer es in zwei Schichten dreimal antippt, hält es
+warm, und nach Feierabend schlüpft es. Welches der sieben Tiere es ist, entscheidet die Spielweise: viele Witze (Lachente),
+Hacks (Hacker-Eule), Höflichkeit (Edelschwan), viel Aufgelegtes (Grantgans), viele Worte (Papagei), viele Deals (Schatzdrache)
+oder von allem etwas (Büro-Dino). Jedes hilft ein wenig, wohnt im Büro und bekommt einen Namen. Alles dazu: `shared/src/pets.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -488,6 +493,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Das Ei:** Zu zweit wärmen, dreimal anklopfen, der Lachente einen Namen geben.
 - **Baustelle:** Ein Denkmal beginnen, eine Panne mit Paul, und am nächsten Tag steht es im Büro.
 - **Teamfoto:** Posen zu zweit, Countdown auf beiden Geräten, und das Bild lässt sich herunterladen.
 - **Falsch verbunden:** Als Pizzeria vier Wünsche erfüllen, einer davon selbst getippt.

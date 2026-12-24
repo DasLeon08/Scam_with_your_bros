@@ -1,7 +1,8 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { stagesOf, EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { EGG_SAYS, petKind, stagesOf, EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { drawProject } from "./project";
+import { nest } from "./pets";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
@@ -50,8 +51,9 @@ const LINES: Record<string, [de: string, en: string][]> = {
   scheme_vacuum: [["Hast du den Besen gesehen? Sieht er nicht toll aus?", "Have you seen the broom? Doesn't it look great?"], ["Seufz. Ich sauge heute nur Liebesbriefe.", "Sigh. I only pick up love letters today."]],
   scheme_shadow: [["Ich parke hier nur kurz.", "I'm only parking here for a minute."], ["Bei Sonne bin ich gesprächiger.", "I'm more talkative when it's sunny."]],
 };
-export const lineOf = (id: string, n: number) => {
-  const all = LINES[id] ?? [["…", "…"]];
+export const lineOf = (id: string, n: number, S?: RoomState | null) => {
+  const pet = /^pet\d$/.test(id) ? petKind(S?.nest.pets[Number(id[3])]?.id) : undefined;
+  const all = (id === "egg" ? EGG_SAYS : pet?.says) ?? LINES[id] ?? [["…", "…"]];
   return L(...all[n % all.length]);
 };
 export const talkers = Object.keys(LINES);
@@ -60,7 +62,7 @@ export const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "p
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.project, JSON.stringify(s.built), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.project, JSON.stringify([s.built, s.nest]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -88,7 +90,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const floors = rows(FLOOR, 6);
   const sign = `<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span>`;
   return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    ${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>${vitrine(s)}`;
+    ${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}`}</div>`).join("")}</div>${vitrine(s)}`;
 }
 
 /** The cabinet of curiosities: a compartment for each kind, lit up as soon as there are three. */
