@@ -52,6 +52,15 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   drache: { pitch: 0.9, rate: 1 },
   funk: { pitch: 1.45, rate: 0.85 },
   flamm: { pitch: 0.45, rate: 1.15 },
+  pferd: { pitch: 0.9, rate: 1 },
+  karl: { pitch: 1.15, rate: 0.9 },
+  kalle: { pitch: 0.55, rate: 0.9 },
+  krone: { pitch: 0.7, rate: 0.85 },
+  kunibert: { pitch: 0.5, rate: 0.78 },
+  hops: { pitch: 1.6, rate: 1.25 },
+  wlan: { pitch: 1.2, rate: 1 },
+  petra: { pitch: 1.25, rate: 1 },
+  pit: { pitch: 0.75, rate: 1.1 },
 };
 
 let on = (() => {

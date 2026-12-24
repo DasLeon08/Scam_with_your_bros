@@ -55,7 +55,7 @@ export const BADGES: Badge[] = [
   b("phone", "gold", "jackpot", "💰", 1, ["Vierstellig", "Hol 1000 Bro-Bucks oder mehr mit einem einzigen Anruf"], ["Four Figures", "Get 1000 Bro-Bucks or more with a single call"]),
   b("phone", "bronze", "bargain", "🪙", 1, ["Schnäppchen", "Verkauf etwas für 100 Bro-Bucks oder weniger"], ["Bargain", "Sell something for 100 Bro-Bucks or less"]),
   b("phone", "silver", "vips", "💎", 5, ["Roter Teppich", "Überzeug fünf VIPs"], ["Red Carpet", "Convince five VIPs"]),
-  b("phone", "gold", "pairs", "💞", 2, ["Paartherapie", "Bring beide Paare dazu, sich einmal einig zu sein"], ["Couples Therapy", "Get both pairs to agree for once"]),
+  b("phone", "gold", "pairs", "💞", 3, ["Paartherapie", "Bring drei verschiedene Paare dazu, sich einmal einig zu sein"], ["Couples Therapy", "Get three different pairs to agree for once"]),
   b("phone", "silver", "schemes", "🎭", 8, ["Bauchladen", "Verkauf acht verschiedene Maschen"], ["Hawker's Tray", "Sell eight different schemes"]),
   b("phone", "gold", "angel", "😇", 1, ["Engelsgeduld", "Bring Reklamations-Rita dazu, zufrieden zu sein"], ["Patience of a Saint", "Make Complaints Rita content"]),
   b("phone", "bronze", "hangups", "🦏", 20, ["Dickes Fell", "Zwanzig Leute haben bei dir aufgelegt. Steh wieder auf"], ["Thick Skin", "Twenty people hung up on you. Get up again"]),

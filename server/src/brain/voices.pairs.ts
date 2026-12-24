@@ -1,8 +1,10 @@
 /** The two halves of the double calls in shared/src/pairs.ts, German and English. */
 import type { Voice } from "./voices";
 import type { Words } from "./voices.en";
+import { MORE_PAIR_VOICES, MORE_PAIR_WORDS_EN } from "./voices.pairs.more";
 
 export const PAIR_VOICES: Record<string, Voice> = {
+  ...MORE_PAIR_VOICES,
   hilde: {
     du: false, proofNeeded: 1, convincers: ["numbers", "reassure", "polite", "like"],
     weights: { numbers: 1.6, reassure: 1.5, polite: 1.3, calm: 0.8, joke: -1.4, gift: -0.4, pressure: 1.2, flatter: 0.3, slang: 1.4 }, annoyLimit: 5, payTrust: 60,
@@ -51,6 +53,7 @@ export const PAIR_VOICES: Record<string, Voice> = {
 };
 
 export const PAIR_WORDS_EN: Record<string, Words> = {
+  ...MORE_PAIR_WORDS_EN,
   hilde: {
     ask: { who: ["Who am I speaking to, please? First and last name."], what: ["And what is it about? One thing at a time."], proof: ["Do you have proof of that?", "And that's official?"], price: ["What does it cost? I'll get the housekeeping money."], pay: ["Good. And the receipt?"] },
     ok: { who: ["I see. Noted."], what: ["{Echo}? Horace, did YOU touch it?"], proof: ["That's an argument. With numbers. Lovely."], price: ["{price} Bro-Bucks. I'm putting that in the housekeeping book."] },

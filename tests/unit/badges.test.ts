@@ -14,7 +14,7 @@ function room(seed = 5) {
   const w = new BadgeWatcher(emptyBook(), () => "2026-03-01");
   const won: string[] = [];
   const eng = new GameEngine("K7QX2", {
-    now: () => t, random, brain: new SmartBrain({ random }), daySecondsOverride: 900, happenings: false, season: () => null, firstCallers: ["gustav", "lotte", "drache", "streithahn"], send: () => {},
+    now: () => t, random, brain: new SmartBrain({ random }), daySecondsOverride: 900, happenings: false, season: () => null, firstCallers: ["gustav", "lotte", "drache", "streithahn", "pferd"], send: () => {},
     broadcast: (m) => {
       if (m.t === "state") won.push(...w.state((last = JSON.parse(JSON.stringify(m.state)) as RoomState), a, hour).map((x) => x.id));
       if (m.t === "event") won.push(...w.event(m.event as GameEvent, a).map((x) => x.id));
@@ -97,7 +97,7 @@ describe("the wall of badges", () => {
     expect(g.won).toContain("caps");
   });
 
-  it("from the brink, and both pairs", async () => {
+  it("from the brink, and three pairs", async () => {
     await g.call();
     await g.say("Guten Tag!");
     g.inner.calls.at(-1).trust = 6;
@@ -106,12 +106,12 @@ describe("the wall of badges", () => {
     g.ready();
     await g.say("Abgemacht, so machen wir das!");
     expect(g.won).toContain("abyss");
-    for (const who of ["lotte", "drache", "streithahn"]) {
+    for (const who of ["lotte", "drache", "streithahn", "pferd"]) {
       await g.call();
       expect(g.state().calls.at(-1)!.personaId).toBe(who);
       g.ready();
       await g.say("Abgemacht, so machen wir das!");
-      expect(g.won.includes("pairs")).toBe(who === "streithahn");
+      expect(g.won.includes("pairs")).toBe(who === "pferd");
     }
   });
 

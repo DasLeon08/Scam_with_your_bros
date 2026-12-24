@@ -138,13 +138,14 @@ Gesprächs-Algorithmus und zahlt oder legt auf. Wer eine zugeteilte Zutat («Fla
 Herzen wählen alle den besten Satz, den es am Schluss auch als Bild gibt. Alleine schreibt Praktikant Paul mit; er springt
 auch ein, wenn jemand trödelt. Texte: `shared/src/post.ts`, Ablauf: `server/src/post.ts`, Bildschirm: `client/src/post.ts`.
 
-**👥 Zwei in einer Leitung (ab Tag 3).** Einmal pro Schicht ruft ein Paar an: Hilde und Horst Streithahn oder der
-zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbalken und einen eigenen Geschmack, und was die
+**👥 Zwei in einer Leitung (ab Tag 3).** Einmal pro Schicht ruft eines von fünf Paaren an: Hilde und Horst
+Streithahn, der zweiköpfige Drache Funk und Flamm, ein Pferdekostüm (Karl ist vorne, Kalle hinten), König Kunibert mit
+seinem Hofnarren oder Mutter Petra mit Teenager Pit. Jede Hälfte hat einen eigenen Vertrauensbalken und einen eigenen Geschmack, und was die
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
 **🏅 Abzeichen-Wand.** In der Karriere hängen 60 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
-Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
+Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
 

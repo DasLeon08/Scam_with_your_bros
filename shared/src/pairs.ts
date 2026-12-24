@@ -6,10 +6,12 @@ import type { Intel, Persona } from "./content";
 import type { Lang } from "./lang";
 
 /** quarrel: what every row between the two costs both of them. */
+import { CROWN, FAMILY, HORSE } from "./pairs.more";
+
 export const PAIR = { fromDay: 3, pay: 2, patience: 13, quarrel: 3 };
 
 type Lines = Persona["lines"];
-interface Half {
+export interface Half {
   id: string;
   name: string;
   startTrust: number;
@@ -21,7 +23,7 @@ interface Half {
   /** Would sign, but the other one isn't there yet. */
   almost: string[];
 }
-interface PairWords {
+export interface PairWords {
   name: string;
   tagline: string;
   traits: string[];
@@ -205,6 +207,6 @@ const build = (id: string, bg: string, wallet: number, words: Record<Lang, PairW
   };
 };
 export const PAIRS: Record<Lang, Persona[]> = {
-  de: [build("streithahn", "#ffd9b0", 1, STREITHAHN, "de"), build("drache", "#c9f0dc", 1.1, DRACHE, "de")],
-  en: [build("streithahn", "#ffd9b0", 1, STREITHAHN, "en"), build("drache", "#c9f0dc", 1.1, DRACHE, "en")],
+  de: [build("streithahn", "#ffd9b0", 1, STREITHAHN, "de"), build("drache", "#c9f0dc", 1.1, DRACHE, "de"), build("pferd", "#ffe2b8", 1.05, HORSE, "de"), build("krone", "#d8dcff", 1.15, CROWN, "de"), build("wlan", "#ffd6e6", 0.95, FAMILY, "de")],
+  en: [build("streithahn", "#ffd9b0", 1, STREITHAHN, "en"), build("drache", "#c9f0dc", 1.1, DRACHE, "en"), build("pferd", "#ffe2b8", 1.05, HORSE, "en"), build("krone", "#d8dcff", 1.15, CROWN, "en"), build("wlan", "#ffd6e6", 0.95, FAMILY, "en")],
 };

@@ -103,6 +103,8 @@ es, ohne etwas zu lesen?
   Flug und Karaoke laufen auch auf einem vierfach gebremsten Handy flüssig (die Schärfe passt sich an). Gefunden und behoben:
   Allein war Tag 1 etwas schwerer als in 2.5, weil die Hotline schon am ersten Tag kommen konnte (jetzt ab Tag 2), Kaufknöpfe
   im Möbel-Tab waren verdeckt, eine Schicht konnte durch zwei Abzüge null Sekunden dauern, und ein Test hing vom Zufall ab.
+- **🐴👑📶 Drei neue Doppelanrufe** · bisher gab es nur zwei Paare für jede Schicht. Neu: ein Pferdekostüm (Karl vorne, Kalle
+  hinten), König Kunibert mit Hofnarr Hops, und Mutter Petra mit Teenager Pit. *Kalle fragen, wie es hinten so ist.*
 
 ## Runden für Fehler, Tempo und Handy
 

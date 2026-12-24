@@ -1871,7 +1871,8 @@ export class GameEngine {
         both = replies.map((r) => r.delta);
         talk = pays ? [] : this.pairTalk(call, replies);
         const worse = replies[0].delta <= replies[1].delta ? replies[0] : replies[1];
-        const names = call.pair.halves.map((h, i) => `${replies[i].delta >= 0 ? "+" : "−"} ${h.persona.name}: ${replies[i].notes[0]?.replace(/^[+−·] /, "") ?? (replies[i].delta >= 0 ? this.L("mag das", "likes that") : this.L("mag das nicht", "doesn't like that"))}`);
+        const why = (r: BrainReply) => r.notes.find((x) => x.startsWith(r.delta >= 0 ? "+" : "−")) ?? r.notes[0]; // the reason that fits the sign
+        const names = call.pair.halves.map((h, i) => `${why(replies[i])?.startsWith("·") ? "·" : replies[i].delta >= 0 ? "+" : "−"} ${h.persona.name}: ${why(replies[i])?.replace(/^[+−·] /, "") ?? (replies[i].delta >= 0 ? this.L("mag das", "likes that") : this.L("mag das nicht", "doesn't like that"))}`);
         reply = { ...worse, reply: "", pays, hangUp: replies.some((r) => r.hangUp), notes: names, landed: replies.flatMap((r) => r.landed ?? []), flopped: replies.flatMap((r) => r.flopped ?? []) };
       } else reply = await this.io.brain.respond({ persona, scheme, trust: call.trust, turn: call.turns, history, message: call.gimmick?.id === "flip" ? undeny(text, this.lang) : text, intelHit, mind: call.mind, playerName: p.name });
     } catch {

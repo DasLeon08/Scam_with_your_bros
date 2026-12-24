@@ -41,7 +41,7 @@ function room(seed = 5, more: string[] = []) {
 describe("the cabinet of curiosities", () => {
   it("every honest caller owns one; each kind can be completed without the guests of the season", () => {
     const honest = PERSONAS.filter((p) => !p.baiter);
-    expect(CURIOS.map((x) => x.id).sort()).toEqual([...honest.map((p) => p.id), "drache", "streithahn"].sort());
+    expect(CURIOS.map((x) => x.id).sort()).toEqual([...honest.map((p) => p.id), ...PAIRS.de.map((p) => p.id)].sort());
     for (const k of Object.keys(CURIO_KINDS) as CurioKind[]) expect(CURIOS.filter((x) => x.kind === k && !PERSONAS.find((p) => p.id === x.id)?.season).length, k).toBeGreaterThanOrEqual(CURIO.set);
     for (const x of CURIOS) for (const lang of ["de", "en"] as const) {
       expect(x.name[lang] && x.sign[lang] && x.offer[lang], x.id).toBeTruthy();

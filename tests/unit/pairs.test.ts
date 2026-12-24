@@ -51,6 +51,15 @@ describe("two callers on one line", () => {
     }
   });
 
+  it("there are enough of them that the same two don't call every day", () => {
+    expect(PAIRS.de.length).toBeGreaterThanOrEqual(5);
+    // what pleases one half annoys the other, or it wouldn't be a pair
+    for (const p of PAIRS.de) {
+      const [a, b] = p.pair!.halves;
+      expect(a.dislikes.some((x) => b.likes.includes(x)) || b.dislikes.some((x) => a.likes.includes(x)), p.id).toBe(true);
+    }
+  });
+
   it("have two trust bars; what one likes annoys the other, and the lower one counts", async () => {
     const g = await (await room().start());
     expect(g.call().pair!.map((h) => h.name)).toEqual(["Hilde", "Horst"]);
