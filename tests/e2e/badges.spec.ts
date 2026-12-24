@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { BADGES } from "../../shared/src";
 import { enter, ownServer, type OwnServer } from "./own";
 
 let srv: OwnServer;
@@ -28,8 +29,8 @@ test("the first deal brings a badge; it can be worn, and a friend sees it", asyn
   await A2.locator("[data-act=career]").first().click();
   await A2.locator(".ctabs .tab", { hasText: "Abzeichen" }).click();
   await expect(A2.locator(".bwall button.won", { hasText: "Erste Lüge" })).toBeVisible();
-  await expect(A2.locator(".bwall button")).toHaveCount(40);
-  await expect(A2.locator(".bwall button", { hasText: "???" })).toHaveCount(7);
+  await expect(A2.locator(".bwall button")).toHaveCount(BADGES.length);
+  await expect(A2.locator(".bwall button", { hasText: "???" })).toHaveCount(BADGES.filter((b) => b.riddle).length);
   await expect(A2.locator(".bwall button", { hasText: "Heiser" })).toContainText("1/25");
   await A2.locator(".bwall button.won", { hasText: "Erste Lüge" }).click();
   await expect(A2.locator(".bwall button.on")).toContainText("Erste Lüge");

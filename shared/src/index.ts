@@ -33,6 +33,7 @@ export * from "./rita";
 export * from "./calendar";
 export * from "./recap";
 export * from "./tape";
+export * from "./jingle";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

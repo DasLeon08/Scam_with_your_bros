@@ -1,4 +1,9 @@
 import {
+  EMPTY_JINGLE,
+  setNotes,
+  styleDef,
+  styleOf,
+  type Style,
   CALLED_BACK,
   TAPE,
   EMOTES,
@@ -234,6 +239,8 @@ interface Player {
 interface Call {
   /** Called back: the scheme they talked about on the answering machine. */
   want?: string;
+  /** They have listened to the hold music for a while. */
+  listened?: boolean;
   id: string;
   /** The caller's memory of this conversation. */
   mind: CallerMind;
@@ -388,6 +395,9 @@ export class GameEngine {
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
+  /** The hold music, and what today's callers think of it. */
+  private jingle = EMPTY_JINGLE;
+  private hold: Style | undefined;
   /** The answering machine. */
   private tape: Message[] = [];
   /** What happened this week, for the slides after the finale. */
@@ -804,6 +814,13 @@ export class GameEngine {
       case "five":
         this.onFive(p, msg.to);
         break;
+      case "notes":
+        // not during the shift: whoever is waiting has to hear it to the end
+        if ((this.phase === "lobby" || this.phase === "review" || this.phase === "shop") && Array.isArray(msg.on) && Array.isArray(msg.off)) {
+          this.jingle = setNotes(this.jingle, msg.on.slice(0, 99), msg.off.slice(0, 99));
+          this.touch();
+        }
+        break;
       case "tape":
         this.onTape(p, msg.do, msg.id);
         break;
@@ -1007,6 +1024,7 @@ export class GameEngine {
     this.fived = false;
     this.offers5.clear();
     this.tape = [];
+    this.hold = this.daily ? undefined : styleDef(styleOf(this.jingle));
     this.paulCall = null;
     this.paulWaits = 0;
     if (!this.alone || this.daily) this.paulOffer = [];
@@ -1029,6 +1047,7 @@ export class GameEngine {
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
     this.tellDay();
     this.tellMotto();
+    this.tellHold();
     this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
     this.fillTape();
@@ -1057,6 +1076,9 @@ export class GameEngine {
   private tellDay() {
     const k = dayKind(this.kind);
     if (k) this.systemChat(`${k.emoji} ${dayName(k, this.day, this.lang)}! ${k.good[this.lang]}. ${this.L("Aber", "But")}: ${k.bad[this.lang]}.`);
+  }
+  private tellHold() {
+    if (this.hold) this.systemChat(`🎹 ${this.L("Warteschleife", "Hold music")}: ${this.hold.emoji} ${this.hold.name[this.lang]}. ${this.hold.effect[this.lang]}`);
   }
   private tellWish() {
     if (!this.daily && this.day >= CURIO.fromDay) this.systemChat(`🏺 ${KRIMS[this.lang].name}: ${this.L("«", "“")}${KRIMS[this.lang].wish} ${CURIO_KINDS[this.wish].some[this.lang]}. ${this.L("Dafür zahle ich doppelt!", "I'll pay double for that!")}${this.L("»", "”")}`);
@@ -1352,7 +1374,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
       suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1393,7 +1415,7 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0)) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0)) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
@@ -1427,6 +1449,7 @@ export class GameEngine {
     }
     this.log.answered({ id: persona.id, name: shortName(persona.name) });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
+    call.listened = now - q.since >= 6000 && now - q.since < 60_000;
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
     this.touch();
@@ -1448,6 +1471,7 @@ export class GameEngine {
     const greet = call.want ? CALLED_BACK[this.lang] : !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
     if (call.pair && !call.regular) call.pair.halves.forEach((h, half) => call.messages.push({ from: "caller", half, text: this.pick(h.persona.lines.greet), at: this.io.now() }));
     else call.messages.push({ from: "caller", ...(call.pair ? { half: 0 } : {}), text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
+    if (this.hold && call.listened && !call.regular && !call.pair && !call.gimmick && !call.want && !this.finale && this.io.random() < 0.6) call.messages.at(-1)!.text = `${this.pick(this.hold.heard)[this.lang]} ${call.messages.at(-1)!.text}`;
     if (call.gimmick?.id === "navi") {
       call.gimmick.want = nextWay(() => this.io.random());
       call.messages.at(-1)!.text += ` ${sayWay(() => this.io.random(), call.gimmick.want, this.lang)}`;
@@ -1794,7 +1818,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -2384,6 +2408,7 @@ export class GameEngine {
       evenings: this.evenings,
       paul: this.talents,
       rita: this.ritaWeek,
+      jingle: this.jingle,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -2414,6 +2439,7 @@ export class GameEngine {
     this.evenings = s.evenings;
     this.talents = s.paul;
     this.ritaWeek = s.rita;
+    this.jingle = s.jingle;
     this.paulOffer = [];
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
@@ -3924,6 +3950,8 @@ export class GameEngine {
       contest: this.contest && this.phase === "day" ? { emoji: this.contest.word.emoji, word: this.contest.word.word[this.lang], prize: this.contest.prize, until: this.contest.until } : null,
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
+      jingle: this.jingle,
+      hold: this.phase === "day" ? (this.hold?.id ?? "") : "",
       evening: this.evening && this.phase === "evening" ? {
         id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days,
         votes: this.evening.def.choices.map((_, i) => [...this.evening!.votes].filter(([, v]) => v === i).map(([id]) => id)),

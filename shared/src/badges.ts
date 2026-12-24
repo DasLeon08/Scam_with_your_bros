@@ -25,6 +25,7 @@ export const BADGES: Badge[] = [
   b("phone", "bronze", "first", "🐣", 1, ["Erste Lüge", "Schliess deinen ersten Deal ab"], ["First Fib", "Close your first deal"]),
   b("phone", "silver", "wins", "📞", 25, ["Heiser", "Schliess 25 Deals ab"], ["Hoarse", "Close 25 deals"]),
   b("phone", "gold", "throat", "👑", 100, ["Goldkehle", "Schliess 100 Deals ab"], ["Golden Throat", "Close 100 deals"]),
+  b("office", "silver", "styles", "🎹", 5, ["Hofkomponist", "Spiel Schichten mit fünf verschiedenen Warteschleifen"], ["Court Composer", "Play shifts with five different kinds of hold music"]),
   b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
   b("phone", "silver", "quick", "⚡", 1, ["Kurz und schmerzlos", "Schliess einen Deal mit höchstens vier Sätzen ab"], ["Short and Sweet", "Close a deal with four sentences at most"]),
   b("phone", "bronze", "novel", "🐌", 1, ["Roman in Fortsetzungen", "Schliess einen Deal nach zwölf Sätzen oder mehr ab"], ["Serial Novel", "Close a deal after twelve sentences or more"]),
@@ -156,6 +157,7 @@ export class BadgeWatcher {
         if (next.branch !== "office") this.add("branches", next.branch);
       }
     }
+    if (next.phase === "day" && next.hold) this.add("styles", next.hold);
     if (next.phase !== "lobby") for (const id of next.courses) this.add("courses", id);
     if (next.repair && prev.repair && next.repair.results.length > prev.repair.results.length) {
       const last = next.repair.results.at(-1)!;

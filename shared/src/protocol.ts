@@ -13,6 +13,7 @@ import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
+import type { StyleId } from "./jingle";
 import type { Slide } from "./recap";
 import type { TrainPart } from "./train";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
@@ -590,6 +591,9 @@ export interface RoomState {
   omen: Effect | null;
   /** What is on the answering machine. */
   tape: TapeView[];
+  /** The hold music as it is being composed, and the style that today's callers hear ("" = the old one). */
+  jingle: string;
+  hold: StyleId | "";
   /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
   cabinet: { id: string; worth: number; price: number }[];
   /** What she is looking for today. */
@@ -677,6 +681,8 @@ export type ClientMsg =
   /** A gesture; or a high five for somebody (a player id, or "paul"). */
   | { t: "emote"; id: string }
   | { t: "five"; to: string }
+  /** Notes for the hold music, painted or rubbed out. */
+  | { t: "notes"; on: number[]; off: number[] }
   /** The answering machine: call back or throw away. */
   | { t: "tape"; do: "call" | "delete"; id: string }
   /** After the shift of the day. */

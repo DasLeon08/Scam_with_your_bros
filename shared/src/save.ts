@@ -9,6 +9,7 @@ import { isLang, type Lang } from "./lang";
 import { COURSE, isCourse, type CourseId } from "./courses";
 import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
+import { cleanJingle } from "./jingle";
 import { PAIRS } from "./pairs";
 import { talentOf, type TalentId } from "./paul";
 import { isDifficulty, type Difficulty } from "./difficulty";
@@ -47,6 +48,8 @@ export interface SaveGame {
   cabinet: Owned[];
   /** The last week in which Rita has complained. */
   rita: number;
+  /** The hold music (see jingle.ts). */
+  jingle: string;
   /** What Paul has learned. */
   paul: TalentId[];
   /** Evenings that have already happened. */
@@ -107,6 +110,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     courseOffer: [...new Set(list(s.courseOffer, COURSE.offer).filter(isCourse))].filter((id) => !list(s.courses, 30).includes(id)),
     cabinet: list(s.cabinet, 40).flatMap((x) => (curioOf(obj(x).id) ? [{ id: String(obj(x).id), worth: int(obj(x).worth, 10, 5000) }] : [])).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
     rita: int(s.rita, 0, 9999),
+    jingle: cleanJingle(s.jingle),
     paul: [...new Set(list(s.paul, 20).filter((id): id is TalentId => !!talentOf(id)))],
     evenings: [...new Set(list(s.evenings, 60).filter((id): id is string => !!eveningOf(id)))],
     best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99), ...(PERSONAS.some((p) => p.id === best.personaId) ? { personaId: best.personaId as string } : {}) } : null,

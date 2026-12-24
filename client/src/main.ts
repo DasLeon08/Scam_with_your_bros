@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  styleDef,
   EMOTES,
   FIVE,
   dayKind,
@@ -99,7 +100,8 @@ import { showEvent } from "./events";
 import { showCard } from "./card";
 import { closeHint, firstShift, guideShiftDone, guided, hint, knows, startGuide, stopGuide } from "./guide";
 import { hackBody, hackHint, hackLines, pickFeed, pushAt } from "./hack";
-import { musicOn, setTune, toggleMusic, type Tune } from "./music";
+import { musicOn, setOurs, setTune, toggleMusic, type Tune } from "./music";
+import { composer, type Composer } from "./composer";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -279,6 +281,8 @@ function tune(): Tune {
   if (S.phase !== "day") return "lounge";
   if (S.happening?.id === "blackout") return ""; // no power, no music
   if (myCall()?.offer) return "hold";
+  // somebody is waiting, and nobody here is on the phone: that's our own music
+  if (S.hold && !S.finale && !myCall() && !myHack() && S.queue.length && S.dayEndsAt - now() >= 30_000) return "ours";
   return S.finale || S.dayEndsAt - now() < 30_000 ? "tension" : "office";
 }
 
@@ -656,6 +660,7 @@ function render(again = false) {
     if (festive) stage.insertAdjacentHTML("afterbegin", art.decoration(festive));
   }
   screen.update();
+  if (composing && S) composing.box.isConnected && composing.box.querySelector(".cp") ? composing.update(S.jingle) : stopComposing();
   if ($(".course-modal")) S?.courseOffer.length ? showCourses() : ($("#overlay")!.innerHTML = "");
   showHint();
   if (S) meetMates(S.players.filter((p) => p.id !== me && p.week).map((p) => ({ ...p.week!, name: p.name, color: p.color, hair: p.hair, hat: p.hat })), S.today);
@@ -846,7 +851,7 @@ function mountLobby(): Mounted {
     <div class="panel codebox">
       <div class="row"><h2 style="font-size:30px">${L("Dein Raum", "Your room")}</h2><span class="chip" style="margin-left:auto">${L("🧠 Schlaue Anrufer", "🧠 Smart callers")}</span></div>
       <div class="code-big" id="code-big"></div>
-      <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Kopieren", "📋 Copy")}</button><button class="btn ghost sm" data-act="career" title="${L("Karriere", "Career")}" aria-label="${L("Karriere", "Career")}">⭐ ${level()}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm")}<button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
+      <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Kopieren", "📋 Copy")}</button><button class="btn ghost sm" data-act="career" title="${L("Karriere", "Career")}" aria-label="${L("Karriere", "Career")}">⭐ ${level()}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="compose" title="${L("Warteschleife komponieren", "Compose the hold music")}" aria-label="${L("Warteschleife komponieren", "Compose the hold music")}">🎹</button><button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm")}<button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
       <p class="hint">${inToki ? L("Teile den Code oder nutze «Invite friends» auf Toki. ", "Share the code or use “Invite friends” on Toki. ") : ""}${L("Freunde treten nur mit diesem Code bei. Es gibt keine öffentlichen Räume und kein Matchmaking.", "Friends join with this code only. There are no public rooms and no matchmaking.")}</p>
       <div class="steps" id="how"></div>
       <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px" id="lobby-start"></div>
@@ -1503,7 +1508,7 @@ function officeView() {
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
   const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
-  return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
@@ -2133,9 +2138,19 @@ function showCourses() {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" = "upgrades";
+let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" = "upgrades";
 let krimsSays = "";
 
+/** The grid for the hold music, wherever it is open. */
+let composing: Composer | null = null;
+function compose(box: HTMLElement) {
+  stopComposing();
+  composing = composer(box, S!.jingle, (on, off) => send({ t: "notes", on, off }));
+}
+function stopComposing() {
+  composing?.stop();
+  composing = null;
+}
 function mountShop(): Mounted {
   shopTab = "upgrades";
   krimsSays = KRIMS[uiLang()].hello[S!.day % 3];
@@ -2162,7 +2177,14 @@ function mountShop(): Mounted {
           const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
-        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
+        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + `<button class="tab ${shopTab === "music" ? "on" : ""}" data-act="shoptab" data-v="music">🎹 ${L("Warteschleife", "Hold music")}</button>` + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
+      $("#items")!.classList.toggle("music", shopTab === "music");
+      if (shopTab === "music") {
+        $("#items")!.classList.remove("many", "market");
+        if (!$("#items .cp")) compose($("#items")!);
+        return;
+      }
+      stopComposing();
       $("#items")!.classList.toggle("market", shopTab === "cabinet");
       if (shopTab === "cabinet") {
         $("#items")!.classList.remove("many");
@@ -2362,6 +2384,17 @@ stage.addEventListener("click", async (e) => {
       mottoLive();
       break;
     }
+    case "compose": {
+      const box = $("#overlay");
+      if (!box || !S) break;
+      box.innerHTML = `<div class="overlay"><div class="dim" data-act="composeclose"></div><div class="panel modal compose-modal" role="dialog" aria-label="${L("Eure Warteschleife", "Your hold music")}"><div class="row"><h2>🎹 ${L("Eure Warteschleife", "Your Hold Music")}</h2>${ask("music")}<button class="btn xs ghost" style="margin-left:auto" data-act="composeclose">${L("Schliessen ✕", "Close ✕")}</button></div><div class="compose-box"></div></div></div>`;
+      compose(box.querySelector<HTMLElement>(".compose-box")!);
+      break;
+    }
+    case "composeclose":
+      stopComposing();
+      $("#overlay")!.innerHTML = "";
+      break;
     case "recap":
       if (S?.ending && $("#overlay")) showRecap($("#overlay")!, S.ending.recap, S.ending.rows, esc);
       break;
@@ -2686,7 +2719,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" ? v : "upgrades";
+      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" || v === "music" ? v : "upgrades";
       render();
       break;
     case "vote":
@@ -2811,6 +2844,7 @@ function tickTimers() {
   document.body.classList.toggle("hot", heat >= 0.7);
   stage.querySelectorAll<HTMLElement>("[data-heat]").forEach((el) => (el.textContent = `+${Math.round(heat * VOLCANO.pay * 100)} %`));
   stage.querySelectorAll<HTMLButtonElement>("[data-act=cool]").forEach((el) => (el.disabled = t - cooledAt < VOLCANO.wait * 1000));
+  setOurs(S?.jingle ?? "");
   setTune(tune(), (S?.season ?? seasonOf(new Date(t))) === "xmas");
   chatter();
   stage.querySelectorAll<HTMLElement>("[data-hide]").forEach((el) => el.classList.toggle("secret", t >= Number(el.dataset.hide)));

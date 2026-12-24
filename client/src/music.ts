@@ -1,7 +1,8 @@
 /** Background music, played note by note with WebAudio (no files). Quiet, and it makes room when a caller speaks. */
+import { COLS, ROWS, hasNote, type Jingle } from "@bros/shared";
 import { audio, isMuted } from "./sound";
 
-export type Tune = "lounge" | "office" | "tension" | "hold" | "";
+export type Tune = "lounge" | "office" | "tension" | "hold" | "ours" | "";
 
 interface Song {
   /** Eighths per minute, and per bar. */
@@ -22,7 +23,7 @@ interface Song {
   wobble?: number;
 }
 
-export const SONGS: Record<Exclude<Tune, "">, Song> = {
+export const SONGS: Record<Exclude<Tune, "" | "ours">, Song> = {
   // the lift in a nice hotel
   office: {
     speed: 240,
@@ -133,6 +134,73 @@ export function playStep(a: BaseAudioContext, out: AudioNode, song: Song, step: 
   }
 }
 
+/* ---------------- the hold music the team has composed ---------------- */
+
+const JINGLE_SPEED = 230;
+/** Chords that go with every one of the five notes. */
+const UNDER: [number, number[]][] = [[48, [64, 67]], [45, [60, 64]], [41, [60, 69]], [43, [62, 67]]];
+function quack(a: BaseAudioContext, out: AudioNode, at: number, vol: number) {
+  const o = a.createOscillator();
+  const f = a.createBiquadFilter();
+  const g = a.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(330, at);
+  o.frequency.exponentialRampToValueAtTime(210, at + 0.13);
+  f.type = "bandpass";
+  f.frequency.setValueAtTime(1500, at);
+  f.frequency.exponentialRampToValueAtTime(800, at + 0.14);
+  f.Q.value = 4;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+  o.connect(f).connect(g).connect(out);
+  o.start(at);
+  o.stop(at + 0.2);
+}
+function drum(a: BaseAudioContext, out: AudioNode, at: number, vol: number) {
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.frequency.setValueAtTime(170, at);
+  o.frequency.exponentialRampToValueAtTime(52, at + 0.12);
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+  o.connect(g).connect(out);
+  o.start(at);
+  o.stop(at + 0.22);
+}
+/** One cell of the grid. */
+function sound(a: BaseAudioContext, out: AudioNode, row: number, at: number, loud = 1) {
+  const what = ROWS[row];
+  if (what === "drum") drum(a, out, at, 0.16 * loud);
+  else if (what === "duck") quack(a, out, at, 0.16 * loud);
+  else note(a, out, what, at, 0.42, "triangle", 0.045 * loud);
+}
+export function playJingleStep(a: BaseAudioContext, out: AudioNode, j: Jingle, step: number, at: number) {
+  const col = step % COLS;
+  const [bass, chord] = UNDER[Math.floor(step / COLS) % UNDER.length];
+  if (col === 0 || col === 5) note(a, out, bass, at, 0.4, "triangle", 0.045);
+  if (col === 2 || col === 6) for (const n of chord) note(a, out, n, at, 0.3, "triangle", 0.009);
+  for (let row = 0; row < ROWS.length; row++) if (hasNote(j, row * COLS + col)) sound(a, out, row, at);
+}
+/** What was just painted. */
+export function ping(cell: number) {
+  const a = isMuted() ? null : audio();
+  if (a && !preview) sound(a, a.destination, Math.floor(cell / COLS), a.currentTime + 0.01, 0.8);
+}
+let ours: Jingle = "";
+export const setOurs = (j: Jingle) => void (ours = j);
+/** While composing: the grid as it is right now, instead of the background music (even when that is switched off). */
+let preview: (() => Jingle) | null = null;
+export const previewJingle = (f: (() => Jingle) | null) => void (preview = f);
+const started: [number, number][] = [];
+/** Which column can be heard right now (-1 = none). */
+export function previewColumn(): number {
+  if (playing !== "ours" || !out) return -1;
+  const t = out.context.currentTime;
+  while (started.length > 1 && started[1][0] <= t) started.shift();
+  return started.length && started[0][0] <= t ? started[0][1] : -1;
+}
+
 /* ---------------- the player ---------------- */
 
 const KEY = "bros.music";
@@ -191,7 +259,7 @@ const speaking = () => {
 };
 
 setInterval(() => {
-  const tune = on && touched && !isMuted() && !document.hidden ? wanted : "";
+  const tune = touched && !isMuted() && !document.hidden ? (preview ? "ours" : on ? wanted : "") : "";
   if (tune !== playing) {
     stop();
     const a = tune ? audio() : null;
@@ -205,6 +273,7 @@ setInterval(() => {
     out.connect(soft).connect(a.destination);
     playing = tune;
     step = 0;
+    started.length = 0;
     nextAt = a.currentTime + 0.15;
   }
   if (!playing || !out) return;
@@ -212,6 +281,13 @@ setInterval(() => {
   out.gain.setTargetAtTime(speaking() ? 0.28 : 0.85, t, 0.25);
   if (nextAt < t) nextAt = t + 0.05; // the tab was asleep
   while (nextAt < t + 0.4) {
+    if (playing === "ours") {
+      started.push([nextAt, step % COLS]);
+      if (started.length > 32) started.shift();
+      playJingleStep(out.context, out, preview?.() ?? ours, step++, nextAt);
+      nextAt += 60 / JINGLE_SPEED;
+      continue;
+    }
     playStep(out.context, out, SONGS[playing], step++, nextAt, bells);
     nextAt += 60 / SONGS[playing].speed;
   }

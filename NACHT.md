@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-25. **🎹 Warteschleifen-Komponist:** Ein kleines Notenraster, an dem alle gleichzeitig klicken. Die Melodie läuft danach wirklich
-    in der Warteschleife, und je nach Klang warten die Anrufer länger oder kommen fröhlicher durch.
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
 26. **🗿 Brunos Denkmal:** Ein Grossprojekt, in das das Team nach jeder Schicht Bro-Bucks steckt. Es wächst sichtbar vor dem
     Fenster und kann am Ende auch schiefgehen.
@@ -30,7 +28,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 42 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 43 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -62,6 +60,8 @@ es, ohne etwas zu lesen?
   Five. Das erste pro Schicht gibt allen Anrufern +3 Vertrauen. Alleine schlägt Paul ein (oder trifft die Lampe).
 - **📼 Anrufbeantworter** · ab Tag 2: drei Nachrichten von gestern Nacht abhören und selbst zurückrufen. Man muss heraushören,
   welche Masche passt. Eine Nachricht ist ein Schwindler (löschen) oder Bruno, der versehentlich angerufen hat.
+- **🎹 Warteschleifen-Komponist** · Knopf 🎹 in der Lobby oder Reiter im Bro-Shop: Alle malen gleichzeitig Noten ins Raster.
+  Sieben Stile (Ohrwurm, Marsch, Entenkonzert …) verändern die nächste Schicht, und die Anrufer kommentieren die Musik.
 
 ## Runden für Fehler, Tempo und Handy
 
