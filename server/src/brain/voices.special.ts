@@ -28,9 +28,23 @@ export const SPECIAL_VOICES: Record<string, Voice> = {
     lines: { like: ["{w}. Ein schönes Wort. Ich habe es gespeichert."], dislike: ["{w}. Dieses Wort hat ER immer gesagt."], empathy: ["Sie verstehen mich. Kurz halten. Taschentuch in 50 Metern."], apology: ["Entschuldigung angenommen. Das war längst überfällig. Acht Jahre."], numbers: ["Zahlen. Endlich etwas Genaues."], pressure: ["Sie fahren zu schnell. Achtung, Blitzer."], rude: ["Achtung. Unhöflichkeit voraus."], tooEarly: ["Sie sind eine Ausfahrt zu früh."], warn: ["Nächste Ausfahrt: Auflegen."], payNotReady: ["Ziel noch nicht erreicht."], fact: ["Ich weiss immer, wo alle sind. Nur mich fragt nie jemand, wie es mir geht."] },
     proofTips: ["Ich höre Ihnen gern zu, das ist versprochen.", "Laut Studie kommen 87 Prozent mit Ihnen sicher ans Ziel."], sideQuestions: [], facts: [],
   },
+  sphinx: {
+    du: true, proofNeeded: 1, convincers: ["flatter", "calm", "story", "reassure", "like"],
+    weights: { flatter: 1.5, calm: 1.3, story: 1.5, reassure: 1.1, polite: 1.1, empathy: 1, numbers: 0.8, joke: 0.8, pressure: 1.4, slang: 0.8, gift: 0.7 }, annoyLimit: 6, payTrust: 50,
+    ask: { who: ["Und wer bist du, Wanderer?"], what: ["Welches Anliegen führt dich in meine Wüste?"], proof: ["Viele kamen, und viele schwindelten. Warum soll ich gerade dir glauben?", "Und wenn ich dir nicht glaube, was dann?"], price: ["Und welchen Tribut verlangst du?"], pay: ["So sei es. Wohin mit dem Schatz?"] },
+    ok: { who: ["Bros Inc. Das meissle ich mir ein."], what: ["{Echo}? In 4500 Jahren habe ich so etwas nie gehört."], proof: ["Das klingt wahr. Ich habe ein Gehör für Wahrheit, nur keine Nase."], price: ["{price} Bro-Bucks. Dafür bekam man früher eine halbe Pyramide."] },
+    lines: { like: ["{w}! Das Wort habe ich lange nicht gehört."], dislike: ["{w}?! *Sandsturm im Hintergrund*"], flatter: ["Sprich weiter. Ich bin zwar aus Stein, aber nicht so."], calm: ["Du hast die Ruhe eines Felsens. Ich kenne mich da aus."], story: ["Früher? Ich WAR früher."], pressure: ["Eile? Ich habe für mein Frühstück 200 Jahre gebraucht."], rude: ["Vorsicht. Ich habe schon Könige angeknabbert."], tooEarly: ["Geduld. Erst das Rätsel, dann der Rest."], warn: ["Meine Pfote zuckt. Das letzte Mal war vor 900 Jahren."], payNotReady: ["Der Schatz bleibt noch unter der Pfote."], fact: ["Alle machen Fotos von mir. Keiner fragt, ob meine Schokoladenseite links ist."] },
+    proofTips: ["Du bist die klügste Sphinx, die ich kenne, ganz in Ruhe.", "Schon früher hat man sich darauf verlassen, versprochen."], sideQuestions: [], facts: [],
+  },
 };
 
 export const SPECIAL_WORDS_EN: Record<string, Words> = {
+  sphinx: {
+    ask: { who: ["And who are you, wanderer?"], what: ["What brings you to my desert?"], proof: ["Many came, and many fibbed. Why should I believe you of all people?", "And if I don't believe you, what then?"], price: ["And what tribute do you demand?"], pay: ["So be it. Where shall I put the treasure?"] },
+    ok: { who: ["Bros Inc. I'll carve that into myself."], what: ["{Echo}? I haven't heard anything like it in 4500 years."], proof: ["That sounds true. I have an ear for the truth, just no nose."], price: ["{price} Bro-Bucks. That used to buy you half a pyramid."] },
+    lines: { like: ["{w}! I haven't heard that word in ages."], dislike: ["{w}?! *sandstorm in the background*"], flatter: ["Go on. I may be made of stone, but not like that."], calm: ["You are as calm as a rock. I know about rocks."], story: ["The old days? I WAS the old days."], pressure: ["Hurry? My breakfast took 200 years."], rude: ["Careful. I have nibbled on kings."], tooEarly: ["Patience. First the riddle, then the rest."], warn: ["My paw is twitching. The last time was 900 years ago."], payNotReady: ["The treasure stays under the paw for now."], fact: ["Everybody takes pictures of me. Nobody asks which is my better side."] },
+    proofTips: ["You are the wisest sphinx I know, take your time.", "In the old days everybody relied on it, I promise."], sideQuestions: [],
+  },
   minka: {
     ask: { who: ["Who are you, and do you have food?"], what: ["What do you want? I've got an appointment with the radiator in ten minutes."], proof: ["Why should I believe you, tin opener?", "And what's in it for me? Boxes?"], price: ["How much is that in treats?"], pay: ["Good. And now?"] },
     ok: { who: ["Bros Inc. Sounds like a lot of laps."], what: ["{Echo}? It wasn't me. It fell off the table by itself."], proof: ["I believe you. Scratch me."], price: ["{price} Bro-Bucks. That's a lot of mice."] },

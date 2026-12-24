@@ -1,12 +1,12 @@
 /**
  * Callers who play by a rule of their own: a cat who only understands cat words, a gentleman on a line from 1890 who has
- * never heard of anything modern, and an offended satnav who wants her directions followed. The server and the live hint next
+ * never heard of anything modern, an offended satnav who wants her directions followed, and a retired sphinx who asks riddles. The server and the live hint next
  * to the input use the same check.
  */
 import type { Lang } from "./lang";
 
-export type GimmickId = "cat" | "old" | "navi";
-export const GIMMICK = { cat: 4, catMiss: -4, old: 3, modern: -6, navi: 6, naviMiss: -3 };
+export type GimmickId = "cat" | "old" | "navi" | "riddle";
+export const GIMMICK = { cat: 4, catMiss: -4, old: 3, modern: -6, navi: 6, naviMiss: -3, riddle: 8, riddleMiss: -4, /** So many riddles solved, and she pays more. */ riddles: 3, riddlePay: 1.3 };
 
 type Words = Record<Lang, string[]>;
 /** Cat words: each one counts once per call, so one "miaow" isn't enough. The first six are offered as buttons. */
@@ -41,7 +41,7 @@ export const WAYS: Record<string, { arrow: string; /** On the button, if it isn'
   circle: { arrow: "🔄", show: { de: "Kreisel", en: "roundabout" }, words: { de: ["kreisel", "kreis", "kreisverkehr", "ausfahrt"], en: ["roundabout", "circle", "exit"] }, say: { de: ["Im KREISEL die dritte Ausfahrt nehmen.", "Fahren Sie in den KREISEL. Und bleiben Sie dort."], en: ["At the ROUNDABOUT take the third exit.", "Enter the ROUNDABOUT. And stay there."] } },
 };
 
-/** What the caller keeps in mind: the way the satnav wants, and the words that already counted. */
+/** What the caller keeps in mind: the way the satnav wants or the riddle that is open, and the words (or riddles) that already counted. */
 export interface GimmickState {
   id: GimmickId;
   want: string;
@@ -59,11 +59,57 @@ const tokens = (text: string) => plain(text).trim().split(" ").flatMap((w) => [w
 /** "Bro-Bucks" and "Bros Inc." are names, not modern words. */
 const NAMES = /bro-bucks?|bros inc\.?/gi;
 
+/** The sphinx: a riddle with every reply. The answer has to be in the next sentence; three of them, and she pays more. */
+export interface Riddle {
+  id: string;
+  ask: Record<Lang, string>;
+  hint: Record<Lang, string>;
+  /** The first word is on the button, the others count as well. */
+  words: Words;
+  wrong: Words;
+}
+const rd = (id: string, ask: [string, string], hint: [string, string], de: string[], en: string[], wrongDe: string[], wrongEn: string[]): Riddle => ({ id, ask: { de: ask[0], en: ask[1] }, hint: { de: hint[0], en: hint[1] }, words: { de, en }, wrong: { de: wrongDe, en: wrongEn } });
+export const RIDDLES: Riddle[] = [
+  rd("toaster", ["Ich fresse Scheiben und spucke sie braun wieder aus. Wer bin ich?", "I eat slices and spit them out brown. Who am I?"], ["Es steht in der Küche und hat Krümel im Bauch.", "It stands in the kitchen with crumbs in its belly."], ["Toaster"], ["Toaster"], ["Kopierer", "Bäcker"], ["Copier", "Baker"]),
+  rd("hole", ["Je mehr man von mir wegnimmt, desto grösser werde ich.", "The more you take away from me, the bigger I get."], ["Socken haben es. Käse auch.", "Socks have it. So does cheese."], ["Loch", "Löcher"], ["Hole", "Holes"], ["Kuchen", "Schulden"], ["Cake", "Debt"]),
+  rd("shadow", ["Den ganzen Tag laufe ich dir nach, und im Dunkeln lasse ich dich im Stich.", "I follow you around all day, and in the dark I leave you alone."], ["Es sieht aus wie du, nur flacher.", "It looks like you, only flatter."], ["Schatten"], ["Shadow"], ["Dackel", "Postbote"], ["Dachshund", "Postman"]),
+  rd("towel", ["Je mehr ich trockne, desto nasser werde ich.", "The more I dry, the wetter I get."], ["Es hängt im Bad herum und tut nichts.", "It hangs around in the bathroom doing nothing."], ["Handtuch", "Tuch", "Badetuch"], ["Towel"], ["Wüste", "Föhn"], ["Desert", "Hairdryer"]),
+  rd("sock", ["Zu zweit gehe ich in die Wäsche, allein komme ich zurück.", "Two of us go into the wash, and I come back alone."], ["Frag deine Füsse.", "Ask your feet."], ["Socke", "Socken", "Strumpf"], ["Sock", "Socks", "Stocking"], ["Hemd", "Zwilling"], ["Shirt", "Twin"]),
+  rd("coffee", ["Ich bin schwarz und heiss, und ohne mich macht hier niemand auch nur ein Auge auf.", "I am black and hot, and without me nobody here opens a single eye."], ["Es tropft in der Büroküche.", "It drips in the office kitchen."], ["Kaffee", "Espresso"], ["Coffee", "Espresso"], ["Drucker", "Lakritze"], ["Printer", "Liquorice"]),
+  rd("echo", ["Ich antworte immer und habe noch nie eine Frage verstanden.", "I always answer and have never understood a question."], ["In den Bergen wohnt es. In den Bergen wohnt es.", "It lives in the mountains. It lives in the mountains."], ["Echo"], ["Echo"], ["Orakel", "Minister"], ["Oracle", "Minister"]),
+  rd("clock", ["Ich habe zwei Hände, aber winken kann ich nicht.", "I have two hands, but I can't wave."], ["Es hängt an der Wand und hetzt alle.", "It hangs on the wall and rushes everybody."], ["Uhr", "Uhren", "Wanduhr"], ["Clock", "Watch"], ["Pinguin", "Handschuh"], ["Penguin", "Glove"]),
+  rd("umbrella", ["Wenn es regnet, gehe ich auf. Wenn die Sonne scheint, vergisst du mich im Bus.", "When it rains I open up. When the sun shines you leave me on the bus."], ["Es hat einen Griff und einen Dachschaden.", "It has a handle and a roof of its own."], ["Regenschirm", "Schirm"], ["Umbrella", "Brolly"], ["Blume", "Fahrschein"], ["Flower", "Ticket"]),
+  rd("stairs", ["Ich gehe hinauf und hinunter und rühre mich nie vom Fleck.", "I go up and down and never move an inch."], ["Der Lift ist mein Feind.", "The lift is my enemy."], ["Treppe", "Treppen", "Leiter"], ["Stairs", "Staircase", "Ladder"], ["Laune", "Jo-Jo"], ["Mood", "Yo-yo"]),
+  rd("pillow", ["Ich bin voller Federn und kann nicht fliegen, und jede Nacht legt jemand den Kopf auf mich.", "I'm full of feathers and can't fly, and every night somebody puts their head on me."], ["Man kann damit eine Schlacht führen.", "You can have a fight with it."], ["Kissen", "Kopfkissen"], ["Pillow", "Cushion"], ["Strauss", "Matratze"], ["Ostrich", "Mattress"]),
+  rd("snail", ["Ich bin immer zu Hause, auch wenn ich in den Ferien bin.", "I'm always at home, even when I'm on holiday."], ["Es dauert ein bisschen, bis sie ankommt.", "It takes a while to arrive."], ["Schnecke", "Schnecken", "Schildkröte"], ["Snail", "Turtle", "Tortoise"], ["Hausmeister", "Pyjama"], ["Caretaker", "Pyjamas"]),
+  rd("comb", ["Ich habe sehr viele Zähne und beisse nie.", "I have a great many teeth and never bite."], ["Kahlköpfige haben keine Verwendung dafür.", "Bald people have no use for it."], ["Kamm"], ["Comb"], ["Zahnarzt", "Krokodil"], ["Dentist", "Crocodile"]),
+  rd("stamp", ["Ich reise um die ganze Welt und bleibe dabei immer in meiner Ecke.", "I travel all around the world and always stay in my corner."], ["Man leckt daran. Freiwillig!", "People lick it. Of their own free will!"], ["Briefmarke", "Marke"], ["Stamp", "Postage stamp"], ["Koffer", "Boxer"], ["Suitcase", "Boxer"]),
+  rd("egg", ["Man muss mich kaputt machen, bevor man mich brauchen kann.", "You have to break me before you can use me."], ["Frag ein Huhn.", "Ask a hen."], ["Ei", "Eier"], ["Egg", "Eggs"], ["Vase", "Drucker"], ["Vase", "Printer"]),
+  rd("secret", ["Wenn du mich hast, willst du mich teilen. Wenn du mich teilst, hast du mich nicht mehr.", "If you have me, you want to share me. If you share me, you no longer have me."], ["Psst.", "Shhh."], ["Geheimnis"], ["Secret"], ["Pizza", "Schnupfen"], ["Pizza", "Hiccups"]),
+];
+export const riddleOf = (id: string) => RIDDLES.find((x) => x.id === id);
+/** The three buttons, in an order that is the same for everybody and says nothing about the answer. */
+export function riddleChoices(r: Riddle, lang: Lang): string[] {
+  const all = [r.words[lang][0], ...r.wrong[lang]];
+  const by = (w: string) => [...`${r.id}${w}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+  return all.sort((a, b) => by(a) - by(b));
+}
+const names = (text: string, words: string[]) => {
+  const said = plain(text);
+  return words.find((w) => said.includes(w.length > 3 ? ` ${w.toLowerCase()}` : ` ${w.toLowerCase()} `));
+};
+
 export function gimmickCheck(g: GimmickState, text: string, lang: Lang): GimmickResult {
   if (g.id === "navi") {
     const way = WAYS[g.want];
     const ok = !!way && tokens(text).some((t) => way.words[lang].includes(t));
     return { delta: !way ? 0 : ok ? GIMMICK.navi : GIMMICK.naviMiss, good: ok ? [way.arrow] : [], bad: [] };
+  }
+  if (g.id === "riddle") {
+    const r = g.used.includes(g.want) ? undefined : riddleOf(g.want);
+    const wrong = r && names(text, r.wrong[lang]);
+    if (r && names(text, r.words[lang])) return { delta: GIMMICK.riddle, good: [r.words[lang][0]], bad: [] };
+    return { delta: wrong ? GIMMICK.riddleMiss : 0, good: [], bad: wrong ? [wrong] : [] };
   }
   const own = g.id === "cat" ? CAT_WORDS : OLD_WORDS;
   const said = plain(text);
@@ -76,10 +122,11 @@ export function gimmickCheck(g: GimmickState, text: string, lang: Lang): Gimmick
 }
 /** The buttons: words that haven't counted yet. */
 export const gimmickWords = (g: GimmickState, lang: Lang): string[] =>
-  g.id === "navi" ? [WAYS[g.want]?.show?.[lang] ?? WAYS[g.want]?.words[lang][0]].filter(Boolean) : (g.id === "cat" ? CAT_WORDS : OLD_WORDS)[lang].filter((x) => !g.used.includes(x)).slice(0, 5);
+  g.id === "riddle" ? (riddleOf(g.want) ? riddleChoices(riddleOf(g.want)!, lang) : []) : g.id === "navi" ? [WAYS[g.want]?.show?.[lang] ?? WAYS[g.want]?.words[lang][0]].filter(Boolean) : (g.id === "cat" ? CAT_WORDS : OLD_WORDS)[lang].filter((x) => !g.used.includes(x)).slice(0, 5);
 
 export const GIMMICK_RULE: Record<GimmickId, { emoji: string; text: Record<Lang, string> }> = {
   cat: { emoji: "🐾", text: { de: "Sie versteht nur Katzenwörter, jedes zählt einmal", en: "She only understands cat words, each counts once" } },
   old: { emoji: "🎩", text: { de: "1890: Alte Wörter gefallen ihm, moderne kennt er nicht", en: "1890: he likes old words and doesn't know modern ones" } },
+  riddle: { emoji: "🗿", text: { de: "Die Lösung muss in deinen Satz", en: "The answer has to be in your sentence" } },
   navi: { emoji: "🧭", text: { de: "Bau ihre Richtung in deinen Satz ein", en: "Work her direction into your sentence" } },
 };

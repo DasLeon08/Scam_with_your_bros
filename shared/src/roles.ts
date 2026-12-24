@@ -18,8 +18,8 @@ export interface Role {
 export const ROLE_FIT: Record<Role["id"], { good: string[]; bad: string[] }> = {
   doctor: { good: ["balduin", "paragraf", "blechbert"], bad: ["kiki", "wilma", "dezibel", "kompass", "konfetti", "amor"] },
   comfort: { good: ["gustav", "lotte", "rentier", "zisch", "vesper", "buh", "yeti", "konfetti", "amor", "navina", "minka"], bad: ["ronny", "dezibel", "zwirbel", "kompass"] },
-  director: { good: ["zwirbel", "paragraf", "blechbert", "ottokar"], bad: ["gustav", "wilma", "rentier", "zisch", "yeti"] },
-  show: { good: ["kiki", "wilma", "ronny", "dezibel", "kompass", "konfetti"], bad: ["balduin", "gustav", "paragraf", "zwirbel", "vesper", "yeti", "ottokar"] },
+  director: { good: ["zwirbel", "paragraf", "blechbert", "ottokar", "sphinx"], bad: ["gustav", "wilma", "rentier", "zisch", "yeti"] },
+  show: { good: ["kiki", "wilma", "ronny", "dezibel", "kompass", "konfetti"], bad: ["sphinx", "balduin", "gustav", "paragraf", "zwirbel", "vesper", "yeti", "ottokar"] },
 };
 
 export type Fit = "good" | "ok" | "bad";

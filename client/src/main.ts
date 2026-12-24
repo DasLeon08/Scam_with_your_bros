@@ -27,6 +27,8 @@ import {
   WAYS,
   gimmickCheck,
   gimmickWords,
+  GIMMICK,
+  riddleOf,
   effectChips,
   CURIO,
   CURIO_KINDS,
@@ -1063,7 +1065,7 @@ function chairRow(players: number) {
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], rita: ["NörgelOS 58", "NagOS 58"], minka: ["MiauOS 9 Leben", "MeowOS 9 Lives"], ottokar: ["DampfOS 1890", "SteamyOS 1890"], navina: ["RoutenOS (neu berechnet)", "RouteOS (recalculated)"], streithahn: ["ZankOS für zwei", "SquabbleOS for two"], drache: ["HortOS 900", "HoardOS 900"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], rita: ["NörgelOS 58", "NagOS 58"], minka: ["MiauOS 9 Leben", "MeowOS 9 Lives"], ottokar: ["DampfOS 1890", "SteamyOS 1890"], navina: ["RoutenOS (neu berechnet)", "RouteOS (recalculated)"], sphinx: ["PyramidOS 4500 v. Neustart", "PyramidOS 4500 B.R."], streithahn: ["ZankOS für zwei", "SquabbleOS for two"], drache: ["HortOS 900", "HoardOS 900"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
   vesper: ["GruftOS 1612", "CryptOS 1612"], blechbert: ["ReimOS 2.0", "RhymeOS 2.0"], buh: ["SpukOS BETA", "SpookOS BETA"], kompass: ["KajütOS Nord", "CabinOS North"], yeti: ["SchneeOS (privat)", "SnowOS (private)"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
@@ -1381,6 +1383,7 @@ function contestLive() {
   el.dataset.key = key;
   el.innerHTML = key ? contestChip(true) : "";
 }
+const names = (text: string, word: string) => text.toLowerCase().includes(word.toLowerCase());
 /** Callers with a rule of their own: what counts, and whether what you are typing does. */
 function gimmickLive() {
   contestLive();
@@ -1394,11 +1397,12 @@ function gimmickLive() {
   const lang = S!.lang;
   const rule = GIMMICK_RULE[g.id];
   const text = $<HTMLInputElement>("#say")?.value ?? "";
+  const riddle = g.id === "riddle" ? riddleOf(g.want) : null;
   const r = text.trim() ? gimmickCheck(g, text, lang) : null;
   const words = gimmickWords(g, lang);
-  const html = `<b class="${r && (g.id === "navi" ? r.delta > 0 : r.good.length) ? "ok" : ""}">${g.id === "navi" ? WAYS[g.want]?.arrow : rule.emoji}</b><span class="gw">${words
-    .map((x) => `<button type="button" class="chip ${r && (r.good.includes(x) || (g.id === "navi" && r.delta > 0)) ? "ok" : ""}" data-act="word" data-v="${esc(x)}">${esc(x)}</button>`)
-    .join("")}${r?.bad.length ? `<em>🕰️ ${L("Kennt er nicht", "Never heard of")}: ${r.bad.map(esc).join(", ")}</em>` : ""}</span><small>${esc(rule.text[uiLang()])}</small>`;
+  const html = `<b class="${r && !riddle && (g.id === "navi" ? r.delta > 0 : r.good.length) ? "ok" : ""}">${g.id === "navi" ? WAYS[g.want]?.arrow : rule.emoji}</b><span class="gw">${words
+    .map((x) => `<button type="button" class="chip ${riddle ? (names(text, x) ? "on" : "") : r && (r.good.includes(x) || (g.id === "navi" && r.delta > 0)) ? "ok" : ""}" data-act="word" data-v="${esc(x)}">${esc(x)}</button>`)
+    .join("")}${r?.bad.length && !riddle ? `<em>🕰️ ${L("Kennt er nicht", "Never heard of")}: ${r.bad.map(esc).join(", ")}</em>` : ""}</span>${riddle ? `<i title="${L("Drei gelöste Rätsel: +30 % beim Deal", "Three riddles solved: +30% on the deal")}">${"⭐".repeat(Math.min(GIMMICK.riddles, g.used.length))}${"☆".repeat(Math.max(0, GIMMICK.riddles - g.used.length))}</i>` : ""}<small>${riddle ? esc(riddle.ask[lang]) : esc(rule.text[uiLang()])}</small>`;
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 /** Next to the input: lights up as soon as what you type follows the motto. */

@@ -37,7 +37,7 @@ export const THINGS: Thing[] = [
   { id: "lamp", emoji: "💡", fans: ["dezibel", "kiki", "zisch", "blechbert", "amor"], foes: ["ottokar", "gustav", "vesper", "buh"], de: { name: "Stehlampe", your: "Ihre", my: "meine", many: "Stehlampen", words: ["stehlampe", "lampe"] }, en: { name: "floor lamp", many: "floor lamps", words: ["floor lamp", "lamp", "lamps"] } },
   { id: "mailbox", emoji: "📬", fans: ["navina", "ottokar", "paragraf", "balduin", "buh", "amor"], foes: ["wilma", "yeti"], de: { name: "Briefkasten", your: "Ihr", my: "mein", many: "Briefkästen", words: ["briefkasten", "briefkästen"] }, en: { name: "mailbox", many: "mailboxes", words: ["mailbox", "mailboxes"] } },
   { id: "washer", emoji: "🧺", fans: ["minka", "ronny", "wilma"], foes: ["zwirbel", "buh", "amor"], de: { name: "Waschmaschine", your: "Ihre", my: "meine", many: "Waschmaschinen", words: ["waschmaschine", "schleudergang"] }, en: { name: "washing machine", many: "washing machines", words: ["washing machine", "spin cycle"] } },
-  { id: "palm", emoji: "🪴", fans: ["balduin", "zwirbel", "bluemchen", "kompass"], foes: ["rentier", "yeti"], de: { name: "Zimmerpalme", your: "Ihre", my: "meine", many: "Zimmerpalmen", words: ["zimmerpalme", "palme"] }, en: { name: "potted palm", many: "potted palms", words: ["potted palm", "palm", "palms"] } },
+  { id: "palm", emoji: "🪴", fans: ["balduin", "zwirbel", "bluemchen", "kompass", "sphinx"], foes: ["rentier", "yeti"], de: { name: "Zimmerpalme", your: "Ihre", my: "meine", many: "Zimmerpalmen", words: ["zimmerpalme", "palme"] }, en: { name: "potted palm", many: "potted palms", words: ["potted palm", "palm", "palms"] } },
 ];
 
 export const TROUBLES: Trouble[] = [
@@ -62,7 +62,7 @@ export const TROUBLES: Trouble[] = [
     en: { is: "is lovesick", words: ["lovesick", "in love", "sighing", "sighs"], pitch: ["Your {thing} is lovesick and sighs all day long.", "Your {thing} was in love, and now it's over. It is lovesick."] },
   },
   {
-    id: "haunted", emoji: "👻", cure: "ghosts", fans: ["ottokar", "zwirbel", "gustav", "kiki", "buh", "vesper"], foes: ["balduin", "zisch", "yeti"],
+    id: "haunted", emoji: "👻", cure: "ghosts", fans: ["ottokar", "zwirbel", "gustav", "kiki", "buh", "vesper", "sphinx"], foes: ["balduin", "zisch", "yeti"],
     de: { is: "wird von einem Geist bewohnt", words: ["geist", "geister", "spukt", "gespenst"], pitch: ["In {Ihr} {thing} wohnt ein Geist, und er zahlt keine Miete!", "Um Mitternacht spukt es: {Ihr} {thing} wird von einem Geist bewohnt."] },
     en: { is: "is haunted", words: ["haunted", "ghost", "ghosts", "spooky"], pitch: ["There's a ghost living in your {thing}, and it doesn't pay rent!", "At midnight it gets spooky: your {thing} is haunted."] },
   },
@@ -72,7 +72,7 @@ export const TROUBLES: Trouble[] = [
     en: { is: "is bored to death", words: ["bored", "yawning", "yawns", "change"], pitch: ["Your {thing} is bored to death and yawns all day.", "Always the same room: your {thing} is bored and needs a change."] },
   },
   {
-    id: "ticklish", emoji: "🤭", cure: "tickle", fans: ["wilma", "paragraf", "kompass", "konfetti"], foes: ["zwirbel", "blechbert", "vesper", "amor"],
+    id: "ticklish", emoji: "🤭", cure: "tickle", fans: ["wilma", "paragraf", "kompass", "konfetti"], foes: ["zwirbel", "blechbert", "vesper", "amor", "sphinx"],
     de: { is: "ist extrem kitzlig", words: ["kitzlig", "kitzelt", "kichert"], pitch: ["{Ihr} {thing} ist extrem kitzlig und kichert bei jeder Berührung.", "Haben Sie es kichern gehört? {Ihr} {thing} ist kitzlig, Stufe neun."] },
     en: { is: "is extremely ticklish", words: ["ticklish", "tickle", "giggles", "giggling"], pitch: ["Your {thing} is extremely ticklish and giggles at every touch.", "Did you hear it giggling? Your {thing} is ticklish, level nine."] },
   },
@@ -87,8 +87,8 @@ export const CURES: Cure[] = [
   { id: "apology", emoji: "💐", fans: ["navina", "ottokar", "gustav", "lotte", "buh", "yeti", "amor"], foes: ["ronny"], de: { name: "Entschuldigungs-Schulung", dept: "Streitschlichtung", words: ["schulung", "versöhnung"] }, en: { name: "Apology Course", dept: "Peace Talks", words: ["apology course", "course"] } },
   { id: "coaching", emoji: "🎤", fans: ["ronny", "kiki", "zisch", "buh", "blechbert"], foes: ["gustav", "vesper"], de: { name: "Auftritts-Beratung", dept: "Bühnenreife", words: ["beratung", "auftritts"] }, en: { name: "Stage Coaching", dept: "Showtime", words: ["stage coaching", "coaching"] } },
   { id: "lullaby", emoji: "🌙", fans: ["lotte", "rentier", "yeti", "vesper", "amor"], foes: ["navina", "dezibel", "kompass"], de: { name: "Gutenacht-Flatrate", dept: "Traumdienst", words: ["gutenacht", "flatrate", "schlaflied"] }, en: { name: "Lullaby Subscription", dept: "Dream Service", words: ["lullaby", "subscription"] } },
-  { id: "cuddle", emoji: "🧸", fans: ["minka", "rentier", "wilma", "yeti", "buh", "amor"], foes: ["paragraf", "balduin"], de: { name: "Kuschel-Therapie", dept: "Herzensangelegenheiten", words: ["kuschel", "therapie"] }, en: { name: "Cuddle Therapy", dept: "Matters of the Heart", words: ["cuddle", "therapy"] } },
-  { id: "ghosts", emoji: "🚚", fans: ["zwirbel", "kompass", "vesper"], foes: ["rentier", "zisch", "buh"], de: { name: "Geister-Umsiedlung", dept: "Spuk und Poltern", words: ["umsiedlung", "umzug"] }, en: { name: "Ghost Relocation", dept: "Bumps in the Night", words: ["relocation"] } },
+  { id: "cuddle", emoji: "🧸", fans: ["minka", "rentier", "wilma", "yeti", "buh", "amor"], foes: ["paragraf", "balduin", "sphinx"], de: { name: "Kuschel-Therapie", dept: "Herzensangelegenheiten", words: ["kuschel", "therapie"] }, en: { name: "Cuddle Therapy", dept: "Matters of the Heart", words: ["cuddle", "therapy"] } },
+  { id: "ghosts", emoji: "🚚", fans: ["zwirbel", "kompass", "vesper", "sphinx"], foes: ["rentier", "zisch", "buh"], de: { name: "Geister-Umsiedlung", dept: "Spuk und Poltern", words: ["umsiedlung", "umzug"] }, en: { name: "Ghost Relocation", dept: "Bumps in the Night", words: ["relocation"] } },
   { id: "holiday", emoji: "🏝️", fans: ["navina", "kiki", "dezibel", "kompass"], foes: ["minka", "paragraf", "yeti", "vesper", "amor"], de: { name: "Abenteuer-Reise", dept: "Freizeit für Geräte", words: ["reise", "abenteuer", "urlaub"] }, en: { name: "Adventure Holiday", dept: "Appliance Leisure", words: ["adventure", "holiday"] } },
   { id: "tickle", emoji: "📋", fans: ["paragraf", "balduin", "konfetti"], foes: ["kiki", "blechbert", "buh", "amor"], de: { name: "Kitzel-Police", dept: "Kicher-Schäden", words: ["police", "kitzel"] }, en: { name: "Tickle Policy", dept: "Giggle Damages", words: ["policy"] } },
   { id: "autograph", emoji: "✍️", fans: ["kiki", "zwirbel", "blechbert", "konfetti"], foes: ["rentier", "yeti"], de: { name: "Autogramm-Stunde", dept: "Promi-Betreuung", words: ["autogramm", "autogramme"] }, en: { name: "Autograph Session", dept: "Celebrity Care", words: ["autograph", "autographs"] } },

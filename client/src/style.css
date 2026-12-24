@@ -1173,7 +1173,7 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone .moves b { flex: 1 1 100%; text-align: center; }
 .phone .ph-mood.alert { background: #ff5d8f; color: #fff; font-weight: 900; text-align: center; }
 .phone #shop-tabs { flex-wrap: wrap; gap: 6px; }
-.phone #shop-tabs .tab { font-size: 13.5px; padding: 6px 8px; white-space: nowrap; }
+.phone #shop-tabs .tab { font-size: 13.5px; padding: 8px 8px; white-space: nowrap; }
 
 /* the guide for beginners */
 .guide:empty { display: none; }
@@ -1235,11 +1235,11 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .heatline .btn { min-height: 30px; padding: 2px 9px; }
 .hot .heatline { background: #ffb38a !important; }
 /* furniture: ten things in two rows; a full office moves closer together */
-.items.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.items.many .item { padding: 11px 12px; }
+.items.many { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
+.items.many .item { padding: 10px; }
 .items.many .item h3 { font-size: 17px; }
 .items.many .item p { font-size: 12.5px; }
-.phone .items.many { grid-template-columns: 1fr 1fr; }
+.phone .items.many { grid-template-columns: 1fr 1fr; gap: 14px 10px; }
 .phone .items.many .item { padding: 10px; }
 /* carnival and Valentine's Day */
 .snow .bit { border-radius: 50%; opacity: .95; }
@@ -2269,3 +2269,7 @@ button.pa-word:hover { transform: translateY(-1px); } button.pa-word.on { backgr
 .chip.snack-on { background: #ffd9c2; }
 .phone .modal.snack-modal { width: calc(100% - 18px); max-height: calc(100% - 18px); padding: 12px 10px; } .phone .snack-grid { grid-template-columns: 1fr; gap: 8px; } .phone .snack-grid .scard { min-height: 0; padding: 8px 12px; }
 .wide .snack-grid { grid-template-columns: repeat(3, 1fr); }
+
+/* the sphinx: which answer is in the sentence, without telling whether it is right */
+.gimmick .chip.on { background: var(--yellow); } .gimmick > i { font-style: normal; white-space: nowrap; font-size: 14px; } .phone .gimmick .chip { padding: 8px 12px; }
+.wide .items.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -79,6 +79,7 @@ import {
   INSPECTOR,
   SUSPICIONS,
   saysFlower,
+  GIMMICK,
   gimmickCheck,
   type GimmickState,
   CURIOS,
@@ -212,7 +213,7 @@ import { PaperGame } from "./paper";
 import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
-import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
+import { gimmickNotes, gimmickReply, nextRiddle, nextWay, sayRiddle, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
 import type { Stat } from "./stats";
@@ -1630,6 +1631,10 @@ export class GameEngine {
       call.gimmick.want = nextWay(() => this.io.random());
       call.messages.at(-1)!.text += ` ${sayWay(() => this.io.random(), call.gimmick.want, this.lang)}`;
     }
+    if (call.gimmick?.id === "riddle") {
+      call.gimmick.want = nextRiddle(() => this.io.random(), call.gimmick);
+      call.messages.at(-1)!.text += ` ${sayRiddle(call.gimmick.want, this.lang)}`;
+    }
     this.syncPair(call);
     this.touch();
   }
@@ -1913,7 +1918,8 @@ export class GameEngine {
       const r = gimmickCheck(call.gimmick, text, this.lang);
       delta += r.delta;
       extra.push(...gimmickNotes(call.gimmick, r, this.lang));
-      if (call.gimmick.id !== "navi") call.gimmick.used.push(...r.good);
+      if (call.gimmick.id === "cat" || call.gimmick.id === "old") call.gimmick.used.push(...r.good);
+      if (call.gimmick.id === "riddle" && r.good.length) call.gimmick.used.push(call.gimmick.want);
       if (reply.reply) reply = { ...reply, reply: gimmickReply(call.gimmick, r, reply.reply, delta, this.lang, () => this.io.random()) };
     }
     if (this.happening?.id === "coffee") {
@@ -1996,12 +2002,14 @@ export class GameEngine {
       if (this.deals >= HUNT.deals) this.findPiece(p);
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const wise = call.gimmick?.id === "riddle" && call.gimmick.used.length >= GIMMICK.riddles;
+      const factor = (wise ? GIMMICK.riddlePay : 1) * (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
       call.messages.push(this.sys(`💸 ${persona.name} ${this.L("zahlt", "pays")} ${amount} Bro-Bucks!${doubled ? this.L(" (Chef hört mit: doppelt!)", " (Boss is listening: double!)") : ""}${call.vip ? this.L(" (VIP-Bonus!)", " (VIP bonus!)") : ""}`));
+      if (wise) call.messages.push(this.sys(this.L("🗿 Drei Rätsel gelöst: +30 %", "🗿 Three riddles solved: +30%")));
       if (lucky) call.messages.push(this.sys(this.L("🐷 Oink! Gisela bringt Glück: +50 %", "🐷 Oink! Gisela brings luck: +50%")));
       if (heat > 0.05) call.messages.push(this.sys(`🌋 ${this.L("Hitze-Bonus", "Heat bonus")}: +${Math.round(heat * VOLCANO.pay * 100)} %`));
       this.bucks += amount;

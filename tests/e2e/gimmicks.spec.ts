@@ -1,4 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
+import { riddleOf } from "../../shared/src";
 import { enter, ownServer, type OwnServer } from "./own";
 import { reachable } from "./reachable";
 
@@ -51,5 +52,38 @@ test("a cat, a line from 1890 and an offended satnav: the bar shows what counts 
   await p.waitForTimeout(1200);
   await p.press("#say", "Enter");
   await expect(p.locator("#msgs .why")).toContainText("Richtung stimmt");
+  expect(errors).toEqual([]);
+});
+
+test("the sphinx asks a riddle: a wrong guess, a hint, and the right answer gets a star", async ({ browser }) => {
+  const errors: string[] = [];
+  const { defaultBrowserType: _d, ...iphone } = devices["iPhone SE"];
+  const p = await (await browser.newContext({ ...iphone, locale: "de-CH" })).newPage();
+  const engine = srv.engine(await enter(p, srv, "Leon", errors));
+  Object.assign(engine.io, { happenings: false, evenings: false, firstCallers: ["sphinx"] });
+  await p.locator("[data-act=start]").tap();
+  await p.locator(".office [data-act=answer]").first().tap();
+  await p.locator("[data-act=scheme]").first().tap();
+  const riddle = () => riddleOf([...engine.calls.values()][0].gimmick.want)!;
+  const bar = p.locator("#gimmick");
+  const first = riddle();
+  await expect(p.locator("#msgs")).toContainText(first.ask.de);
+  await expect(bar.locator("i")).toHaveText("☆☆☆");
+  await expect(bar.locator("[data-act=word]")).toHaveCount(3);
+  await reachable(p, "the riddle");
+  const pick = async (word: string) => {
+    await bar.locator("[data-act=word]", { hasText: word }).tap();
+    await expect(bar.locator(".chip.on")).toHaveText(word); // chosen, but not whether it's right
+    await p.locator("#say-btn").tap();
+  };
+  await pick(first.wrong.de[0]);
+  await expect(p.locator("#msgs")).toContainText(first.hint.de);
+  await expect(bar.locator("i")).toHaveText("☆☆☆");
+  await p.waitForTimeout(1200);
+  await pick(first.words.de[0]);
+  await expect(bar.locator("i")).toHaveText("⭐☆☆");
+  await expect(p.locator("#msgs .why").last()).toContainText("Rätsel gelöst");
+  expect(riddle().id).not.toBe(first.id);
+  await expect(p.locator("#msgs")).toContainText(riddle().ask.de);
   expect(errors).toEqual([]);
 });

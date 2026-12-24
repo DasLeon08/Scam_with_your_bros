@@ -90,9 +90,58 @@ export const SPECIAL_CALLERS: Persona[] = [
       timeout: ["Satellitensignal verloren. Wie jedes Mal, wenn es ernst wird."],
     },
   },
+  {
+    id: "sphinx",
+    gimmick: "riddle",
+    fromDay: 3,
+    name: "Sibylle Sphinx",
+    tagline: "Rätselstellerin a. D., 4500 · sucht ihre Nase",
+    traits: ["🗿 Gibt Rätsel auf", "👃 Vermisst ihre Nase", "⏳ Hat sehr viel Zeit"],
+    avatar: "sphinx",
+    bg: "#ffe6a8",
+    startTrust: 28,
+    patience: 15,
+    wallet: 1.15,
+    likes: ["rätsel", "nase", "sand", "sonne", "klug", "ewig", "antwort", "katze", "stein"],
+    dislikes: ["staubsauger", "eilig", "langweilig", "raten", "keine ahnung", "touristen"],
+    schemeAffinity: { toaster: 0, fridge: 5, cloud: 5, goldfish: 5, socks: 0, gnome: 15, vacuum: -15, shadow: 15, tree: 0, vows: 0, drum: -5, mailbox: 5 },
+    intel: [
+      { id: "nase", label: "Ihre Nase liegt im Fundbüro, unter «Kartoffel».", keywords: ["fundbüro", "kartoffel"], bonus: 14 },
+      { id: "spick", label: "Sie liest alle Rätsel von einem «Spickzettel» ab.", keywords: ["spickzettel"], bonus: 13 },
+    ],
+    lines: {
+      greet: ["*Sand rieselt* Halt, Wanderer am Telefon! Wer mit mir reden will, muss erst nachdenken.", "Hier spricht die Sphinx. Entschuldige das Näseln, ich habe keine Nase."],
+      up: ["Klug gesprochen, kleiner Mensch."],
+      down: ["*Steine knirschen*"],
+      neutral: ["Ich habe Zeit. Seit 4500 Jahren."],
+      pay: ["Du hast dir den Schatz verdient! Er lag unter meiner linken Pfote. Ich dachte immer, das sei ein Kissen."],
+      hangup: ["Genug. Früher hätte ich dich gefressen. Heute lege ich auf. *Steinplatte schliesst sich*"],
+      timeout: ["Da kommt ein Reisebus. Ich muss wieder starr in die Ferne schauen."],
+    },
+  },
 ];
 
 export const SPECIAL_CALLERS_EN: Record<string, PersonaWords> = {
+  sphinx: {
+    name: "Sybil Sphinx",
+    tagline: "Retired riddler, 4500 · looking for her nose",
+    traits: ["🗿 Asks riddles", "👃 Misses her nose", "⏳ Has plenty of time"],
+    likes: ["riddle", "nose", "sand", "sun", "clever", "eternal", "answer", "cat", "stone"],
+    dislikes: ["vacuum", "hurry", "boring", "guess", "no idea", "tourist"],
+    intel: {
+      nase: { label: "Her nose is at the lost property office, filed under “potato”.", keywords: ["lost property", "potato"] },
+      spick: { label: "She reads all her riddles from a “cheat sheet”.", keywords: ["cheat sheet"] },
+    },
+    lines: {
+      greet: ["*sand trickles* Halt, wanderer on the phone! Whoever wants to talk to me has to think first.", "This is the Sphinx. Excuse the funny voice, I have no nose."],
+      up: ["Wisely spoken, little human."],
+      down: ["*stones grinding*"],
+      neutral: ["I have time. I've had it for 4500 years."],
+      pay: ["You have earned the treasure! It was under my left paw. I always thought it was a cushion."],
+      hangup: ["Enough. In the old days I would have eaten you. Today I hang up. *stone slab closes*"],
+      timeout: ["There's a coach arriving. I have to stare into the distance again."],
+    },
+  },
   minka: {
     name: "Mittens",
     tagline: "Cat, 7 · sitting on the phone",

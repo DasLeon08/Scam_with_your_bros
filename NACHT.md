@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-38. **🧩 Rätsel-Renate:** Eine Anruferin, die beim Telefonieren Kreuzworträtsel löst. Wer hilft, hat sie schnell auf seiner Seite.
 34. **🕯️ Geisterstunde:** Ein Kalenderblatt, bei dem das Licht ausfällt und nur noch schaurige Anrufer durchkommen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
@@ -82,6 +81,8 @@ es, ohne etwas zu lesen?
   Paul übernehmen, mit eigener Regel, eigenem Bild und eigener Sprechweise.
 - **🍫 Snack-Automat** · neues Möbel im Bro-Shop: sechs Snacks, jeder verändert für vier Sätze, wie man am Telefon klingt.
   *Unbedingt das Zungenbrecher-Bonbon probieren.*
+- **🗿 Sibylle Sphinx** · neue Anruferin mit eigener Regel (ab Tag 3): 16 Rätsel, die Lösung muss in den nächsten Satz,
+  drei gelöste geben 30 % mehr. (War als «Rätsel-Renate» geplant, aber Renate heisst schon das Rentier.)
 
 ## Runden für Fehler, Tempo und Handy
 

@@ -191,6 +191,15 @@ const navina = (w: number) =>
   <ellipse cx="37" cy="42" rx="6" ry="7" fill="#fff"/><ellipse cx="63" cy="42" rx="6" ry="7" fill="#fff"/>${dot(39, 44, 2.8)}${dot(61, 44, 2.8)}<path d="M29 33 L44 38 M71 33 L56 38" stroke-width="4"/><path d="M41 63 Q50 55 59 63" fill="none" stroke-width="3.500"/>
   <path d="M74 8 a7 7 0 1 1 0.100 0Z M74 22 L70 14 H78Z" fill="#ff4d4d" stroke-width="2"/><circle cx="80" cy="74" r="2" fill="#5be3b0" stroke="none"/>`);
 
+/** The retired sphinx: cat ears, a striped headscarf, a plaster where the nose was, and very patient paws. */
+const sphinx = (w: number) =>
+  S(w, `<path d="M24 24 L18 2 L40 12Z M76 24 L82 2 L60 12Z" fill="#d9a95b"/><path d="M26 18 L23 8 L33 13Z M74 18 L77 8 L67 13Z" fill="#ff9db8" stroke="none"/><path d="M8 100 Q10 70 26 60 H74 Q90 70 92 100Z" fill="#d9a95b"/><path d="M22 34 Q24 8 50 8 Q76 8 78 34 L90 78 Q78 84 68 74 L66 40 H34 L32 74 Q22 84 10 78Z" fill="#3aa6c9"/>
+  <path d="M20 44 L33 48 M17 55 L32 59 M14 66 L32 69 M80 44 L67 48 M83 55 L68 59 M86 66 L68 69 M30 20 Q50 30 70 20" fill="none" stroke="#ffc63b" stroke-width="5"/>
+  <path d="M32 34 Q50 26 68 34 Q72 72 50 78 Q28 72 32 34Z" fill="#edc27c"/><path d="M32 34 Q50 26 68 34 L68 38 Q50 30 32 38Z" fill="#ffc63b" stroke-width="2"/>
+  <path d="M35 47 Q41 42 47 47 Q41 52 35 47Z M53 47 Q59 42 65 47 Q59 52 53 47Z" fill="#fff" stroke-width="2.500"/>${dot(41, 47, 2.4)}${dot(59, 47, 2.4)}<path d="M33 40 L46 42 M67 40 L54 42" stroke-width="3"/>
+  <path d="M43 53 L57 61 M57 53 L43 61" stroke="#fff" stroke-width="6"/><path d="M44 53.500 L56 60.500 M56 53.500 L44 60.500" stroke="#ff9db8" stroke-width="2"/><path d="M50 62 V65 M50 65 Q45 72 39 67 M50 65 Q55 72 61 67" fill="none" stroke-width="2.500"/><path d="M36 58 L22 55 M36 62 L22 63 M64 58 L78 55 M64 62 L78 63" stroke-width="2"/>
+  <path d="M14 100 V92 Q14 84 24 84 Q34 84 34 92 V100Z M66 100 V92 Q66 84 76 84 Q86 84 86 92 V100Z" fill="#edc27c"/><path d="M21 93 V100 M27 93 V100 M73 93 V100 M79 93 V100" stroke-width="2"/>`);
+
 /** The inspector from the Office of Neatness, with a magnifying glass. */
 const penibel = (w: number) =>
   S(w, `<path d="M12 100 Q16 77 50 75 Q84 77 88 100Z" fill="#8d8f6f"/><path d="M39 77 L50 88 L61 77" fill="#fff"/><path d="M47 85 L53 85 L55 100 H45Z" fill="#6b4a2a" stroke-width="2"/><path d="M63 88 h12 v9 h-12z" fill="#fff" stroke-width="2"/><path d="M65 91 h8 M65 94 h5" stroke-width="1.500"/>
@@ -206,7 +215,7 @@ const rita = (w: number) =>
   <path d="M39 65 Q50 57 61 65 Q58 71 50 70 Q42 71 39 65Z" fill="#7a1a2a"/><path d="M41 65 H59" stroke="#fff" stroke-width="2.500"/><circle cx="28" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/><circle cx="72" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/>
   <path d="M74 66 L92 62 L96 98 L90 94 L85 99 L80 95 L76 99Z" fill="#fff" stroke-width="2.500"/><path d="M79 72 L89 70 M80 78 L90 76 M80 84 L86 83" stroke-width="2"/><path d="M8 22 q5 -7 1 -13 M16 16 q5 -6 2 -12 M92 20 q-5 -7 -1 -13" fill="none" stroke="#8a8fa8" stroke-width="3"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { sphinx, vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

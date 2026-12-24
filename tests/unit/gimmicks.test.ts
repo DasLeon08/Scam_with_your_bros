@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAT_WORDS, GIMMICK, MODERN, OLD_WORDS, WAYS, gimmickCheck, gimmickWords, pack, type GimmickState, type RoomState } from "../../shared/src";
+import { CAT_WORDS, GIMMICK, MODERN, OLD_WORDS, RIDDLES, WAYS, gimmickCheck, gimmickWords, pack, riddleOf, type GimmickState, type RoomState } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
@@ -106,15 +106,65 @@ describe("callers with a rule of their own", () => {
     }
   });
 
+  it("the sphinx: every riddle has one answer, two wrong ones and a hint, in both languages", () => {
+    expect(new Set(RIDDLES.map((r) => r.id)).size).toBe(RIDDLES.length);
+    for (const r of RIDDLES) for (const lang of ["de", "en"] as const) {
+      const g = state("riddle", r.id);
+      expect(r.ask[lang] + r.hint[lang]).not.toMatch(/ß/);
+      const all = gimmickWords(g, lang);
+      expect(new Set(all).size, r.id).toBe(3);
+      for (const w of r.words[lang]) expect(gimmickCheck(g, `Ist es ${w.toLowerCase()}?`, lang), `${r.id} ${w}`).toEqual({ delta: GIMMICK.riddle, good: [r.words[lang][0]], bad: [] });
+      for (const w of r.wrong[lang]) expect(gimmickCheck(g, `Ein ${w}!`, lang), `${r.id} ${w}`).toEqual({ delta: GIMMICK.riddleMiss, good: [], bad: [w] });
+      expect(gimmickCheck(g, "Keine Ahnung, no idea", lang).delta).toBe(0);
+      // the riddle and its hint don't give the word away
+      for (const w of r.words[lang]) expect(`${r.ask[lang]} ${r.hint[lang]}`.toLowerCase().split(/[^\p{L}]+/u), `${r.id} ${w}`).not.toContain(w.toLowerCase());
+    }
+    // the answer isn't always at the same place
+    expect(new Set(RIDDLES.map((r) => gimmickWords(state("riddle", r.id), "de").indexOf(r.words.de[0]))).size).toBe(3);
+    expect(gimmickCheck(state("riddle", "egg"), "Ein Eimer voll Eile", "de").delta).toBe(0);
+  });
+
+  it("the sphinx: a wrong guess gets a hint, a right one the next riddle, and three of them pay more", async () => {
+    const paid = async (solve: boolean) => {
+      const g = await room("sphinx", "de", 11).start();
+      const first = g.call().gimmick!.want;
+      expect(g.call().messages.find((m) => m.from === "caller")!.text).toContain(riddleOf(first)!.ask.de);
+      g.inner.io.brain = { respond: async () => ({ reply: "Aha.", delta: 4, hangUp: false, pays: false, amount: 0, notes: [], landed: [], flopped: [] }) };
+      let r = await g.say(`Ist es ${riddleOf(first)!.wrong.de[0]}?`);
+      expect(r.mine).toMatchObject({ delta: 4 + GIMMICK.riddleMiss });
+      expect(r.answer).toContain(riddleOf(first)!.hint.de);
+      expect(g.call().gimmick).toMatchObject({ want: first, used: [] });
+      const seen = [first];
+      for (let i = 0; solve && i < GIMMICK.riddles; i++) {
+        const now = g.call().gimmick!.want;
+        r = await g.say(`Ganz klar: ${riddleOf(now)!.words.de[0]}!`);
+        expect(r.mine).toMatchObject({ delta: 4 + GIMMICK.riddle });
+        expect(g.call().gimmick!.used).toHaveLength(i + 1);
+        const next = g.call().gimmick!.want;
+        expect(seen).not.toContain(next);
+        expect(r.answer).toContain(riddleOf(next)!.ask.de);
+        seen.push(next);
+      }
+      g.inner.io.brain = { respond: async () => ({ reply: "Gut.", delta: 9, hangUp: false, pays: true, amount: 200, notes: [], landed: [], flopped: [] }) };
+      await g.say("Dann sind wir uns einig.");
+      const all = g.call().messages.map((m) => m.text).join(" ");
+      expect(all.includes("Drei Rätsel gelöst")).toBe(solve);
+      return g.call().amount!;
+    };
+    const [plain, wise] = [await paid(false), await paid(true)];
+    expect(wise / plain).toBeGreaterThan(1.2);
+    expect(wise / plain).toBeLessThan(1.4);
+  });
+
   it("can be convinced by somebody who plays along, in both languages", async () => {
     for (const lang of ["de", "en"] as const)
-      for (const who of ["minka", "ottokar", "navina"]) {
+      for (const who of ["minka", "ottokar", "navina", "sphinx"]) {
         let won = 0;
         for (let seed = 1; seed <= 24; seed++) {
           const g = await (await room(who, lang, seed * 37).start());
           for (let i = 0; i < 16 && !g.call().ended; i++) {
             const c = g.call();
-            const [word] = gimmickWords(c.gimmick!, lang);
+            const word = who === "sphinx" ? riddleOf(c.gimmick!.want)!.words[lang][0] : gimmickWords(c.gimmick!, lang)[0];
             const text = c.suggest[0] ?? "";
             await g.say(gimmickCheck(c.gimmick!, text, lang).delta > 0 || !word ? text : `${word}! ${text}`);
           }
@@ -125,14 +175,15 @@ describe("callers with a rule of their own", () => {
   });
 
   it("they don't call on the very first day, and not in the modes that speak for them", () => {
-    for (const p of pack("de").personas.filter((x) => x.gimmick)) expect(p.fromDay).toBe(2);
+    for (const p of pack("de").personas.filter((x) => x.gimmick)) expect(p.fromDay).toBe(p.id === "sphinx" ? 3 : 2);
     expect(pack("en").persona("minka")).toMatchObject({ name: "Mittens", gimmick: "cat", fromDay: 2 });
     const g = room("gustav");
     const seen = new Set<string>();
-    for (const day of [1, 2]) {
+    for (const day of [1, 2, 3]) {
       g.inner.day = day;
       for (let i = 0; i < 300; i++) { g.inner.queue = []; g.inner.spawned = 0; g.inner.io.firstCallers = []; g.inner.spawnCaller(); if (g.inner.queue[0]) seen.add(`${day}:${g.inner.queue[0].personaId}`); }
     }
     for (const id of ["minka", "ottokar", "navina"]) expect([seen.has(`1:${id}`), seen.has(`2:${id}`)], id).toEqual([false, true]);
+    expect([1, 2, 3].map((d) => seen.has(`${d}:sphinx`))).toEqual([false, false, true]);
   });
 });
