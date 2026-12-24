@@ -3,6 +3,7 @@
  * Every story has three steps (at most one per day); the credits tell how it ended.
  */
 import type { Lang } from "./lang";
+import { MEET_STORIES } from "./stories.meet";
 import { MORE_STORIES } from "./stories.more";
 
 type Text = Record<Lang, string>;
@@ -225,6 +226,7 @@ export const STORIES: Story[] = [
     ],
   },
   ...MORE_STORIES,
+  ...MEET_STORIES,
 ];
 
 export const storyById = (id: string) => STORIES.find((s) => s.id === id);

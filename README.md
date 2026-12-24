@@ -88,7 +88,7 @@ jede. Passt die Lösung genau zum Problem, bringt sie 260 statt 190 Bro-Bucks. J
 Eine Eigenbau-Masche besteht nur aus ihrer Kennung (`x-umbrella-haunted-ghosts`), Server und Client setzen sie
 beide aus den Teilen in `shared/src/workshop.ts` zusammen.
 
-**💬 Geschichten:** Zehn Geschichten laufen über mehrere Tage. Mitten im Gespräch fragt ein Anrufer um Rat, zum Beispiel
+**💬 Geschichten:** 15 Geschichten laufen über mehrere Tage, in fünf davon lernen sich Anrufer untereinander kennen. Mitten im Gespräch fragt ein Anrufer um Rat, zum Beispiel
 ob Gustav die Dame beim Bäcker ansprechen soll. Zwei Antworten stehen zur Wahl, beide geben +4 Vertrauen, aber sie haben
 Folgen: Am nächsten Tag steht es in der Büro-Zeitung, die nächste Frage hängt davon ab, und der Abspann erzählt eins von
 drei Enden. Wer etwas auf dem Herzen hat, trägt in der Leitung das Schild «Braucht Rat» (`shared/src/stories.ts`).

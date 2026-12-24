@@ -110,7 +110,7 @@ describe("callers with a rule of their own", () => {
     for (const lang of ["de", "en"] as const)
       for (const who of ["minka", "ottokar", "navina"]) {
         let won = 0;
-        for (let seed = 1; seed <= 8; seed++) {
+        for (let seed = 1; seed <= 24; seed++) {
           const g = await (await room(who, lang, seed * 37).start());
           for (let i = 0; i < 16 && !g.call().ended; i++) {
             const c = g.call();
@@ -120,7 +120,7 @@ describe("callers with a rule of their own", () => {
           }
           if (g.call().outcome === "paid") won++;
         }
-        expect(won, `${who} ${lang}`).toBeGreaterThanOrEqual(5);
+        expect(won, `${who} ${lang}`).toBeGreaterThanOrEqual(14);
       }
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRANCHES, FURNITURE, HATS, MISSIONS, OFFICE_BASICS, RULES, SEASONS, SHOP, TASK, VOLCANO, customId, dailyPlan, easter, heatAt, pack, quotaFor, seasonOf, type GameEvent, type MissionDef, type RoomState } from "../../shared/src";
+import { STORIES, BRANCHES, FURNITURE, HATS, MISSIONS, OFFICE_BASICS, RULES, SEASONS, SHOP, TASK, VOLCANO, customId, dailyPlan, easter, heatAt, pack, quotaFor, seasonOf, type GameEvent, type MissionDef, type RoomState } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 import { configFromEnv } from "../../server/src/config";
@@ -432,5 +432,33 @@ describe("the scambaiters", () => {
         expect(g.call().outcome, `${lang} ${id}`).toBe("exposed");
         expect(p.baiter!.exposed).toContain(g.call().messages.filter((m: { from: string }) => m.from === "caller").at(-1).text);
       }
+  });
+});
+
+describe("stories in which callers meet", () => {
+  it("every step belongs to somebody who really calls, and the first two steps are in the paper", () => {
+    const callers = new Set(pack("de").personas.filter((p) => !p.baiter && !p.season).map((p) => p.id));
+    expect(new Set(STORIES.map((s) => s.id)).size).toBe(STORIES.length);
+    expect(new Set(STORIES.map((s) => s.emoji)).size).toBe(STORIES.length);
+    for (const s of STORIES) {
+      s.steps.forEach((x, i) => {
+        expect(callers.has(x.who), `${s.id} ${x.who}`).toBe(true);
+        expect(x.choices.map((c) => c.points).sort()).toEqual([0, 1]);
+        if (i < 2) for (const c of x.choices) expect(c.news?.de && c.news.en, `${s.id} ${i}`).toBeTruthy();
+      });
+      expect(new Set(s.endings.map((e) => e.de)).size).toBe(3);
+    }
+  });
+
+  it("which story a caller begins is different in every game; a story that has begun goes on first", () => {
+    const eng = new GameEngine("K7QX2", { now: () => 0, random: () => 0.5, brain: new SmartBrain({}), send: () => {}, broadcast: () => {} });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const inner = eng as unknown as Record<string, any>;
+    inner.day = 1;
+    const begins = new Set(Array.from({ length: 12 }, (_, turn) => { inner.storyTurn = turn; return inner.storyOf("yeti").id; }));
+    expect([...begins].sort()).toEqual(["photo", "wenden"]);
+    inner.stories.set("wenden", { step: 2, points: 1, day: 1 });
+    inner.day = 2;
+    for (let turn = 0; turn < 6; turn++) { inner.storyTurn = turn; expect(inner.storyOf("yeti").id).toBe("wenden"); }
   });
 });

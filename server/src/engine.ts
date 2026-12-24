@@ -190,6 +190,8 @@ interface Player {
   mottos: number;
   /** Minigames still to come before one repeats. */
   games: HackKind[];
+  /** The one before, also when it has been closed long ago. */
+  lastGame: HackKind | "";
   /** Left on purpose: whoever comes back with this name gets the seat again. */
   left: boolean;
   /** When the connection was lost (only means something while not connected). */
@@ -552,6 +554,7 @@ export class GameEngine {
       lastCool: 0,
       mottos: 0,
       games: [],
+      lastGame: "",
       left: false,
       goneAt: 0,
       callId: null,
@@ -876,6 +879,7 @@ export class GameEngine {
     this.ending = null;
     this.omen = this.tomorrow;
     this.tomorrow = this.evening = null;
+    if (this.day === 1) this.storyTurn = Math.floor(this.io.random() * 60);
     this.quota = Math.round((this.quotaOf(this.day) * (this.omen?.quota ?? 1)) / 10) * 10;
     this.priceFactor = teamFactor(this.crewSize);
     this.outcomes = [];
@@ -2018,11 +2022,14 @@ export class GameEngine {
   /** The story this caller could go on with today. */
   private storyOf(personaId: string): Story | undefined {
     if (this.daily) return undefined;
-    return STORIES.find((s) => {
+    const open = STORIES.filter((s) => {
       const at = this.stories.get(s.id);
       return (at?.day ?? 0) < this.day && s.steps[at?.step ?? 0]?.who === personaId;
     });
+    // one that has begun goes on; which new one begins is different in every game
+    return open.find((s) => this.stories.has(s.id)) ?? open[(this.game + this.storyTurn) % Math.max(1, open.length)];
   }
+  private storyTurn = 0;
 
   /** In the middle of the call the caller asks something personal (never twice). */
   private askAdvice(call: Call) {
@@ -3051,12 +3058,12 @@ export class GameEngine {
 
   /** The very first one is always the simple one; then every minigame comes once before one repeats. */
   private nextGame(p: Player): HackKind {
-    if (p.total.hacks + p.stats.hacks === 0) return "codes";
+    if (p.total.hacks + p.stats.hacks === 0) return (p.lastGame = "codes");
     if (!p.games.length) {
-      const last = this.hacks.get(p.id)?.kind;
+      const last = p.lastGame;
       p.games = HACK_KINDS.map((k) => ({ k, at: k === last ? 0 : 1 + this.io.random() })).sort((a, b) => a.at - b.at).map((x) => x.k);
     }
-    return p.games.pop()!;
+    return (p.lastGame = p.games.pop()!);
   }
 
   private onTap(p: Player, index: unknown) {
