@@ -2332,3 +2332,23 @@ body.night { background-color: #14102b; background-image: radial-gradient(circle
 .phone #lobby-start .chip { padding-top: 6px; padding-bottom: 6px; }
 .flight-game .pa-gudrun svg { width: 118px; height: 118px; }
 .wide .fl-card.end { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; max-width: 760px; align-items: center; } .wide .fl-card.end > .fl-res, .wide .fl-card.end > .row, .wide .fl-card.end > .hint { grid-column: 1 / -1; } .wide .fl-card.end h1 { font-size: 25px; }
+
+/* ---------------- redecorating ---------------- */
+.room.own { isolation: isolate; background: #a5673f; }
+.room.own::before, .room.own::after { content: ""; position: absolute; left: 0; right: 0; z-index: -1; }
+.room.own::before { top: 0; height: 66%; background: var(--wall); } .room.own::after { bottom: 0; height: 32%; background: var(--ground); }
+.room.own .garland { position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: -1; background: var(--garland) 0 0 repeat-x; }
+.night .room.own::before, .night .room.own::after { filter: brightness(calc(.42 + var(--candles) * .09)) saturate(.8); }
+button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color: var(--ink); cursor: pointer; } button.room-sign:hover { background: var(--mustard); }
+.modal.decor-modal { width: 960px; max-height: 700px; overflow-y: auto; text-align: left; padding: 14px 20px; gap: 9px; }
+.decor-modal .hint { margin: 0; } .dc-top { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: center; }
+.dc-room .room { padding-top: 26px; } .dc-room .floor { gap: 34px; padding-left: 20px; } .dc-room .thing { cursor: default; line-height: 0; }
+.dc-say { display: flex; align-items: center; gap: 10px; } .dc-say svg { flex: none; } .dc-say p { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.25; }
+.dc-row { display: grid; grid-template-columns: 118px 1fr; gap: 10px; align-items: center; } .dc-row > b { font-size: 15.5px; } .dc-row > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.dc { width: 84px; padding: 0; border: 3px solid var(--ink); border-radius: 12px; background: #fff; overflow: hidden; cursor: pointer; font: 800 10.5px/1.1 "Nunito", system-ui, sans-serif; color: var(--ink); display: flex; flex-direction: column; }
+.dc i { display: block; height: 40px; border-bottom: 2.500px solid var(--ink); overflow: hidden; } .dc small { display: grid; place-items: center; flex: 1; min-height: 26px; padding: 2px 3px; font-size: 10.5px; overflow-wrap: anywhere; }
+.dc .dc-view svg { width: 84px; height: 84px; margin: -5px 0 0 -3px; } .dc.on { box-shadow: 0 0 0 3px var(--mint), 0 0 0 5px var(--ink); } .dc:disabled { cursor: default; } .dc:disabled i { filter: grayscale(.7) opacity(.45); } .dc:disabled small { background: #e6dfd0; font-size: 13px; }
+.panel.item.paint { font: inherit; color: inherit; text-align: center; cursor: pointer; border-style: dashed; background: #fff3c4; display: flex; flex-direction: column; justify-content: center; gap: 6px; } .paint .em { font-size: 40px; line-height: 1.1; }
+.phone .modal.decor-modal { width: calc(100% - 18px); max-height: calc(100% - 18px); padding: 12px 10px; } .phone .dc-top { grid-template-columns: 1fr; gap: 8px; } .phone .dc-row { grid-template-columns: 1fr; gap: 5px; } .phone .dc { width: 82px; } .phone .dc-say p { font-size: 15px; }
+.phone button.room-sign { padding: 8px 13px; font-size: 12.5px; bottom: -20px; } .wide .dc-top { grid-template-columns: 1.2fr 1fr; }
+.items.many .item .price { font-size: 15.5px; } .items.many .item .btn.xs { padding: 5px 9px; font-size: 13.5px; } .phone .items.many .item .btn.xs { padding: 6px 10px; }

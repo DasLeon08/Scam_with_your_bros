@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 56 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 57 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -255,6 +255,11 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🎨 Renovieren.** Ein Tipp auf das Schild «Euer Büro» (oder im Bro-Shop auf 🎨) öffnet den Malerkatalog: zehn Tapeten, sieben
+Böden, sieben Fensterblicke und fünf Girlanden, alles gratis und für das ganze Team sichtbar. Schlösser gehen mit Abzeichen
+auf, und Bruno hat zu jeder Wahl eine Meinung. Der eigene Geschmack bleibt im Browser und zieht in jeden neuen Raum mit ein.
+Liste: `shared/src/decor.ts`, Muster: `client/src/decor.ts`.
 
 **🐦 Gudruns Flugstunde.** Ein eigener Modus in der Lobby: Taube Gudrun flattert 75 Sekunden lang das Hochhaus hinauf, und
 jeder Bro steuert genau einen Flügel (links heisst links hoch, rechts heisst rechts hoch). Nur wer sich abwechselt, kommt
@@ -536,6 +541,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Renovieren:** Enten an die Wand, der Kollege sieht sie; ein neuer Raum übernimmt den Geschmack.
 - **Gudruns Flugstunde:** Zwei Bros, zwei Flügel, am Handy und am Computer; landen, Ergebnis, Flügel tauschen.
 - **Geisterstunde:** Kalenderblatt abreissen, Schatten erraten, Kerze anzünden, und der Kollege sieht sie auch.
 - **Snack-Automat:** Im Büro ein Bonbon holen, am Telefon verdreht reden, und der Kollege liest mit.

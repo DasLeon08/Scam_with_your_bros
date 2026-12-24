@@ -1,5 +1,8 @@
 import "./style.css";
 import {
+  PLAIN_DECOR,
+  decorItem,
+  type DecorPart,
   GHOST,
   ZONES,
   SNACK,
@@ -103,7 +106,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, decorate, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -120,6 +123,7 @@ import { buildingSite } from "./project";
 import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
+import { decorHtml, decorSays, decorStyle, windowOf } from "./decor";
 import { drawQuiz } from "./quiz";
 import { closeMap, drawMap, huntStrip, pickRoom, pickedRoom } from "./treasure";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
@@ -382,6 +386,7 @@ function join(code: string) {
       tellToki(state.code);
       render();
       bringBack(state);
+      if (state.phase === "lobby" && state.hostId === you && !state.game && !state.resume && JSON.stringify(state.decor) === JSON.stringify(PLAIN_DECOR) && JSON.stringify(career.decor) !== JSON.stringify(PLAIN_DECOR)) send({ t: "decor", decor: career.decor });
       if (wantsDaily && state.phase === "lobby") send({ t: "settings", mode: "daily" });
       wantsDaily = false;
       // somebody's very first shift: gently
@@ -607,6 +612,16 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "decor": {
+      const x = decorItem(e.part, e.id)!;
+      sfx.poke();
+      if (mine) decorate({ [e.part]: e.id });
+      if ($(".decor-modal")) {
+        decorLine = decorSays(e.part, e.id);
+        decorShown = ""; // drawn anew with the next state
+      } else if (!mine) toast(`🎨 ${L(`${who} hat renoviert`, `${who} has redecorated`)}: ${x.name[uiLang()]}`);
+      break;
+    }
     case "snack": {
       const x = snackOf(e.id)!;
       sfx.poke();
@@ -764,6 +779,7 @@ function render(again = false) {
     seenHatch = born;
     hatchSoon(16);
   }
+  if (S && $(".decor-modal") && decorShown !== JSON.stringify(S.decor)) showDecor();
   if (composing && S) composing.box.isConnected && composing.box.querySelector(".cp") ? composing.update(S.jingle) : stopComposing();
   if ($(".course-modal")) S?.courseOffer.length ? showCourses() : ($("#overlay")!.innerHTML = "");
   showHint();
@@ -2307,6 +2323,23 @@ function showCourses() {
 let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" | "site" = "upgrades";
 let krimsSays = "";
 
+/** The painter's catalogue. Everybody may; the room behind it changes for the whole team. */
+let decorLine = "";
+let decorShown = "";
+function showDecor() {
+  const box = $("#overlay");
+  if (!box || !S) return;
+  decorShown = JSON.stringify(S.decor);
+  const top = box.querySelector(".decor-modal")?.scrollTop ?? 0;
+  const p = meP();
+  const room = `<div class="room b-office own" style="${decorStyle(S.decor)}"><i class="garland"></i><div class="shelf"><span class="thing">${windowOf(S.decor.view)}</span><span class="thing">${art.item.portrait ?? ""}</span></div><div class="floor"><span class="thing">${art.printer}</span>${p ? `<span class="desk-bro">${art.bro(p.color, p.hair, 46, p.hat)}<i>🖌️</i></span>` : ""}<span class="thing">${art.item.dog ?? ""}</span></div></div>`;
+  const html = decorHtml(S.decor, Object.keys(career.badges.won).length, room, decorLine || L("Ihr wollt RENOVIEREN? Wehe, es wird gemütlich!", "You want to REDECORATE? Don't you dare make it cosy!"), esc);
+  const open = box.querySelector(".decor-modal");
+  if (open) {
+    open.innerHTML = html;
+    open.scrollTop = top;
+  } else box.innerHTML = `<div class="overlay"><div class="dim" data-act="decorclose"></div><div class="panel modal decor-modal" role="dialog" aria-label="${L("Renovieren", "Redecorate")}">${html}</div></div>`;
+}
 /** The snack machine: six ways to sound different. */
 function showSnacks() {
   const box = $("#overlay");
@@ -2396,7 +2429,7 @@ function mountShop(): Mounted {
             ${owned ? "" : `${s.players.length === 1 ? "" : `<button class="btn xs ${iVoted ? "" : "ghost"}" data-act="vote" data-v="${it.id}" title="${iVoted ? L("Stimme zurücknehmen", "Take back your vote") : L("Dafür stimmen", "Vote for it")}">👍</button>`}
               ${isHost() ? `<button class="btn xs pink" data-act="buy" data-v="${it.id}" ${missing > 0 ? "disabled" : ""}>${L("Kaufen</button>", "Buy</button>")}` : ""}`}
           </div></div>`;
-      }).join(""));
+      }).join("") + (shopTab === "cosy" && s.branch === "office" ? `<button class="panel item paint" data-act="decor"><span class="em">🎨</span><h3>${L("Renovieren", "Redecorate")}</h3><p>${L("Tapete, Boden, Fensterblick und Girlande. Gratis, eure Abzeichen schalten Neues frei.", "Wallpaper, floor, view and garland. Free of charge, your badges unlock new ones.")}</p></button>` : ""));
     },
   };
 }
@@ -2579,6 +2612,19 @@ stage.addEventListener("click", async (e) => {
     case "build":
       send({ t: "build", cheap: v === "cheap" });
       break;
+    case "decor":
+      decorLine = "";
+      showDecor();
+      break;
+    case "decorclose":
+      $("#overlay")!.innerHTML = "";
+      break;
+    case "decorpick": {
+      const part = el.dataset.part as DecorPart;
+      if (S?.decor[part] === v) break;
+      send({ t: "decor", decor: { [part]: v } });
+      break;
+    }
     case "snacks":
       showSnacks();
       break;

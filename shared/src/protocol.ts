@@ -19,6 +19,7 @@ import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
+import type { Decor, DecorPart } from "./decor";
 import type { FlightBeat, FlightView, Wing } from "./flight";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
@@ -624,6 +625,8 @@ export interface RoomState {
   built: Built;
   /** The hold music as it is being composed, and the style that today's callers hear ("" = the old one). */
   jingle: string;
+  /** How the office looks. */
+  decor: Decor;
   hold: StyleId | "";
   /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
   cabinet: { id: string; worth: number; price: number }[];
@@ -741,6 +744,8 @@ export type ClientMsg =
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  /** Redecorate: only the parts that change. */
+  | { t: "decor"; decor: Partial<Decor> }
   /** The snack machine. */
   | { t: "snack"; id: string }
   /** The treasure map: the shared pencil, and the spade (host, after the shift). */
@@ -827,6 +832,7 @@ export type GameEvent =
   | { kind: "piece"; playerId: string; n: number }
   | { kind: "dug"; room: string; amount: number; clues: number }
   | { kind: "guess"; playerId: string; result: "right" | "wrong" | "skip"; name: string; candles: number }
+  | { kind: "decor"; playerId: string; part: DecorPart; id: string }
   | { kind: "snack"; playerId: string; id: SnackId }
   | { kind: "filtered" }
 

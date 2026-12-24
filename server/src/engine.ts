@@ -1,4 +1,7 @@
 import {
+  DECOR_PARTS,
+  PLAIN_DECOR,
+  cleanDecor,
   GHOST,
   darkChoices,
   darkLines,
@@ -461,6 +464,7 @@ export class GameEngine {
   private vips = 0;
   /** The hold music, and what today's callers think of it. */
   private jingle = EMPTY_JINGLE;
+  private decor = { ...PLAIN_DECOR };
   private hold: Style | undefined;
   /** The answering machine. */
   private tape: Message[] = [];
@@ -893,6 +897,16 @@ export class GameEngine {
           this.touch();
         }
         break;
+      case "decor": {
+        const next = cleanDecor(msg.decor, this.decor);
+        const changed = DECOR_PARTS.filter((x) => next[x] !== this.decor[x]);
+        if (!changed.length || !msg.decor || typeof msg.decor !== "object") break;
+        this.decor = next;
+        // one thing at a time is news; a whole look at once is somebody moving in
+        if (changed.length === 1) this.event({ kind: "decor", playerId: p.id, part: changed[0], id: next[changed[0]] });
+        this.touch();
+        break;
+      }
       case "photo":
         this.onPhoto(p);
         break;
@@ -1586,7 +1600,7 @@ export class GameEngine {
     const regular = this.known.get(persona.id)?.mood ?? null;
     const files = this.owned.includes("files");
     const memory = regular === "happy" ? RULES.regularBonus + (files ? FURNITURE.files : 0) : regular === "angry" ? -RULES.regularBonus / (files ? 2 : 1) : 0;
-    const mind = createMind();
+    const mind = createMind(this.io.random());
     mind.mood = this.L("misstrauisch 🧐", "suspicious 🧐");
     if (regular === "happy") {
       mind.done.who = true; // they know Bros Inc. already
@@ -1626,7 +1640,7 @@ export class GameEngine {
     });
     const call = this.calls.at(-1)!;
     if (persona.pair) {
-      const halves = persona.pair.halves.map((half) => ({ persona: half, mind: { ...createMind(), voiceId: half.id, done: { ...mind.done }, mood: mind.mood }, trust: clamp(call.trust + half.startTrust - persona.startTrust, 5, 95) }));
+      const halves = persona.pair.halves.map((half) => ({ persona: half, mind: { ...createMind(this.io.random()), voiceId: half.id, done: { ...mind.done }, mood: mind.mood }, trust: clamp(call.trust + half.startTrust - persona.startTrust, 5, 95) }));
       call.pair = { halves, shown: call.trust };
       call.mind = halves[0].mind;
     }
@@ -2723,6 +2737,7 @@ export class GameEngine {
       paul: this.talents,
       rita: this.ritaWeek,
       jingle: this.jingle,
+      decor: this.decor,
       hunt: this.hunt,
       egg: this.egg?.warm ?? -1,
       eggWeek: this.eggWeek,
@@ -2761,6 +2776,7 @@ export class GameEngine {
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
+    this.decor = cleanDecor(s.decor);
     this.hunt = s.hunt;
     this.egg = s.egg < 0 ? null : { taps: 0, warm: s.egg };
     this.eggWeek = s.eggWeek;
@@ -3602,7 +3618,7 @@ export class GameEngine {
     }
     // the better the days before, the better your reputation
     const stars = this.history.reduce((n, d) => n + d.stars, 0) / Math.max(1, this.history.length);
-    const mind = createMind();
+    const mind = createMind(this.io.random());
     mind.voiceId = `${persona.id}-${order[0]}`;
     mind.needed = FINALE.moods * (team ? FINALE.perMoodTeam : FINALE.perMood);
     mind.mood = this.moodText(order[0]);
@@ -4615,6 +4631,7 @@ export class GameEngine {
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       jingle: this.jingle,
+      decor: this.decor,
       hunt: this.hunt && (this.hunt.found || this.hunt.won) ? { clues: this.hunt.clues.slice(0, this.hunt.found), marks: { ...this.hunt.marks }, holes: [...this.hunt.holes], canDig: (this.phase === "review" || this.phase === "shop") && !this.dug && !this.hunt.won, chest: chestOf(this.hunt.found, this.hunt.holes.length, this.priceFactor), won: this.hunt.won ? { room: this.hunt.room, amount: this.hunt.won } : null } : null,
       standin: this.phase === "day" || this.phase === "review" ? (this.deputy?.id ?? "") : "",
       nest: { egg: this.egg && { ...this.egg }, pets: this.pets.map((p) => ({ ...p })), fresh: this.phase === "review" || this.phase === "shop" ? this.hatched : null },

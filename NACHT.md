@@ -14,7 +14,6 @@ es, ohne etwas zu lesen?
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
-18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
 
 ## Erledigt
 
@@ -28,7 +27,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 56 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 57 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -91,6 +90,8 @@ es, ohne etwas zu lesen?
 - **🐦 Gudruns Flugstunde** · neuer Modus in der Lobby: Taube Gudrun fliegt das Hochhaus hinauf, und jeder Bro steuert genau
   einen Flügel. Vier Zonen bis fast zum Mond, zwölf Zuschauer in den Fenstern, Fliegerbrille als neue Kopfbedeckung.
   *Unbedingt zu zweit ausprobieren, am besten mit Sprachchat.*
+- **🎨 Büro einrichten** · 10 Tapeten, 7 Böden, 7 Fensterblicke, 5 Girlanden, freigespielt über Abzeichen, Bruno kommentiert
+  alles. Öffnen über das Schild «Euer Büro». *Schnurrbart-Tapete gibt es ab 40 Abzeichen.*
 
 ## Runden für Fehler, Tempo und Handy
 
@@ -128,6 +129,8 @@ es, ohne etwas zu lesen?
    später, der Branch bleibt liegen. Mein Vorschlag wäre eine Version 3.0 mit allem. Vor dem Mergen braucht es in `toki.json`
    und `toki/listing.md` die neue Versionsnummer, neue Update-Notizen und «zehn Minispiele» statt «sieben» in der
    Beschreibung. Ich habe daran nichts geändert.
+3. **Ist Gudruns Flug zu schwer oder zu leicht?** Meine Testpiloten kommen auf 170 bis 560 Meter, echte Hände kann ich nicht
+   simulieren. Angenommen habe ich 75 Sekunden und den Mond ab 360 Metern. Alles steht oben in `shared/src/flight.ts`.
 
 ## Probleme
 

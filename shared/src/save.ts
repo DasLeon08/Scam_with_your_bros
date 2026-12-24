@@ -9,6 +9,7 @@ import { isLang, type Lang } from "./lang";
 import { COURSE, isCourse, type CourseId } from "./courses";
 import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
+import { cleanDecor, type Decor } from "./decor";
 import { cleanJingle } from "./jingle";
 import { HUNT, ROOMS, clueOf, left as roomsLeft, roomOf } from "./treasure";
 import { EGG, noStyles, petKind, petName, type Pet, type Styles } from "./pets";
@@ -61,6 +62,8 @@ export interface SaveGame {
   pets: Pet[];
   /** The treasure hunt, as far as it is. */
   hunt: Hunt | null;
+  /** Wallpaper, floor, view, garland. */
+  decor?: Decor;
   /** The hold music (see jingle.ts). */
   jingle: string;
   /** What Paul has learned. */
@@ -143,6 +146,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     cabinet: list(s.cabinet, 40).flatMap((x) => (curioOf(obj(x).id) ? [{ id: String(obj(x).id), worth: int(obj(x).worth, 10, 5000) }] : [])).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
     rita: int(s.rita, 0, 9999),
     hunt: cleanHunt(s.hunt),
+    decor: cleanDecor(s.decor),
     jingle: cleanJingle(s.jingle),
     egg: int(s.egg, -1, EGG.shifts, -1),
     eggWeek: int(s.eggWeek, 0, 9999),
