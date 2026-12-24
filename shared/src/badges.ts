@@ -33,6 +33,7 @@ export const BADGES: Badge[] = [
   b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
+  b("phone", "bronze", "snacks", "🍫", 6, ["Mit vollem Mund", "Probier alle sechs Snacks aus dem Automaten"], ["Mouth Full", "Try all six snacks from the machine"]),
   b("office", "silver", "hatch", "🥚", 1, ["Glucke", "Lass ein Ei schlüpfen"], ["Mother Hen", "Hatch an egg"]),
   b("office", "gold", "zoo", "🐾", 4, ["Bürozoo", "Finde vier verschiedene Haustiere"], ["Office Zoo", "Find four different pets"]),
   b("office", "gold", "builder", "🏗️", 1, ["Richtfest", "Stellt ein Grossprojekt fertig"], ["Topping Out", "Finish a big project"]),
@@ -194,6 +195,7 @@ export class BadgeWatcher {
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
     if (e.kind === "photo") this.bump("photo");
+    if (e.kind === "snack" && e.playerId === me) this.add("snacks", e.id);
     if (e.kind === "dug" && e.amount) {
       this.bump("treasure");
       if (e.clues <= 2) this.bump("nose");

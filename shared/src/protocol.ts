@@ -18,6 +18,7 @@ import type { PaperView } from "./paper";
 import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
+import type { SnackId } from "./snacks";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -59,6 +60,9 @@ export interface PlayerView {
   level: number;
   /** The badge this Bro wears on the chest ("" = none). */
   pin: string;
+  /** What they have just eaten, for how many more sentences, and how many snacks are left today. */
+  snack: { id: SnackId; left: number } | null;
+  snacksLeft: number;
   /** For the team photo: pose and prop. */
   pose: [string, string];
   /** Shifts of the day this week, for the Bro of the week. */
@@ -727,6 +731,8 @@ export type ClientMsg =
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  /** The snack machine. */
+  | { t: "snack"; id: string }
   /** The treasure map: the shared pencil, and the spade (host, after the shift). */
   | { t: "mark"; room: string; mark: "x" | "?" | "" }
   | { t: "dig"; room: string }
@@ -807,6 +813,7 @@ export type GameEvent =
   /** A piece of the treasure map has turned up; and what was in the hole (amount 0 = no treasure). */
   | { kind: "piece"; playerId: string; n: number }
   | { kind: "dug"; room: string; amount: number; clues: number }
+  | { kind: "snack"; playerId: string; id: SnackId }
   | { kind: "filtered" }
 
 export type ServerMsg =

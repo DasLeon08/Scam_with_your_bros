@@ -6,7 +6,7 @@ import { nest } from "./pets";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
-const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
+const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "snacks", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
 const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
@@ -40,6 +40,7 @@ const LINES: Record<string, [de: string, en: string][]> = {
   tube: [["*Schwupp* Da war ein Käsebrot drin.", "*Whoosh* There was a cheese sandwich in there."], ["Post für dich! Von dir. Von gestern.", "Mail for you! From you. From yesterday."]],
   twin: [["Ja? / Ja?", "Yes? / Yes?"], ["Leg du auf. / Nein, du!", "You hang up. / No, you!"]],
   portrait: [["Der Blick folgt dir. Auch aufs Klo.", "The eyes follow you. Even to the loo."], ["Der Schnauz ist aus echtem Öl.", "The moustache is made of real oil."], ["In echt bin ich grösser. Sagt Bruno.", "I'm taller in real life. Says Bruno."]],
+  snacks: [["Klonk. Dein Keks hängt fest. Wie immer.", "Clunk. Your biscuit is stuck. As always."], ["Bitte passend zahlen. Ich merke mir Gesichter.", "Exact change, please. I remember faces."], ["Die Chili-Chips sind nichts für Anfänger.", "The chilli crisps aren't for beginners."]],
   files: [["Ich weiss, wer letzte Woche Geburtstag hatte. Du hast ihn vergessen.", "I know whose birthday it was last week. You forgot it."], ["Unter K: Kaktus. Unter C: auch Kaktus.", "Under C: cactus. Under K: also cactus."]],
   tunnelradio: [["Tschu-tschuuu. Das war kein Zug, das war ich.", "Choo-chooo. That wasn't a train, that was me."], ["Am Ende des Tunnels ist Licht. Ich habe nachgefragt.", "There's light at the end of the tunnel. I checked."]],
   dining: [["Heute: Buchstabensuppe. Bitte nicht im Tunnel lesen.", "Today: alphabet soup. Please don't read it in the tunnel."], ["Der Koch rührt nur in Kurven.", "The cook only stirs in bends."]],
@@ -73,7 +74,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const sold = SHOP.filter((x) => !x.branch || x.branch === s.branch).length;
   const row = (ids: string[]) =>
     ids
-      .map((id) => `<button class="thing t-${id}" data-act="poke" data-v="${id}" title="${title(id, name)}" aria-label="${title(id, name)}">${drawing(id)}</button>`)
+      .map((id) => `<button class="thing t-${id}" data-act="${id === "snacks" ? "snacks" : "poke"}" data-v="${id}" title="${title(id, name)}" aria-label="${title(id, name)}">${drawing(id)}</button>`)
       .join("");
   const bros = s.players
     .filter((p) => p.connected)

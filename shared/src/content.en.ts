@@ -469,6 +469,7 @@ export const EN: English = {
     twin: { title: "Double Receiver", text: "Two receivers, one cord: every duo call starts with one heart." },
     portrait: { title: "Oil Painting of Bruno", text: "He is so touched that he lowers the daily quota by 5%." },
     files: { title: "Card Index", text: "You remember every birthday: happy regulars +6 trust, angry ones are only half as angry." },
+    snacks: { title: "Snack Machine", text: "Six snacks for in between. Each changes how you sound on the phone for four sentences." },
     tunnelradio: { title: "Tilda the Tunnel Radio", text: "Whistles through every tunnel: up to 9 words get through in one piece." },
     dining: { title: "Dining Car", text: "Soup for everyone: at every stop, all callers trust you 5 more." },
     fan: { title: "Finn the Fan", text: "Lends a hand: every fanning cools the volcano twice as much." },

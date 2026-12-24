@@ -39,7 +39,7 @@ test("furniture for the office, then a shift in the volcano: heat, fanning, an e
   engine.wallet = 3000;
   await p.click("[data-act=toshop]");
   await p.click("[data-act=shoptab][data-v=cosy]");
-  await expect(p.locator(".panel.item")).toHaveCount(10);
+  await expect(p.locator(".panel.item")).toHaveCount(11);
   await reachable(p, "the furniture");
   for (const id of ["dog", "pig"]) await p.click(`[data-act=buy][data-v=${id}]`);
   await expect(p.locator(".panel.item.owned")).toHaveCount(2);

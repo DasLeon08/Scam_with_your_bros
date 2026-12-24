@@ -1,5 +1,8 @@
 import "./style.css";
 import {
+  SNACK,
+  SNACKS,
+  snackOf,
   standinOf,
   roomOf,
   MISHAPS,
@@ -597,6 +600,12 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "snack": {
+      const x = snackOf(e.id)!;
+      sfx.poke();
+      toast(mine ? `${x.emoji} ${L("Mampf! Sag etwas.", "Munch! Say something.")}` : `${x.emoji} ${who} ${L("isst", "is eating")}: ${x.name[uiLang()]}`, mine ? "good" : "");
+      break;
+    }
     case "piece":
       sfx.intel();
       toast(`🗺️ ${L(`Ein Stück Schatzkarte! ${e.n} von 4. Tippt im Büro auf die Karte.`, `A piece of a treasure map! ${e.n} of 4. Tap the map at the office.`)}`, "good");
@@ -1733,6 +1742,9 @@ function updateCall(c: CallView) {
   for (const x of duoSentences(c, me, nameOf, S!.lang)) chips.push(`<button class="chip say duo" data-act="insert" data-v="${esc(x)}">👯 ${esc(short(x, 58))}</button>`);
   if (c.note && c.playerId === me) chips.push(`<button class="chip say paulnote" data-act="insert" data-v="${esc(c.note)}">📝 ${L("Zettel von Paul", "Paul's note")}: ${esc(short(c.note, 48))} <b>+${TALENT.note}</b></button>`);
   for (const x of c.suggest) if (x !== c.note) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(c.place ? x : short(x, 58))}</button>`);
+  const munching = meP()?.snack;
+  if (munching) chips.push(`<span class="chip snack-on">${snackOf(munching.id)!.emoji} ${munching.left === 1 ? L("noch ein Satz", "one sentence left") : L(`noch ${munching.left} Sätze`, `${munching.left} sentences left`)}</span>`);
+  else if (!c.rita && !c.place && !S?.finale && S?.owned.includes("snacks") && (meP()?.snacksLeft ?? 0) > 0 && S.bucks >= SNACK.price) chips.push(`<button class="chip" data-act="snacks">🍫 ${L("Snack", "Snack")}</button>`);
   if (!c.rita && !c.place && knows("duo") && alone() && !c.duo && !c.role && !c.offer) chips.push(`<button class="chip duo" data-act="duopick" data-v="${c.id}" title="${L("Paul spielt die andere Rolle. Meistens gut.", "Paul plays the other role. Usually well.")}">${L("👯 Paul dazuholen", "👯 Bring in Paul")}</button>`);
   if (!c.rita && !c.place && knows("transfer") && !S?.finale && !c.role && !c.duo) {
     const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && p.id !== S!.chief?.playerId && !S!.calls.some((x) => !x.ended && onCall(x, p.id)));
@@ -2243,6 +2255,16 @@ function showCourses() {
 let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" | "site" = "upgrades";
 let krimsSays = "";
 
+/** The snack machine: six ways to sound different. */
+function showSnacks() {
+  const box = $("#overlay");
+  const mine = meP();
+  if (!box || !S || !mine) return;
+  const can = mine.snacksLeft > 0 && !mine.snack && S.bucks >= SNACK.price;
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="snackclose"></div><div class="panel modal snack-modal" role="dialog" aria-label="${L("Snack-Automat", "Snack machine")}"><div class="row"><h2>🍫 ${L("Snack-Automat", "Snack Machine")}</h2><button class="btn xs ghost" style="margin-left:auto" data-act="snackclose">${L("Schliessen ✕", "Close ✕")}</button></div>
+    <p class="hint">${mine.snack ? L(`Erst aufessen! Noch ${mine.snack.left} Sätze.`, `Finish your snack first! ${mine.snack.left} sentences left.`) : !mine.snacksLeft ? L("Für heute reicht es. Denk an deinen Bauch!", "That's enough for today. Think of your tummy!") : S.bucks < SNACK.price ? L(`Ein Snack kostet ${SNACK.price} BB. So viel habt ihr heute noch nicht verdient.`, `A snack costs ${SNACK.price} BB. You haven't earned that much yet today.`) : L(`${SNACK.price} BB pro Snack, heute noch ${mine.snacksLeft} für dich. Wirkt ${SNACK.lasts} Sätze lang.`, `${SNACK.price} BB per snack, ${mine.snacksLeft} left for you today. Lasts for ${SNACK.lasts} sentences.`)}</p>
+    <div class="snack-grid">${SNACKS.map((x) => `<button class="scard" data-act="snack" data-v="${x.id}" ${can ? "" : "disabled"}><span class="em">${x.emoji}</span><b>${esc(x.name[uiLang()])}</b><span class="sub">${esc(x.effect[uiLang()])}</span></button>`).join("")}</div></div></div>`;
+}
 /** The camera, while it is open. */
 let booth: PhotoBooth | null = null;
 const openBooth = () => {
@@ -2504,6 +2526,16 @@ stage.addEventListener("click", async (e) => {
       break;
     case "build":
       send({ t: "build", cheap: v === "cheap" });
+      break;
+    case "snacks":
+      showSnacks();
+      break;
+    case "snackclose":
+      $("#overlay")!.innerHTML = "";
+      break;
+    case "snack":
+      $("#overlay")!.innerHTML = "";
+      send({ t: "snack", id: v });
       break;
     case "map":
       if (S?.hunt && $("#overlay")) {

@@ -77,7 +77,7 @@ describe("furniture", () => {
 
   it("is ten things, each with a price, a picture and words in both languages", () => {
     const cosy = SHOP.filter((x) => x.cosy);
-    expect(cosy).toHaveLength(10);
+    expect(cosy).toHaveLength(11);
     expect(cosy.every((x) => x.price > 0 && !x.scheme && !x.branch)).toBe(true);
   });
 

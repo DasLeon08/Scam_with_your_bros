@@ -1,4 +1,7 @@
 import {
+  SNACK,
+  snackOf,
+  type SnackId,
   STANDINS,
   sayLike,
   standinDay,
@@ -248,6 +251,9 @@ export interface EngineIO {
 }
 
 interface Player {
+  /** The snack machine: what can be heard, and how many they have had today. */
+  snack?: { id: SnackId; left: number } | null;
+  eaten?: number;
   /** For the team photo. */
   pose?: [string, string];
   id: string;
@@ -625,7 +631,8 @@ export class GameEngine {
     return !!this.chief && p.id === this.chiefId;
   }
   private get shiftSeconds() {
-    return (this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds)) + (this.has("nightowl") ? COURSE.nightSeconds : 0) + (this.omen?.seconds ?? 0);
+    // whatever shortens a shift: there is always time for a call
+    return Math.max(30, (this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds)) + (this.has("nightowl") ? COURSE.nightSeconds : 0) + (this.omen?.seconds ?? 0));
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
@@ -930,6 +937,9 @@ export class GameEngine {
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
         break;
+      case "snack":
+        this.onSnack(p, msg.id);
+        break;
       case "mark": {
         const h = this.hunt;
         if (!h || h.won || !roomOf(msg.room) || h.holes.includes(msg.room)) break;
@@ -1133,6 +1143,10 @@ export class GameEngine {
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
     this.train = this.at("train") ? { startedAt: now, stations: this.shuffled(STATIONS.map((x) => x.id)), part: "ride", stops: 0 } : null;
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
+    for (const p of this.players.values()) {
+      p.snack = null;
+      p.eaten = 0;
+    }
     this.notes = new ShiftNotes();
     if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
     this.asked = [];
@@ -1690,7 +1704,7 @@ export class GameEngine {
     if (call.rita) return this.soothe(p, call, text);
     if (call.play?.on) return this.playAlong(p, call, text);
     const role = call.role?.playerId === p.id ? call.role : null;
-    const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : text, at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
+    const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : this.munch(p, text), at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
     call.messages.push(mine);
     call.turns++;
     call.quiet = 0;
@@ -1809,6 +1823,19 @@ export class GameEngine {
     if (this.happening?.id === "lift" && delta < 0) {
       delta = Math.round(delta / 2);
       extra.push(this.L("· sturmfrei: halb so schlimm 🛗", "· the coast is clear: half as bad 🛗"));
+    }
+    const snack = snackOf(p.snack?.id);
+    if (snack && p.snack) {
+      if (p.snack.left === SNACK.lasts) call.endsAt += snack.seconds * 1000;
+      if (delta < 0 && snack.soft < 1) {
+        delta = Math.round(delta * snack.soft);
+        extra.push(`· ${snack.note[this.lang]} ${snack.emoji}`);
+      }
+      if (snack.trust) {
+        delta += snack.trust;
+        extra.push(`+ ${snack.note[this.lang]} ${snack.emoji}`);
+      }
+      p.snack = p.snack.left > 1 ? { ...p.snack, left: p.snack.left - 1 } : null;
     }
     if (this.happening?.id === "backwards" || this.happening?.id === "hiccup") {
       delta += EVENTS.trust;
@@ -4024,7 +4051,7 @@ export class GameEngine {
     const choices = days.map((id) => {
       const k = dayKind(id)!;
       const text = { de: dayName(k, tomorrow, "de"), en: dayName(k, tomorrow, "en") };
-      return { label: text, chance: 1, endings: [{ text, effect: { ...k.effect, day: id, ...(k.longer ? { seconds: Math.round((this.daySeconds * k.longer) / 5) * 5 } : {}) } }] as [{ text: typeof text; effect: Effect }] };
+      return { label: text, chance: 1, endings: [{ text, effect: { ...k.effect, day: id, ...(k.longer ? { seconds: Math.round(((this.io.daySecondsOverride ?? this.daySeconds) * k.longer) / 5) * 5 } : {}) } }] as [{ text: typeof text; effect: Effect }] };
     });
     this.phase = "evening";
     this.evening = { def: { id: "calendar", emoji: "🗓️", who: "", title: { de: "", en: "" }, text: { de: "", en: "" }, choices }, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? EVENING.vote : EVENING.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "", days };
@@ -4138,6 +4165,24 @@ export class GameEngine {
     this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
     this.handOutSave();
     this.touch();
+  }
+
+  /* the snack machine */
+  private onSnack(p: Player, id: unknown) {
+    const x = snackOf(id);
+    if (!x || this.phase !== "day" || this.finale || !this.owned.includes("snacks") || p.snack || (p.eaten ?? 0) >= SNACK.perShift || this.bucks < SNACK.price) return;
+    this.bucks -= SNACK.price;
+    p.eaten = (p.eaten ?? 0) + 1;
+    p.snack = { id: x.id, left: SNACK.lasts };
+    this.event({ kind: "snack", playerId: p.id, id: x.id });
+    this.touch();
+  }
+  /** How it sounds with something in the mouth. If the result isn't fit to print, nobody has noticed anything. */
+  private munch(p: Player, text: string): string {
+    const x = snackOf(p.snack?.id);
+    if (!x) return text;
+    const said = x.say(text, () => this.io.random()).slice(0, 320);
+    return sanitizeText(said, 320, this.lang).removed ? text : said;
   }
 
   /* somebody else is the boss today */
@@ -4378,7 +4423,7 @@ export class GameEngine {
     const players: PlayerView[] = this.order
       .map((id) => this.players.get(id)!)
       .filter(Boolean)
-      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, pin: p.pin, pose: p.pose ?? ["stand", "none"],
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, pin: p.pin, pose: p.pose ?? ["stand", "none"], snack: p.snack ?? null, snacksLeft: SNACK.perShift - (p.eaten ?? 0),
       week: p.week, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,
