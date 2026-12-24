@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-29. **📸 Teamfoto:** Am Freitag stellen sich alle auf, jeder wählt Pose und Requisite, 3-2-1, und das Bild lässt sich speichern.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 26. **🗿 Brunos Denkmal:** Ein Grossprojekt, in das das Team nach jeder Schicht Bro-Bucks steckt. Es wächst sichtbar vor dem
     Fenster und kann am Ende auch schiefgehen.
@@ -29,7 +28,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 45 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 46 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -67,6 +66,8 @@ es, ohne etwas zu lesen?
   («Drücken Sie jetzt NICHTS»). Aus der Idee «Bruno kündigt» entstanden, geht alleine und im Team.
 - **🍕 Falsch verbunden** · in etwa jeder zweiten Schicht ab Tag 2: Jemand sucht die Pizzeria, den Tierarzt oder die
   Wahrsagerin. Ihr spielt mit und erfüllt vier absurde Wünsche (6 Orte, 30 Wünsche), oder ihr gebt es ehrlich zu.
+- **📸 Teamfoto** · Knopf 📸 in der Lobby, nach der Schicht und im Abspann: Pose und Requisite wählen, 3-2-1, und fast immer
+  läuft jemand durchs Bild. Speichern und Teilen geht direkt. *Am lustigsten zu zweit oder zu dritt.*
 
 ## Runden für Fehler, Tempo und Handy
 

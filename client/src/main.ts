@@ -103,6 +103,7 @@ import { closeHint, firstShift, guideShiftDone, guided, hint, knows, startGuide,
 import { hackBody, hackHint, hackLines, pickFeed, pushAt } from "./hack";
 import { musicOn, setOurs, setTune, toggleMusic, type Tune } from "./music";
 import { composer, type Composer } from "./composer";
+import { photoBooth, type PhotoBooth } from "./photo";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -581,6 +582,12 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "photo":
+      // whoever has nothing else open joins in; everybody else hears about it
+      if (!$(".photo-modal") && !$("#overlay")?.innerHTML && S && S.phase !== "day") openBooth();
+      if ($(".photo-modal")) booth?.shoot({ bomb: e.bomb, seed: e.seed, guest: e.guest });
+      else toast(L(`📸 ${who} macht ein Teamfoto!`, `📸 ${who} is taking a team photo!`));
+      break;
     case "emote": {
       const x = EMOTES.find((y) => y.id === e.id);
       if (x && (moveBro(e.playerId, x.id, x.emoji) || mine)) sfx.tap();
@@ -661,6 +668,7 @@ function render(again = false) {
     if (festive) stage.insertAdjacentHTML("afterbegin", art.decoration(festive));
   }
   screen.update();
+  if ($(".photo-modal")) booth?.update();
   if (composing && S) composing.box.isConnected && composing.box.querySelector(".cp") ? composing.update(S.jingle) : stopComposing();
   if ($(".course-modal")) S?.courseOffer.length ? showCourses() : ($("#overlay")!.innerHTML = "");
   showHint();
@@ -852,7 +860,7 @@ function mountLobby(): Mounted {
     <div class="panel codebox">
       <div class="row"><h2 style="font-size:30px">${L("Dein Raum", "Your room")}</h2><span class="chip" style="margin-left:auto">${L("🧠 Schlaue Anrufer", "🧠 Smart callers")}</span></div>
       <div class="code-big" id="code-big"></div>
-      <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Kopieren", "📋 Copy")}</button><button class="btn ghost sm" data-act="career" title="${L("Karriere", "Career")}" aria-label="${L("Karriere", "Career")}">⭐ ${level()}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="compose" title="${L("Warteschleife komponieren", "Compose the hold music")}" aria-label="${L("Warteschleife komponieren", "Compose the hold music")}">🎹</button><button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm")}<button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
+      <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Kopieren", "📋 Copy")}</button><button class="btn ghost sm" data-act="career" title="${L("Karriere", "Career")}" aria-label="${L("Karriere", "Career")}">⭐ ${level()}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="photo" title="${L("Teamfoto", "Team photo")}" aria-label="${L("Teamfoto", "Team photo")}">📸</button><button class="btn ghost sm" data-act="compose" title="${L("Warteschleife komponieren", "Compose the hold music")}" aria-label="${L("Warteschleife komponieren", "Compose the hold music")}">🎹</button><button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm")}<button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
       <p class="hint">${inToki ? L("Teile den Code oder nutze «Invite friends» auf Toki. ", "Share the code or use “Invite friends” on Toki. ") : ""}${L("Freunde treten nur mit diesem Code bei. Es gibt keine öffentlichen Räume und kein Matchmaking.", "Friends join with this code only. There are no public rooms and no matchmaking.")}</p>
       <div class="steps" id="how"></div>
       <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px" id="lobby-start"></div>
@@ -1883,7 +1891,7 @@ function mountEnding(): Mounted {
           <div class="titles">${e.rows.map((r) => `<div>${art.bro(r.color, r.hair, 54, r.hat)}<div><b>${esc(r.name)}</b><span>${esc(r.title)}</span><small title="${L("Deals, Hacks, Tipps, weiterverbunden", "Deals, hacks, tips, put through")}">☎️ ${r.stats.wins} · 💻 ${r.stats.hacks} · 🤫 ${r.stats.tips} · 🔀 ${r.stats.handovers}</small></div></div>`).join("")}</div>
           ${e.best ? `<div class="best"><small>🏅 ${L("Spruch des Spiels", "Line of the game")} (+${e.best.delta})</small>${qu(esc(e.best.text))}<br><span class="sub">– ${esc(e.best.name)} ${L("zu", "to")} ${esc(e.best.caller)}</span> <button class="btn xs ghost" data-act="card" data-v="game">🖼️ ${L("Als Bild", "As a picture")}</button></div>` : ""}
           ${careerStrip(reward)}
-          ${e.recap.length > 2 ? `<button class="btn mint recap-btn" data-act="recap">🎬 ${L("Euer Rückblick: die Woche in Bildern", "Your week in pictures")} <small>${e.recap.length}</small></button>` : ""}
+          <div class="row end-extras">${e.recap.length > 2 ? `<button class="btn mint recap-btn" data-act="recap">🎬 ${L("Euer Rückblick: die Woche in Bildern", "Your week in pictures")} <small>${e.recap.length}</small></button>` : ""}<button class="btn ghost" data-act="photo">📸 ${L("Teamfoto", "Team photo")}</button></div>
           <div class="row" style="margin-top:auto; justify-content:flex-end; flex-wrap:wrap">
             ${isHost()
               ? `${e.won ? `<div class="moves"><b>🚚 ${L("Bros Inc. zieht um! Wohin?", "Bros Inc. is moving! Where to?")}</b>${Object.values(BRANCHES).filter((b) => b.id !== s.branch).map((b) => `<button class="btn pink" data-act="after" data-v="${b.id}" title="${esc(b.rule[uiLang()])}">${b.emoji} ${b.go[uiLang()]}</button>`).join("")}</div>` : ""}${e.won ? "" : `<button class="btn" data-act="after" data-v="retry">🔁 ${L("Nochmal versuchen", "Try again")}</button>`}<button class="btn ghost" data-act="after" data-v="new">🏠 ${L("Neues Spiel", "New game")}</button><button class="btn ${e.won ? "ghost" : "pink"}" data-act="after" data-v="endless">${e.won ? L("🪑 Hier bleiben", "🪑 Stay here") : `♾ ${L("Einfach weiter", "Just go on")}`}</button>`
@@ -2121,7 +2129,7 @@ function mountReview(): Mounted {
         ${r.daily ? "" : coursePanel()}
         <div class="row next-row">
           ${r.daily ? `<button class="btn mint" data-act="sharedaily">📋 ${L("Ergebnis kopieren", "Copy result")}</button>${isHost() ? `<button class="btn ghost" data-act="dailynext" data-v="lobby">🏠 Lobby</button><button class="btn pink" data-act="dailynext" data-v="again">🔁 ${L("Nochmal", "Again")}</button>` : `<button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}` : isHost()
-            ? `<button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback" id="rv-fb">💬</button><button class="btn ghost sm" data-act="leave" style="margin-right:auto" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">💾 ${L("Schluss für heute", "That's it for today")}</button><button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
+            ? `<button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback" id="rv-fb">💬</button><button class="btn ghost sm" data-act="photo" title="${L("Teamfoto", "Team photo")}" aria-label="${L("Teamfoto", "Team photo")}">📸</button><button class="btn ghost sm" data-act="leave" style="margin-right:auto" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">💾 ${L("Schluss für heute", "That's it for today")}</button><button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
             : `<p class="hint">${L("Warte auf", "Waiting for")} ${esc(player(S!.hostId)?.name ?? L("den Host", "the host"))}…</p><button class="btn ghost sm" data-act="leave" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">${L("🚪 Verlassen", "🚪 Leave")}</button>`}
         </div>`;
     },
@@ -2155,6 +2163,12 @@ function showCourses() {
 let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" = "upgrades";
 let krimsSays = "";
 
+/** The camera, while it is open. */
+let booth: PhotoBooth | null = null;
+const openBooth = () => {
+  const box = $("#overlay");
+  if (box && S) booth = photoBooth(box, { me: () => me, room: () => S, send, toast });
+};
 /** The grid for the hold music, wherever it is open. */
 let composing: Composer | null = null;
 function compose(box: HTMLElement) {
@@ -2398,6 +2412,9 @@ stage.addEventListener("click", async (e) => {
       mottoLive();
       break;
     }
+    case "photo":
+      openBooth();
+      break;
     case "compose": {
       const box = $("#overlay");
       if (!box || !S) break;

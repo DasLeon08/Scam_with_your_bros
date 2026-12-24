@@ -1,4 +1,8 @@
 import {
+  BOMBS,
+  PHOTO,
+  poseOf,
+  propOf,
   PLACES,
   WRONG,
   WRONG_SAYS,
@@ -212,6 +216,8 @@ export interface EngineIO {
 }
 
 interface Player {
+  /** For the team photo. */
+  pose?: [string, string];
   id: string;
   token: string;
   name: string;
@@ -824,6 +830,15 @@ export class GameEngine {
         break;
       case "five":
         this.onFive(p, msg.to);
+        break;
+      case "pose":
+        if (poseOf(msg.pose) && propOf(msg.prop)) {
+          p.pose = [msg.pose, msg.prop];
+          this.touch();
+        }
+        break;
+      case "photo":
+        this.onPhoto(p);
         break;
       case "pretend":
         this.onPretend(p, msg.callId, msg.yes === true);
@@ -3639,6 +3654,20 @@ export class GameEngine {
     this.event({ kind: "tape", playerId: p.id, what: right ? "right" : "wrong", name: call.persona.name, amount: by });
   }
 
+  /* the team photo */
+  private lastPhoto = 0;
+  private lastBomb = "";
+  private onPhoto(p: Player) {
+    const now = this.io.now();
+    if (!["lobby", "review", "shop", "ending"].includes(this.phase) || now - this.lastPhoto < PHOTO.pause * 1000) return;
+    this.lastPhoto = now;
+    // a perfect picture is rare, and never the same mishap twice in a row
+    const bomb = this.pick(BOMBS.filter((b) => b.id !== this.lastBomb)).id;
+    this.lastBomb = bomb;
+    const guest = this.pick(this.world.personas.filter((x) => !x.baiter && !x.season)).avatar;
+    this.event({ kind: "photo", playerId: p.id, bomb, seed: 1 + Math.floor(this.io.random() * 1e6), guest });
+  }
+
   /* gestures: only fun, but not too much of it */
   private offers5 = new Map<string, { to: string; at: number }>();
   private fived = false;
@@ -4017,7 +4046,7 @@ export class GameEngine {
     const players: PlayerView[] = this.order
       .map((id) => this.players.get(id)!)
       .filter(Boolean)
-      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, pin: p.pin,
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, level: p.level, pin: p.pin, pose: p.pose ?? ["stand", "none"],
       week: p.week, host: p.id === this.hostId, connected: p.connected, status: status(p), stats: { ...p.stats } }));
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,

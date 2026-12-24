@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 45 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 46 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -215,6 +215,11 @@ Entschädigung und zwei neue Anrufer. Alleine kommt das Ereignis erst, wenn man 
 Wahrsagerin, den Frisör, das Fundbüro oder das Geisterhotel. Man kann ehrlich sein und ganz normal weitermachen, oder
 mitspielen: vier absurde Wünsche, beantwortet in der Rolle. Punkte gibt es für Fachwörter und dafür, dass man auf den Wunsch
 eingeht. Wer sich verplappert, fliegt auf. Orte, Wünsche und Wertung: `shared/src/wrong.ts`.
+
+**📸 Teamfoto.** In der Lobby, im Zeugnis und im Abspann: Jeder wählt eine von acht Posen und eine Requisite, alle sehen
+die Vorschau live. Drückt jemand ab, läuft bei allen der Countdown. Ein perfektes Bild ist selten, meistens läuft Gudrun, Bruno
+oder ein Anrufer durchs Bild. Das Foto entsteht im Browser (nichts wird hochgeladen) und lässt sich speichern oder teilen.
+Posen und Pannen: `shared/src/photo.ts`, Zeichnung: `client/src/photo.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -478,6 +483,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Teamfoto:** Posen zu zweit, Countdown auf beiden Geräten, und das Bild lässt sich herunterladen.
 - **Falsch verbunden:** Als Pizzeria vier Wünsche erfüllen, einer davon selbst getippt.
 - **Hotline:** Falsche Taste, zurück in die Warteschleife, dann zu zweit bis zum Menschen.
 - **Warteschleife:** Zu zweit am selben Raster malen, dann klingelt es zum Entenkonzert.

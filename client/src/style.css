@@ -1989,3 +1989,27 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 .phone .wn-say svg { width: 78px; height: 78px; flex: none; }
 .phone .wn-two { grid-template-columns: 1fr; gap: 12px; }
 .phone .wn-two .scard { min-height: 0; }
+
+/* the team photo */
+.modal.photo-modal { width: 760px; max-height: 700px; overflow-y: auto; padding: 14px 18px; gap: 10px; }
+.ph-frame { position: relative; align-self: center; width: 560px; max-width: 100%; border: 4px solid var(--ink); border-radius: 6px; background: #fffdf6; padding: 10px 10px 16px; box-shadow: 0 8px 0 rgba(33,24,48,.25); overflow: hidden; }
+.ph-pic { line-height: 0; overflow: hidden; }
+.ph-pic > svg, .ph-pic > img { width: 100%; height: auto; }
+.ph-pic > svg { border: 3px solid var(--ink); box-sizing: border-box; }
+.ph-count { position: absolute; inset: 0; display: grid; place-items: center; font: 400 190px "Lilita", system-ui, sans-serif; color: #fff; -webkit-text-stroke: 9px var(--ink); paint-order: stroke; pointer-events: none; }
+.ph-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.ph-flash.go { animation: ph-flash .7s ease-out; }
+@keyframes ph-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.ph-tools { display: grid; gap: 6px; justify-items: center; }
+.ph-tools.wait { opacity: .35; pointer-events: none; }
+.ph-tools small { font-weight: 800; }
+.ph-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.ph-row button { width: 46px; height: 42px; font-size: 23px; line-height: 1; border: 3px solid var(--ink); border-radius: 12px; background: #fff; cursor: pointer; padding: 0; }
+.ph-row button.on { background: var(--mustard); }
+.ph-says { margin: 0; font-size: 18px; font-weight: 900; }
+.end-extras { justify-content: center; flex-wrap: wrap; }
+.phone .modal.photo-modal { width: calc(100% - 18px); max-height: calc(100% - 18px); padding: 12px 10px; }
+.phone .ph-count { font-size: 130px; }
+.phone .ph-row { gap: 4px; }
+.phone .ph-row button { width: 36px; height: 42px; font-size: 20px; border-width: 2.5px; }
+@media (prefers-reduced-motion: reduce) { .ph-flash.go { animation: none; } }

@@ -14,6 +14,7 @@ import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
+import type { BombId } from "./photo";
 import type { PlaceId } from "./wrong";
 import type { StyleId } from "./jingle";
 import type { Slide } from "./recap";
@@ -52,6 +53,8 @@ export interface PlayerView {
   level: number;
   /** The badge this Bro wears on the chest ("" = none). */
   pin: string;
+  /** For the team photo: pose and prop. */
+  pose: [string, string];
   /** Shifts of the day this week, for the Bro of the week. */
   week: WeekScore | null;
   host: boolean;
@@ -687,6 +690,9 @@ export type ClientMsg =
   /** A gesture; or a high five for somebody (a player id, or "paul"). */
   | { t: "emote"; id: string }
   | { t: "five"; to: string }
+  /** The team photo: how I stand there, and the button. */
+  | { t: "pose"; pose: string; prop: string }
+  | { t: "photo" }
   /** Wrong number: play along, or say so. */
   | { t: "pretend"; callId: string; yes: boolean }
   /** Notes for the hold music, painted or rubbed out. */
@@ -760,6 +766,8 @@ export type GameEvent =
   | { kind: "five"; playerId: string; to: string; hit: boolean; missed?: boolean; bonus: number }
   /** The answering machine: fell for a swindler, saw through one, got hush money from Bruno, or knew (not) what it was about. */
   | { kind: "tape"; playerId: string; what: "trap" | "smart" | "hush" | "right" | "wrong" | "busy"; name: string; amount: number }
+  /** Somebody has pressed the button of the camera. guest: who peeks in, if somebody does. */
+  | { kind: "photo"; playerId: string; bomb: BombId; seed: number; guest: string }
   | { kind: "filtered" }
 
 export type ServerMsg =

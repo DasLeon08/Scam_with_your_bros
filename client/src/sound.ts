@@ -126,6 +126,12 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** An old camera. */
+  shutter() {
+    noise(0, 0.03, 4200, 0.2, 1.2);
+    noise(0.07, 0.05, 2300, 0.16, 1);
+    tone(1700, 0.16, 0.5, "sine", 0.012, 2600);
+  },
   /** The two tones of a phone key (10 = star, 11 = hash). */
   key(k: number) {
     const at = k === 0 ? 10 : k === 10 ? 9 : k === 11 ? 11 : k - 1;
