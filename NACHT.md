@@ -14,7 +14,6 @@ es, ohne etwas zu lesen?
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
 44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
-30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 
 ## Erledigt
@@ -29,7 +28,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 58 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 60 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -98,6 +97,8 @@ es, ohne etwas zu lesen?
   die Melodie. Jeder hat seine Zeilen, den Refrain singen alle. *Mit Ton spielen! «Quote! Quote! Quote!» ist das schwerste.*
 - **🙃🔮 Gegenteil-Gerd und Madame Murmel** · zwei neue Anrufer mit eigenen Regeln: Gerd (ab Tag 4) versteht alles umgekehrt,
   Madame Murmel (ab Tag 6) sagt voraus, welche Wörter du gleich sagst. *Bei ihr «Dingsbums» ausprobieren.*
+- **🔴 Der rote Knopf** · aus «Brunos Wette» entstanden: Am fünften Tag jeder Woche wettet Bruno, dass ihr einen roten Knopf
+  nicht in Ruhe lassen könnt. Acht Streiche, wenn doch jemand drückt. *Drück ihn. Du willst es doch auch.*
 
 ## Runden für Fehler, Tempo und Handy
 

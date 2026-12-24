@@ -1,4 +1,9 @@
 import {
+  BUTTON,
+  LURES,
+  PRANKS,
+  type ButtonView,
+  type PrankId,
   DECOR_PARTS,
   PLAIN_DECOR,
   cleanDecor,
@@ -244,6 +249,8 @@ export interface EngineIO {
   radio?: boolean;
   /** The answering machine (default: like the happenings). */
   tape?: boolean;
+  /** The red button on the last day of the week (default: like the happenings). */
+  button?: boolean;
   /** Somebody else is the boss now and then (default: like the happenings). */
   standins?: boolean;
   /** Callers who have got the wrong number (default: like the happenings). */
@@ -927,6 +934,9 @@ export class GameEngine {
         }
         break;
       }
+      case "press":
+        this.onPress(p);
+        break;
       case "guess":
         this.onGuess(p, msg.callId, msg.id);
         break;
@@ -1208,6 +1218,7 @@ export class GameEngine {
       p.eaten = 0;
     }
     this.candles = 0;
+    this.placeButton();
     this.notes = new ShiftNotes();
     if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
     this.asked = [];
@@ -1280,6 +1291,7 @@ export class GameEngine {
   }
 
   private endDay() {
+    this.settleButton();
     this.happening = null;
     this.plan = [];
     for (const c of this.calls) if (!c.ended) this.endCall(c, "dropped", true);
@@ -1354,6 +1366,7 @@ export class GameEngine {
     if (hacker) notes.push(`+ ${hacker.name}: ${this.L("Die Hack-Infos waren Gold wert.", "The hacked info was worth gold.")}`);
     const whisperer = top("tips");
     if (whisperer && notes.length < 3) notes.push(`+ ${whisperer.name}: ${this.L("Super Flüster-Tipps!", "Great whispered tips!")}`);
+    if (this.red) notes.push(this.red.pressed ? `− ${this.players.get(this.red.pressed.by)?.name ?? "?"}: ${this.L("Musste den roten Knopf drücken", "Had to press the red button")}` : `+ ${this.L("Den roten Knopf in Ruhe gelassen", "Left the red button alone")}: +${this.red.stake} Bro-Bucks`);
     if (this.mission) notes.unshift(this.mission.done ? `+ ${this.L("Tagesaufgabe geschafft", "Daily task done")}: +${this.mission.reward} Bro-Bucks` : `− ${this.L("Tagesaufgabe verpasst", "Daily task missed")}: ${this.missionTitle()}`);
     if (this.motto && this.mottoHits) {
       const { emoji, name } = mottoDef(this.motto.id);
@@ -1414,6 +1427,7 @@ export class GameEngine {
   tick() {
     const now = this.io.now();
     for (const c of this.calls) if (c.pair && !c.ended) this.syncPair(c);
+    if (this.phase === "day") this.tickButton(now);
     if (this.phase === "evening") this.tickEvening(now);
     if (this.phase === "review" && this.quiz) this.tickQuiz(now);
     if (this.phase === "swap") this.swap!.tick();
@@ -4324,6 +4338,51 @@ export class GameEngine {
     this.touch();
   }
 
+  /* the red button */
+  private red: { stake: number; at: number; every: number; step: number; line: ButtonView["line"]; tier: number; pressed: ButtonView["pressed"] } | null = null;
+  private lastPrank: PrankId | "" = "";
+  private placeButton() {
+    this.red = null;
+    if (!(this.io.button ?? this.io.happenings !== false) || this.daily || this.day % FINALE.day !== BUTTON.weekday) return;
+    const every = (this.shiftSeconds * 1000) / (BUTTON.steps + 0.5);
+    this.red = { stake: Math.max(20, Math.round((this.quota * BUTTON.stake) / 10) * 10), at: this.io.now() + every, every, step: 0, line: LURES[0][0], tier: 0, pressed: null };
+    this.systemChat(`🔴 ${this.L(`Bruno stellt einen roten Knopf ins Büro und wettet ${this.red.stake} Bro-Bucks, dass ihr ihn nicht in Ruhe lassen könnt.`, `Bruno puts a red button in the office and bets ${this.red.stake} Bro-Bucks that you can't leave it alone.`)}`);
+  }
+  private tickButton(now: number) {
+    const b = this.red;
+    if (!b || b.pressed || this.finale || now < b.at) return;
+    b.at = now + b.every;
+    b.step++;
+    b.tier = Math.min(LURES.length - 1, Math.floor((b.step / BUTTON.steps) * LURES.length));
+    b.line = this.pick(LURES[b.tier].filter((x) => x !== b.line));
+    this.touch();
+  }
+  private onPress(p: Player) {
+    const b = this.red;
+    if (!b || b.pressed || this.phase !== "day" || this.finale) return;
+    const prank = this.pick(PRANKS.filter((x) => x.id !== this.lastPrank)).id;
+    this.lastPrank = prank;
+    b.pressed = { by: p.id, prank };
+    const amount = Math.min(b.stake, this.bucks);
+    this.bucks -= amount;
+    this.event({ kind: "pressed", playerId: p.id, prank, amount });
+    this.systemChat(`🔴 ${p.name} ${this.L("hat den roten Knopf gedrückt", "has pressed the red button")}. −${amount} Bro-Bucks.`);
+    this.setBoss(this.L("HAHAHA! Ich WUSSTE es! Keine Selbstbeherrschung! Wie ich!", "HAHAHA! I KNEW it! No self-control! Just like me!"));
+    this.touch();
+  }
+  /** The shift is over: did they manage? */
+  private settleButton() {
+    const b = this.red;
+    if (!b || b.pressed) return;
+    if (b.step < BUTTON.steps - 3) {
+      this.red = null; // closing time after five minutes doesn't count
+      return;
+    }
+    this.bucks += b.stake;
+    this.event({ kind: "resisted", amount: b.stake });
+    this.systemChat(`🔴 ${this.L(`Niemand hat gedrückt! Bruno zahlt ${b.stake} Bro-Bucks und drückt jetzt selber.`, `Nobody pressed it! Bruno pays ${b.stake} Bro-Bucks and now presses it himself.`)}`);
+  }
+
   /* ghost hour */
   /** How many candles are burning: every caller recognised by their shadow lights one. */
   private candles = 0;
@@ -4676,6 +4735,7 @@ export class GameEngine {
       now: this.io.now(),
       players,
       queue: this.queue,
+      redButton: this.red && this.phase === "day" && !this.finale ? { stake: this.red.stake, line: this.red.line, tier: this.red.tier, pressed: this.red.pressed } : null,
       night: this.phase === "day" && this.ghostly ? { candles: this.candles } : null,
       calls,
       hacks: [...this.hacks.values()].map(({ closeAt: _c, ...h }) => h),

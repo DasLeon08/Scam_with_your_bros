@@ -19,6 +19,7 @@ import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
+import type { ButtonView, PrankId } from "./button";
 import type { Hit, SingView } from "./karaoke";
 import type { Decor, DecorPart } from "./decor";
 import type { FlightBeat, FlightView, Wing } from "./flight";
@@ -596,6 +597,8 @@ export interface RoomState {
   queue: QueueItem[];
   /** Ghost hour: so many candles are burning. */
   night: { candles: number } | null;
+  /** Bruno's bet about the red button. */
+  redButton: ButtonView | null;
   calls: CallView[];
   hacks: HackView[];
   chat: ChatMsg[];
@@ -748,6 +751,8 @@ export type ClientMsg =
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
   /** Redecorate: only the parts that change. */
   | { t: "decor"; decor: Partial<Decor> }
+  /** Oh no. The red button. */
+  | { t: "press" }
   /** The snack machine. */
   | { t: "snack"; id: string }
   /** The treasure map: the shared pencil, and the spade (host, after the shift). */
@@ -839,6 +844,9 @@ export type GameEvent =
   | { kind: "dug"; room: string; amount: number; clues: number }
   | { kind: "guess"; playerId: string; result: "right" | "wrong" | "skip"; name: string; candles: number }
   | { kind: "sing"; playerId: string; i: number; q: Hit; applause: number }
+  | { kind: "pressed"; playerId: string; prank: PrankId; amount: number }
+  /** The whole shift, and nobody touched it. */
+  | { kind: "resisted"; amount: number }
   | { kind: "decor"; playerId: string; part: DecorPart; id: string }
   | { kind: "snack"; playerId: string; id: SnackId }
   | { kind: "filtered" }

@@ -35,6 +35,8 @@ export const BADGES: Badge[] = [
   b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
+  b("office", "silver", "resist", "🛑", 1, ["Eiserner Wille", "Lasst den roten Knopf eine Schicht lang in Ruhe"], ["Iron Will", "Leave the red button alone for a whole shift"]),
+  b("office", "bronze", "press", "🔴", 1, ["Ups", "Drück den roten Knopf"], ["Oops", "Press the red button"]),
   b("team", "gold", "voice", "🎤", 1, ["Goldene Kehle", "Singt ein Lied zu 92 % richtig"], ["Golden Voice", "Sing a song 92% right"]),
   b("office", "bronze", "decor", "🖌️", 5, ["Frisch gestrichen", "Probier fünf Tapeten, Böden, Aussichten oder Girlanden aus"], ["Freshly Painted", "Try five wallpapers, floors, views or garlands"]),
   b("office", "silver", "cloudnine", "🪶", 1, ["Über den Wolken", "Fliegt mit Gudrun 220 Meter hoch"], ["Above the Clouds", "Fly 220 metres high with Gudrun"]),
@@ -203,6 +205,8 @@ export class BadgeWatcher {
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
     if (e.kind === "photo") this.bump("photo");
+    if (e.kind === "resisted") this.bump("resist");
+    if (e.kind === "pressed" && e.playerId === me) this.bump("press");
     if (e.kind === "decor" && e.playerId === me) this.add("decor", `${e.part}/${e.id}`);
     if (e.kind === "guess" && e.candles >= GHOST.candles) this.bump("nightsight");
     if (e.kind === "snack" && e.playerId === me) this.add("snacks", e.id);

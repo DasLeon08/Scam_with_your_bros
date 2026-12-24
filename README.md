@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 58 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 60 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -258,6 +258,12 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🔴 Der rote Knopf.** Am letzten Tag jeder Woche stellt Bruno einen roten Knopf ins Büro und wettet, dass das Team ihn keine
+Schicht lang in Ruhe lassen kann. Der Knopf bettelt, lockt und lügt («Das hier ist ein ganz normaler Weiter-Knopf»). Drückt
+niemand, zahlt Bruno bei Feierabend. Drückt jemand, zahlt das Team, und einer von acht Streichen bricht über alle herein:
+Enten, Disco mit Bruno, ein falscher Abspann … Die Streiche liegen nur optisch über dem Spiel und dauern höchstens zehn
+Sekunden. Texte und Regeln: `shared/src/button.ts`.
 
 **🎤 Warteschleifen-Karaoke.** Ein eigener Modus mit vier eigenen Liedern («Bitte bleiben Sie noch dran», «Schlaf, kleiner
 Goldfisch», «Toaster-Blues», «Quote! Quote! Quote!»), alle auf Deutsch und Englisch. Die Silben fallen in drei Spuren auf die
@@ -550,6 +556,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Der rote Knopf:** Einer drückt, bei beiden kommen die Enten; danach geht das Spiel normal weiter.
 - **Karaoke:** Zwei Bros auf der Bühne, jeder mit seinen Zeilen; Treffer, Publikum, Zugabe.
 - **Renovieren:** Enten an die Wand, der Kollege sieht sie; ein neuer Raum übernimmt den Geschmack.
 - **Gudruns Flugstunde:** Zwei Bros, zwei Flügel, am Handy und am Computer; landen, Ergebnis, Flügel tauschen.

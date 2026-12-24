@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  prankOf,
   THINGY,
   saysIt,
   PLAIN_DECOR,
@@ -126,6 +127,7 @@ import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
+import { buttonPanel, playPrank, stopPrank } from "./button";
 import { decorHtml, decorSays, decorStyle, windowOf } from "./decor";
 import { drawQuiz } from "./quiz";
 import { closeMap, drawMap, huntStrip, pickRoom, pickedRoom } from "./treasure";
@@ -471,6 +473,7 @@ function leave(error = "") {
   lastCallId = null;
   resultCall = null;
   titleError = error;
+  stopPrank();
   tellToki(null);
   render();
 }
@@ -536,6 +539,9 @@ function listen(next: RoomState) {
   }
 }
 
+/** When the list of ringing phones last changed. */
+let queueMoved = 0;
+let queueKey = "";
 function onEvent(e: GameEvent) {
   celebrate(watchEvent(e, me));
   const mine = "playerId" in e && e.playerId === me;
@@ -668,6 +674,14 @@ function onEvent(e: GameEvent) {
       if (x && (moveBro(e.playerId, x.id, x.emoji) || mine)) sfx.tap();
       break;
     }
+    case "pressed":
+      playPrank(e.prank);
+      toast(`🔴 ${mine ? L("Du hast es getan!", "You did it!") : L(`${who} hat gedrückt!`, `${who} pressed it!`)} ${prankOf(e.prank)!.say[uiLang()]}`, "bad");
+      break;
+    case "resisted":
+      sfx.fireworks();
+      toast(`🔴 ${L(`Widerstanden! Bruno zahlt ${e.amount} BB.`, `You resisted! Bruno pays ${e.amount} BB.`)}`, "good");
+      break;
     case "guess":
       if (e.result === "right") {
         sfx.badge();
@@ -761,6 +775,11 @@ function render(again = false) {
   for (const b of ["moon", "ship", "volcano", "train"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
   document.body.classList.toggle("night", !!S?.night);
   document.body.style.setProperty("--candles", String(S?.night?.candles ?? 0));
+  const ringing = S?.queue.map((q) => q.id).join() ?? "";
+  if (ringing !== queueKey) {
+    queueKey = ringing;
+    queueMoved = Date.now();
+  }
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
@@ -1368,7 +1387,7 @@ function tunnelLive() {
 /** On the moon, on the ship and in the volcano: what's special there. */
 function placePanel() {
   const s = S!;
-  return nightPanel() + branchPanel(s);
+  return nightPanel() + branchPanel(s) + (s.redButton ? buttonPanel(s.redButton, player(s.redButton.pressed?.by ?? "")?.name ?? "?", ask("button"), esc) : "");
 }
 /** Ghost hour: the candles. */
 function nightPanel() {
@@ -1686,7 +1705,7 @@ function officeView() {
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
-  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.night || s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
+  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.night || s.redButton || s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
   const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
   return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
@@ -2963,6 +2982,10 @@ stage.addEventListener("click", async (e) => {
       if (v) playTape(v, S?.tape ?? [], S?.lang ?? uiLang());
       else closeTape();
       render();
+      break;
+    case "press":
+      // things move when a call comes in: nobody should press it by accident
+      if (Date.now() - queueMoved > 600) send({ t: "press" });
       break;
     case "guess": {
       const c = myCall();
