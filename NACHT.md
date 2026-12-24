@@ -8,11 +8,19 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch das Telefonmenü.
-17. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen.
-18. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch.
-19. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
+16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
+17. **🗺️ Karte der Woche:** Statt immer nur «Tag 2» wählt das Team abends eins von zwei Angeboten für morgen (ruhiger Dienstag
+    mit VIP oder Chaos-Mittwoch mit doppeltem Geld). Jede Woche verläuft dadurch anders.
+18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
+19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
+20. **🥊 Beschwerde-Endgegner:** Einmal pro Woche ruft Reklamations-Rita an und will ihr Geld zurück. Umgekehrtes Spiel: Man
+    muss sie beruhigen, bevor sie alles zurückbucht.
+21. **📖 Handbuch zum Aufschlagen:** Bei 17 neuen Sachen hilft ein kleines Lexikon mit Bildern: Was ist das Motto, was macht die
+    Vitrine? Neues ist markiert.
+22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
+23. **🎬 Rückblick der Woche:** Nach dem Finale eine kleine Diashow mit den besten Momenten: teuerster Deal, peinlichstes
+    Auflegen, längstes Gespräch, Lieblingsanrufer.
 
 ## Erledigt
 
@@ -56,6 +64,10 @@ es, ohne etwas zu lesen?
 - **Nach 10 Features:** weitere 700 Zufallsschichten mit 240 Feierabenden, wieder ohne Absturz. Die Gewinnchance pro Anrufer
   gemessen und nachgeschärft: Paare waren mit 95 % viel zu leicht (jetzt rund 75 %, wer mitspielt, schafft es fast immer).
   Im Vergleich zu Version 2.5 ist eine normale Schicht gleich schwer geblieben.
+
+- **Nach 15 Features:** 650 weitere Zufallsschichten ohne Absturz. Der Nachtzug hat im Leerlauf 40 % Rechenzeit gebraucht
+  (bewegter Hintergrund), jetzt sind es 4 % wie überall. Auf dem kleinsten Handy schoben Radio, Paul und Motto die klingelnden
+  Telefone aus dem Bild: Wer anruft, steht jetzt immer zuoberst.
 
 ## Fragen an Leon
 

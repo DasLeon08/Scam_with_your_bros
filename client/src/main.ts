@@ -1038,7 +1038,7 @@ function mountDay(): Mounted {
       }
       else if (key === "chief") updateChief();
       else {
-        $("#office-list")!.innerHTML = onAirStrip() + paulAsks() + officeView();
+        $("#office-list")!.innerHTML = officeView();
         updateRoom();
       }
 
@@ -1453,13 +1453,16 @@ function officeView() {
   const s = S!;
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
-  return `${phone && (S!.branch === "volcano" || S!.branch === "train") ? placePanel() : ""}${phone ? mottoPanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  // who is ringing always comes first; on a small phone everything else would push them off the screen
+  const around = `${onAirStrip()}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
+  return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
             <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}">${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
           .join("")}</div>`
       : `<div class="empty-note">${L(`Gerade klingelt nichts. Gleich geht's weiter!`, `Nothing is ringing right now. More in a moment!`)}</div>`}
+    ${around ? `<div class="around">${around}</div>` : ""}
     <div class="row" style="margin-top:6px"><h2 style="font-size:22px">${L("🧑‍💻 Laufende Gespräche", "🧑‍💻 Ongoing calls")}</h2></div>
     ${others.length
       ? others
