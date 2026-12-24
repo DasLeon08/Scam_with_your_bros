@@ -31,6 +31,7 @@ export * from "./paul";
 export * from "./train";
 export * from "./rita";
 export * from "./calendar";
+export * from "./recap";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

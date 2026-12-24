@@ -157,6 +157,7 @@ import {
 } from "@bros/shared";
 import type { Intent } from "./brain/nlu";
 import { Radio } from "./radio";
+import { WeekLog } from "./recap";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -378,6 +379,8 @@ export class GameEngine {
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
+  /** What happened this week, for the slides after the finale. */
+  private log = new WeekLog();
   private radio = new Radio(() => this.io.random());
   private onAir: { text: string; until: number } | null = null;
   private contest: { word: (typeof WORDS)[number]; prize: number; until: number } | null = null;
@@ -934,6 +937,9 @@ export class GameEngine {
     this.ending = null;
     this.omen = this.tomorrow;
     this.tomorrow = this.evening = null;
+    if ((this.day - 1) % FINALE.day === 0) this.log = new WeekLog();
+    const today = dayKind(this.omen?.day);
+    if (today) this.log.day(dayName(today, this.day, this.lang));
     if (this.day === 1) this.storyTurn = Math.floor(this.io.random() * 60);
     this.quota = Math.round((this.quotaOf(this.day) * (this.omen?.quota ?? 1)) / 10) * 10;
     this.priceFactor = teamFactor(this.crewSize);
@@ -1394,6 +1400,7 @@ export class GameEngine {
       call.pair = { halves, shown: call.trust };
       call.mind = halves[0].mind;
     }
+    this.log.answered({ id: persona.id, name: shortName(persona.name) });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
@@ -1711,6 +1718,8 @@ export class GameEngine {
     mine.delta = delta;
     mine.notes = [...extra, ...place, ...reply.notes].slice(0, duo || place.length ? 4 : 3);
     const line: BestLine = { name: p.name, caller: persona.name, personaId: persona.id, text: spoken, delta };
+    const talkedTo = { id: persona.id, name: shortName(persona.name) };
+    this.log.said({ id: p.id, name: p.name }, talkedTo, spoken, delta);
     if (delta > (this.best?.delta ?? 0) && !this.daily) this.best = line;
     if (delta > (this.dayBest?.delta ?? 0)) this.dayBest = line;
     if (call.pair) {
@@ -1793,6 +1802,7 @@ export class GameEngine {
       if (call.vip) this.advance("vip");
       if (amount >= BIG_DEAL) this.advance("bigdeal");
       this.report(call.pair ? "pair" : amount >= BIG_DEAL ? "big" : call.vip ? "vip" : call.turns <= 4 ? "quick" : "paid", { p: p.name, c: shortName(persona.name), t: scheme.goal, n: String(amount) });
+      if (!this.finale) this.log.deal({ id: p.id, name: p.name }, talkedTo, amount, call.turns, (at - call.since) / 1000);
       if (!this.air.quota && this.bucks >= this.quota) {
         this.air.quota = true;
         this.report("quota");
@@ -1803,6 +1813,7 @@ export class GameEngine {
       call.messages.push({ from: "caller", ...(angry >= 0 ? { half: angry } : {}), text: this.pick(angry >= 0 ? call.pair!.halves[angry].persona.lines.hangup : persona.lines.hangup), at });
       this.setBoss(this.pick(this.world.boss.lost));
       this.report("hangup", { p: p.name, c: shortName(persona.name) });
+      if (!this.finale) this.log.hangup({ id: p.id, name: p.name }, talkedTo, spoken);
       this.endCall(call, "hangup");
     } else if (call.turns >= persona.patience + (duo ? DUO.patience : 0)) {
       call.messages.push({ from: "caller", text: this.pick(persona.lines.timeout), at });
@@ -1849,6 +1860,7 @@ export class GameEngine {
       call.amount = amount;
       call.messages.push(this.sys(`💸 ${this.L("Rita holt sich zurück", "Rita takes back")}: ${amount} Bro-Bucks`));
       this.report("refund", { n: String(amount) });
+      this.log.refunded(amount);
       outcome = "refund";
     }
     call.ended = true;
@@ -1987,6 +1999,7 @@ export class GameEngine {
       call.messages.push({ from: "caller", text: this.pick(words.happy), at: now });
       this.setBoss(this.L("RITA ist ZUFRIEDEN?! Rahmt dieses Telefon ein!", "RITA is CONTENT?! Frame this telephone!"));
       this.report("calmed", { p: p.name });
+      this.log.calmed({ id: p.id, name: p.name });
       this.endCall(call, "calmed");
     } else if (call.turns >= RITA.turns) {
       call.messages.push({ from: "caller", text: this.pick(words.leaves), at: now });
@@ -3255,6 +3268,7 @@ export class GameEngine {
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.total }, title: given.get(p.id) ?? this.L("🧦 Gute Seele des Büros", "🧦 Heart and Soul of the Office") })),
       best: this.best,
       stories: this.endings(),
+      recap: this.log.slides(),
     };
     this.phase = "ending";
     this.handOutSave();
@@ -3340,6 +3354,7 @@ export class GameEngine {
         call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
         this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
         this.report("hack", { p: p.name, c: shortName(call.persona.name) });
+        this.log.hacked({ id: p.id, name: p.name });
       }
     }
     this.touch();
@@ -3583,6 +3598,7 @@ export class GameEngine {
     const curio = curioOf(trade.id)!;
     this.event({ kind: "curio", id: trade.id, playerId: p.id, price: 0 });
     this.report("curio", { p: p.name, t: curio.name[this.lang] });
+    this.log.curio(curio.name[this.lang]);
     this.io.stat?.({ e: "curio", id: trade.id, price: 0 });
     this.systemChat(`🏺 ${this.L("Statt Geld in der Vitrine", "In the cabinet instead of money")}: ${curio.emoji} ${curio.name[this.lang]}`);
     if (this.cabinet.filter((x) => curioOf(x.id)!.kind === curio.kind).length === CURIO.set) this.systemChat(`${CURIO_KINDS[curio.kind].emoji} ${CURIO_KINDS[curio.kind].perk[this.lang]}! ${CURIO_KINDS[curio.kind].text[this.lang]}.`);

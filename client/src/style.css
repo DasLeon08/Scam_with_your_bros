@@ -1838,3 +1838,30 @@ body.phone.at-train::before { animation: none; }
 .phone .sheet b { font-size: 18px; }
 .phone .sheet-good, .phone .sheet-bad { font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet:hover { transition: none; transform: none; } }
+
+/* the week in pictures */
+.recap-btn { align-self: center; }
+.recap-btn small { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 0 8px; margin-left: 4px; }
+.overlay.recap { display: grid; place-content: center; justify-items: center; gap: 22px; }
+.overlay.recap .dim { background: rgba(18, 12, 34, .88); }
+.rc-photo { position: relative; width: 560px; max-width: 92vw; background: #fff; border: 4px solid var(--ink); border-radius: 6px; padding: 16px 16px 22px; text-align: center; cursor: pointer; box-shadow: 0 14px 0 rgba(0,0,0,.35); animation: photo .55s cubic-bezier(.2, 1.4, .4, 1); }
+.rc-photo.t0 { rotate: -1.6deg; } .rc-photo.t1 { rotate: 1.4deg; } .rc-photo.t2 { rotate: -.5deg; }
+@keyframes photo { from { transform: translateY(-120%) rotate(-14deg); } }
+.rc-pic { position: relative; height: 250px; border: 3px solid var(--ink); background: radial-gradient(circle at 50% 38%, #fff, transparent 62%), var(--bg); display: flex; align-items: flex-end; justify-content: center; gap: 26px; overflow: hidden; }
+.rc-pic span { line-height: 0; }
+.rc-em { position: absolute; left: 14px; top: 12px; font-size: 62px; line-height: 1 !important; animation: bob 1.4s ease-in-out infinite; }
+.rc-photo h2 { font-size: 32px; margin-top: 12px; }
+.rc-photo blockquote { margin: 6px 20px 0; font-size: 18px; font-weight: 900; line-height: 1.25; background: #fff0b8; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 14px; }
+.rc-photo p { margin: 8px 10px 0; font-size: 17px; line-height: 1.35; font-weight: 700; }
+.rc-nav { position: relative; display: flex; gap: 16px; align-items: center; }
+.rc-nav span { display: flex; gap: 6px; }
+.rc-nav i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.rc-nav i.done { background: #fff; } .rc-nav i.now { background: var(--mustard); }
+.rc-close { position: absolute !important; right: 20px; top: 18px; }
+.phone .rc-photo { width: 330px; padding: 10px 10px 16px; }
+.phone .rc-pic { height: 200px; gap: 6px; }
+.phone .rc-pic svg { max-width: 140px; }
+.phone .rc-em { font-size: 40px; left: 8px; top: 8px; }
+.phone .rc-photo h2 { font-size: 25px; }
+.phone .rc-photo p { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .rc-photo, .rc-em { animation: none; } }

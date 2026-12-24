@@ -13,8 +13,6 @@ es, ohne etwas zu lesen?
 19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
-23. **🎬 Rückblick der Woche:** Nach dem Finale eine kleine Diashow mit den besten Momenten: teuerster Deal, peinlichstes
-    Auflegen, längstes Gespräch, Lieblingsanrufer.
 
 ## Erledigt
 
@@ -54,6 +52,8 @@ es, ohne etwas zu lesen?
   braucht (Entschuldigung, Mitgefühl, ein Witz …), bis sie sich beruhigt. *Ab Tag 3, sobald genug in der Kasse ist.*
 - **📆 Der Kalender** · nach Tag 1 und 3 wählt das Team zwischen zwei Kalenderblättern für morgen (11 Arten, zum Beispiel
   VIP-Tag oder Chaos-Tag, jede mit Vorteil und Haken). Zusammen mit den Feierabenden passiert jetzt nach jeder Schicht etwas.
+- **🎬 Euer Rückblick** · Knopf im Abspann nach dem Finale: die Woche in Bildern, mit dem dicksten Fisch, den berühmten
+  letzten Worten und dem Satz des Grauens. Nur echte Momente aus eurem Spiel.
 
 ## Runden für Fehler, Tempo und Handy
 

@@ -13,6 +13,7 @@ import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
+import type { Slide } from "./recap";
 import type { TrainPart } from "./train";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
@@ -428,6 +429,8 @@ export interface Ending {
   best: BestLine | null;
   /** What became of the callers. level: 0 small, 1 medium, 2 big ending. */
   stories: { id: string; emoji: string; title: string; text: string; level: number }[];
+  /** The week in pictures. */
+  recap: Slide[];
 }
 
 /** Today's bonus task for the team. */

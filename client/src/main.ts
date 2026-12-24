@@ -102,6 +102,7 @@ import { lineOf, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
 import { mountEvening } from "./evening";
+import { showRecap } from "./recap";
 import { bookHtml, markRead, meet, unread } from "./handbook";
 import { mountRepair } from "./repair";
 import { mountSwap } from "./swap";
@@ -1825,6 +1826,7 @@ function mountEnding(): Mounted {
           <div class="titles">${e.rows.map((r) => `<div>${art.bro(r.color, r.hair, 54, r.hat)}<div><b>${esc(r.name)}</b><span>${esc(r.title)}</span><small title="${L("Deals, Hacks, Tipps, weiterverbunden", "Deals, hacks, tips, put through")}">☎️ ${r.stats.wins} · 💻 ${r.stats.hacks} · 🤫 ${r.stats.tips} · 🔀 ${r.stats.handovers}</small></div></div>`).join("")}</div>
           ${e.best ? `<div class="best"><small>🏅 ${L("Spruch des Spiels", "Line of the game")} (+${e.best.delta})</small>${qu(esc(e.best.text))}<br><span class="sub">– ${esc(e.best.name)} ${L("zu", "to")} ${esc(e.best.caller)}</span> <button class="btn xs ghost" data-act="card" data-v="game">🖼️ ${L("Als Bild", "As a picture")}</button></div>` : ""}
           ${careerStrip(reward)}
+          ${e.recap.length > 2 ? `<button class="btn mint recap-btn" data-act="recap">🎬 ${L("Euer Rückblick: die Woche in Bildern", "Your week in pictures")} <small>${e.recap.length}</small></button>` : ""}
           <div class="row" style="margin-top:auto; justify-content:flex-end; flex-wrap:wrap">
             ${isHost()
               ? `${e.won ? `<div class="moves"><b>🚚 ${L("Bros Inc. zieht um! Wohin?", "Bros Inc. is moving! Where to?")}</b>${Object.values(BRANCHES).filter((b) => b.id !== s.branch).map((b) => `<button class="btn pink" data-act="after" data-v="${b.id}" title="${esc(b.rule[uiLang()])}">${b.emoji} ${b.go[uiLang()]}</button>`).join("")}</div>` : ""}${e.won ? "" : `<button class="btn" data-act="after" data-v="retry">🔁 ${L("Nochmal versuchen", "Try again")}</button>`}<button class="btn ghost" data-act="after" data-v="new">🏠 ${L("Neues Spiel", "New game")}</button><button class="btn ${e.won ? "ghost" : "pink"}" data-act="after" data-v="endless">${e.won ? L("🪑 Hier bleiben", "🪑 Stay here") : `♾ ${L("Einfach weiter", "Just go on")}`}</button>`
@@ -2322,6 +2324,9 @@ stage.addEventListener("click", async (e) => {
       mottoLive();
       break;
     }
+    case "recap":
+      if (S?.ending && $("#overlay")) showRecap($("#overlay")!, S.ending.recap, S.ending.rows, esc);
+      break;
     case "book":
       sfx.tap();
       showBook(v);
