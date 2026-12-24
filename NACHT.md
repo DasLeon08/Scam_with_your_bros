@@ -9,8 +9,6 @@ Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die n�
 es, ohne etwas zu lesen?
 
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
-17. **🗺️ Karte der Woche:** Statt immer nur «Tag 2» wählt das Team abends eins von zwei Angeboten für morgen (ruhiger Dienstag
-    mit VIP oder Chaos-Mittwoch mit doppeltem Geld). Jede Woche verläuft dadurch anders.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
 19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
@@ -54,6 +52,8 @@ es, ohne etwas zu lesen?
   schlagen die richtige Stelle auf. Auch in der Anleitung zu finden.
 - **😡 Reklamations-Rita** · einmal pro Woche ruft jemand an und will Geld zurück. Umgekehrtes Spiel: heraushören, was sie
   braucht (Entschuldigung, Mitgefühl, ein Witz …), bis sie sich beruhigt. *Ab Tag 3, sobald genug in der Kasse ist.*
+- **📆 Der Kalender** · nach Tag 1 und 3 wählt das Team zwischen zwei Kalenderblättern für morgen (11 Arten, zum Beispiel
+  VIP-Tag oder Chaos-Tag, jede mit Vorteil und Haken). Zusammen mit den Feierabenden passiert jetzt nach jeder Schicht etwas.
 
 ## Runden für Fehler, Tempo und Handy
 

@@ -2,6 +2,7 @@
  * After work: on two evenings a week something absurd happens at the office. The team decides together what to do, nobody
  * knows exactly how it ends, and the next shift feels it.
  */
+import type { DayId } from "./calendar";
 import type { Lang } from "./lang";
 
 export const EVENING = {
@@ -27,6 +28,8 @@ export interface Effect {
   /** Seconds more in every minigame, and for the shift. */
   hack?: number;
   seconds?: number;
+  /** What kind of day it will be (see calendar.ts). */
+  day?: DayId;
   /** A surprise for the cabinet, or a thing that leaves it. */
   curio?: true;
   loses?: string;

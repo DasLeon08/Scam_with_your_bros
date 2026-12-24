@@ -30,6 +30,7 @@ export * from "./radio";
 export * from "./paul";
 export * from "./train";
 export * from "./rita";
+export * from "./calendar";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

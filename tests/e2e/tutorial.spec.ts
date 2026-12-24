@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { CLIENT, SERVER } from "../../playwright.config";
 import { reachable } from "./reachable";
+import { tearOff } from "./own";
 
 const url = `${CLIENT}/?server=${encodeURIComponent(SERVER)}`;
 
@@ -60,6 +61,7 @@ test("the guided first shift: from the first ring to the first sentence, then ne
   // the second day brings the next features; a hint can be closed
   await page.click("[data-act=endday]");
   await page.click("[data-act=nextday]");
+  await tearOff(page);
   await expect(paul).toContainText("Weiterverbinden");
   await page.click("[data-act=hintok]");
   await expect(page.locator("#guide p")).toHaveCount(0);

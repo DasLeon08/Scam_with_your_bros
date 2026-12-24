@@ -7,6 +7,7 @@ import type { PassHints } from "./hackgames";
 import type { HornId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
+import type { DayId } from "./calendar";
 import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
@@ -291,6 +292,8 @@ export interface EveningView {
   coin: boolean;
   /** The surprise for the cabinet. */
   curio: string;
+  /** Two calendar sheets for tomorrow instead of a story. */
+  days: DayId[];
 }
 
 /** Only for the player who is the caller. */

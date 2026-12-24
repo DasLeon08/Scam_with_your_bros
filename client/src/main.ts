@@ -1,5 +1,7 @@
 import "./style.css";
 import {
+  dayKind,
+  dayName,
   TRAIN,
   TRAIN_ROUND,
   countWords,
@@ -969,7 +971,7 @@ function mountDay(): Mounted {
       // top bar
       $("#top")!.innerHTML = `
         <div class="logo-s">Bros Inc.<small>CALLCENTER</small></div>
-        ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
+        ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${todayKind() ? `<span title="${esc(dayName(todayKind()!, s.day, uiLang()))}">${todayKind()!.emoji}</span> ` : ""}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
         <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
           <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>`}
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
@@ -1187,6 +1189,7 @@ const inWave = () => !!S?.waveAt && now() >= S.waveAt && now() < S.waveAt + SHIP
 
 function happeningPanel() {
   const h = S!.happening;
+  if (h?.inspect) return ""; // his card lies on top anyway
   if (!h || h.id === "blackout") return "";
   const more = h.notes
     ? L(`Noch ${h.notes.length} Scheine in der Luft`, `${h.notes.length} notes still in the air`)
@@ -1195,7 +1198,7 @@ function happeningPanel() {
       : h.wished?.length
         ? `🎉 ${h.wished.map((id) => esc(player(id)?.name ?? "?")).join(", ")}`
         : "";
-  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} ${ask(h.inspect ? "inspection" : "happening")}<span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span>${more ? `<span class="more">${more}</span>` : ""}</div>`;
+  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} ${ask("happening")}<span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span>${more ? `<span class="more">${more}</span>` : ""}</div>`;
 }
 
 function trustBar(trust: number, h = 26) {
@@ -1216,8 +1219,11 @@ function missionPanel() {
   return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} ${L("Tagesaufgabe", "Daily task")} <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? L("Geschafft!", "Done!") : `${m.progress} / ${m.goal}`}</span></div></div>`;
 }
 
+/** What kind of day it is, if the team has picked one. */
+const todayKind = () => dayKind(S!.omen?.day);
+const todayName = () => { const k = todayKind(); return k ? `<small class="omen today" title="${esc(`${k.good[uiLang()]}. ${k.bad[uiLang()]}.`)}">${k.emoji} ${esc(dayName(k, S!.day, uiLang()))}</small>` : ""; };
 /** What yesterday evening means for today. */
-const omenChips = () => (S!.omen ? effectChips({ ...S!.omen, wallet: 0, curio: undefined }, uiLang()).map((x) => `<small class="omen ${x.good ? "good" : "bad"}" title="${L("Wegen gestern Abend", "Because of yesterday evening")}">🌙 ${esc(x.text.replace(/ (morgen|tomorrow) /, " "))}</small>`).join("") : "");
+const omenChips = () => (S!.omen ? todayName() + effectChips({ ...S!.omen, wallet: 0, curio: undefined }, uiLang()).map((x) => `<small class="omen ${x.good ? "good" : "bad"}" title="${L("Wegen gestern Abend", "Because of yesterday evening")}">🌙 ${esc(x.text.replace(/ (morgen|tomorrow) /, " "))}</small>`).join("") : "");
 /** The motto of the day: what it is, and how often you followed it. */
 function mottoPanel() {
   const m = S!.motto;

@@ -70,13 +70,19 @@ describe("after work", () => {
   });
 
   it("two evenings a week; then the next day begins, and yesterday counts for one shift", async () => {
+    // (on the other two evenings the team picks a calendar sheet, see calendar.test.ts)
     const g = room();
     await g.do({ t: "start" });
     const evenings: number[] = [];
     for (let i = 0; i < 4; i++) {
       const day = g.state().day;
       await g.close();
-      if (g.state().phase === "evening") {
+      if (g.state().evening?.days.length) {
+        await g.vote(0);
+        g.inner.omen = null;
+        g.inner.touch();
+        g.eng.flush();
+      } else if (g.state().phase === "evening") {
         evenings.push(day);
         await g.vote(1);
         expect(g.ev().stage).toBe("result");

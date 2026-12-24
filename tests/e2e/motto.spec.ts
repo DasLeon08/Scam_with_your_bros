@@ -13,7 +13,7 @@ test("the motto of the day: the button lights up while typing, the sentence coun
   await p.click("[data-act=start]");
   await expect(p.locator(".panel.motto")).toHaveCount(0); // nothing to learn on the first day
   await p.click("[data-act=endday]");
-  engine.io.firstCallers = ["gustav"];
+  Object.assign(engine.io, { firstCallers: ["gustav"], evenings: false });
   await p.click("[data-act=nextday]");
   await expect(p.locator(".panel.motto")).toBeVisible();
   engine.motto = { id: "rhyme", extra: "" };

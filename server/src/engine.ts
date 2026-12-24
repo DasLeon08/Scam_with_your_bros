@@ -1,4 +1,9 @@
 import {
+  CALENDAR,
+  dayKind,
+  dayName,
+  offerDays,
+  type DayId,
   COMPLAINTS,
   RITA,
   RITA_SAYS,
@@ -378,7 +383,13 @@ export class GameEngine {
   private contest: { word: (typeof WORDS)[number]; prize: number; until: number } | null = null;
   /** When the next programme starts, when the words of the hour come, and what has been counted for the news. */
   private air = { next: 0, contests: [] as number[], horns: 0, pokes: 0, quietSince: 0, half: 0, quota: false };
-  private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string } | null = null;
+  private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string; days: DayId[] } | null = null;
+  /** The calendar sheets that were on offer last. */
+  private lastDays: DayId[] = [];
+  /** What kind of day it is today ("" = like any other). */
+  private get kind(): DayId | "" {
+    return this.finale ? "" : (this.omen?.day ?? "");
+  }
   private evenings: string[] = [];
   /** What the evening means for the next shift, and for the one that is running. */
   private tomorrow: Effect | null = null;
@@ -974,7 +985,7 @@ export class GameEngine {
       this.paulOffer = this.shuffled(TALENTS.map((x) => x.id).filter((id) => !this.talents.includes(id))).slice(0, 2);
     this.radio.clear();
     this.onAir = this.contest = null;
-    this.air = { next: now + RADIO.first * 1000, contests: this.daily ? [] : RADIO.contests.map((x) => now + x * seconds * 1000), horns: 0, pokes: 0, quietSince: now, half: now + seconds * 500, quota: false };
+    this.air = { next: now + RADIO.first * 1000, contests: this.daily ? [] : (this.kind === "radio" ? CALENDAR.contests : RADIO.contests).map((x) => now + x * seconds * 1000), horns: 0, pokes: 0, quietSince: now, half: now + seconds * 500, quota: false };
     this.spawnCaller();
     this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
     if (this.daily) {
@@ -987,6 +998,7 @@ export class GameEngine {
     }
     this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
+    this.tellDay();
     this.tellMotto();
     this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
@@ -1011,6 +1023,10 @@ export class GameEngine {
     if (!this.motto) return;
     const { emoji, name, trust } = mottoDef(this.motto.id);
     this.systemChat(`${emoji} ${this.L("Motto des Tages", "Motto of the day")}: ${name[this.lang]}. ${mottoText(this.motto, this.lang)} (+${trust})`);
+  }
+  private tellDay() {
+    const k = dayKind(this.kind);
+    if (k) this.systemChat(`${k.emoji} ${dayName(k, this.day, this.lang)}! ${k.good[this.lang]}. ${this.L("Aber", "But")}: ${k.bad[this.lang]}.`);
   }
   private tellWish() {
     if (!this.daily && this.day >= CURIO.fromDay) this.systemChat(`🏺 ${KRIMS[this.lang].name}: ${this.L("«", "“")}${KRIMS[this.lang].wish} ${CURIO_KINDS[this.wish].some[this.lang]}. ${this.L("Dafür zahle ich doppelt!", "I'll pay double for that!")}${this.L("»", "”")}`);
@@ -1257,7 +1273,7 @@ export class GameEngine {
     const baiters = this.world.personas.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
     const baiter = baiters.length ? this.pick(baiters) : undefined;
     let persona: Persona | undefined;
-    if (baiter && this.baiters < (this.has("detective") ? 2 : 1) && this.spawned >= 2 + this.baiters * 3 && (this.spawned >= 5 + this.baiters * 3 || this.io.random() < 0.35)) persona = baiter;
+    if (baiter && this.baiters < (this.kind === "detective" ? CALENDAR.baiters : this.has("detective") ? 2 : 1) && this.spawned >= 2 + this.baiters * 3 && (this.spawned >= 5 + this.baiters * 3 || this.io.random() < 0.35)) persona = baiter;
     // the guest of the season calls once per shift, early on
     else if (guest && this.spawned >= 1 && (this.spawned >= 3 || this.io.random() < 0.5)) persona = guest;
     else {
@@ -1265,6 +1281,9 @@ export class GameEngine {
       const waiting = regular.filter((p) => this.storyOf(p.id));
       persona = waiting.length && this.io.random() < 0.5 ? this.pick(waiting) : regular.length ? this.pick(regular) : undefined;
     }
+    // a day of its own: the oddballs, or those who have bought before
+    const mine = this.kind === "odd" ? regular.filter((p) => p.gimmick) : this.kind === "regulars" ? regular.filter((p) => this.known.get(p.id)?.mood === "happy") : [];
+    if (mine.length && !persona?.baiter && this.io.random() < 0.75) persona = this.pick(mine);
     // two on one line, once per shift
     const pairs = this.world.pairs.filter((p) => !busy.has(p.id) && p.id !== this.lastPair);
     if (this.day >= PAIR.fromDay && !this.pairCalled && !persona?.baiter && this.spawned >= 3 && pairs.length && (this.spawned >= 6 || this.io.random() < 0.35)) persona = this.pick(pairs);
@@ -1294,7 +1313,7 @@ export class GameEngine {
       this.lastPair = persona.id;
     }
     this.spawned++;
-    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !persona.pair && !persona.complaint && this.vips < (this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= 3 + this.vips * 2;
+    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !persona.pair && !persona.complaint && this.vips < (this.kind === "vip" ? CALENDAR.vips : this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= (this.kind === "vip" ? 1 : 3) + this.vips * 2;
     if (vip) this.vips++;
     this.queue.push({
       id: `c${++this.seq}`,
@@ -1493,7 +1512,7 @@ export class GameEngine {
     const badge = call.intel.find((i) => persona.intel.find((x) => x.id === i.id)?.exposes);
     if (persona.baiter && badge && persona.intel.find((x) => x.id === badge.id)!.keywords.some((k) => lower.includes(k))) {
       call.messages.push({ from: "caller", text: this.pick(persona.baiter.exposed), at: now });
-      const bonus = this.has("detective") ? COURSE.expose : 50;
+      const bonus = (this.has("detective") ? COURSE.expose : 50) * (this.kind === "detective" ? CALENDAR.expose : 1);
       call.amount = bonus;
       this.bucks += bonus;
       p.stats.bucks += bonus;
@@ -2802,7 +2821,8 @@ export class GameEngine {
 
   /** 2–3 events spread over the day; every kind comes once before one repeats. */
   private planHappenings(now: number, seconds: number): { at: number; id: HappeningId }[] {
-    const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events);
+    if (this.kind === "calm") return [];
+    const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events) + (this.kind === "chaos" ? CALENDAR.events : 0);
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
     const away = (id: HappeningId) => !!this.chief && (id === "boss" || id === "lift" || id === "cake");
@@ -2811,7 +2831,7 @@ export class GameEngine {
       const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));
       const id = this.pick(open);
       this.events.splice(this.events.indexOf(id), 1);
-      const slot = 0.2 + (0.6 * (i + this.io.random() * 0.6)) / count;
+      const slot = (this.kind === "chaos" ? 0.1 : 0.2) + ((this.kind === "chaos" ? 0.8 : 0.6) * (i + this.io.random() * 0.6)) / count;
       plan.push({ at: now + slot * seconds * 1000, id });
     }
     return plan;
@@ -3452,13 +3472,31 @@ export class GameEngine {
   /** On some evenings something happens at the office. False: not today. */
   private startEvening(): boolean {
     if (!(this.io.evenings ?? this.io.happenings !== false)) return false;
-    if (!EVENING.days.includes(((this.day - 1) % FINALE.day) + 1)) return false;
+    const weekday = ((this.day - 1) % FINALE.day) + 1;
+    if (CALENDAR.days.includes(weekday)) return this.startCalendar();
+    if (!EVENING.days.includes(weekday)) return false;
     const pool = possibleEvenings({ branch: this.branch, cabinet: this.cabinet, owned: this.owned, wallet: this.wallet, factor: this.priceFactor, seen: this.evenings });
     if (!pool.length) return false;
     const def = this.pick(pool);
     this.evenings = [...this.evenings.filter((x) => x !== def.id), def.id];
     this.phase = "evening";
-    this.evening = { def, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? EVENING.vote : EVENING.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "" };
+    this.evening = { def, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? EVENING.vote : EVENING.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "", days: [] };
+    this.touch();
+    return true;
+  }
+  /** Nothing special tonight: what kind of day will tomorrow be? */
+  private startCalendar(): boolean {
+    const days = offerDays({ regulars: [...this.known.values()].filter((k) => k.mood === "happy").length, radio: this.io.radio ?? this.io.happenings !== false, events: this.io.happenings !== false, last: this.lastDays }, () => this.io.random());
+    if (days.length < 2) return false;
+    this.lastDays = days;
+    const tomorrow = this.day + 1;
+    const choices = days.map((id) => {
+      const k = dayKind(id)!;
+      const text = { de: dayName(k, tomorrow, "de"), en: dayName(k, tomorrow, "en") };
+      return { label: text, chance: 1, endings: [{ text, effect: { ...k.effect, day: id, ...(k.longer ? { seconds: Math.round((this.daySeconds * k.longer) / 5) * 5 } : {}) } }] as [{ text: typeof text; effect: Effect }] };
+    });
+    this.phase = "evening";
+    this.evening = { def: { id: "calendar", emoji: "🗓️", who: "", title: { de: "", en: "" }, text: { de: "", en: "" }, choices }, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? EVENING.vote : EVENING.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "", days };
     this.touch();
     return true;
   }
@@ -3492,6 +3530,12 @@ export class GameEngine {
     }
     if (effect.loses) this.cabinet = this.cabinet.filter((x) => x.id !== effect.loses);
     this.tomorrow = effect;
+    if (e.days.length) {
+      // the sheet is torn off, and the day begins
+      if (e.coin && this.connectedCount > 1) this.systemChat(this.L("🐦 Gleichstand: Gudrun hat das Kalenderblatt abgerissen.", "🐦 A tie: Gudrun has torn off the calendar sheet."));
+      this.io.stat?.({ e: "evening", id: e.days[e.choice], choice: e.choice, ending: 0, players: this.connectedCount });
+      return this.afterEvening();
+    }
     this.io.stat?.({ e: "evening", id: e.def.id, choice: e.choice, ending: e.ending, players: this.connectedCount });
     e.stage = "result";
     e.endsAt = this.io.now() + EVENING.result * 1000;
@@ -3517,8 +3561,8 @@ export class GameEngine {
   /** "I'd rather give you my trombone": only what isn't in the cabinet yet, and the first offer comes for sure. */
   private offerCurio(call: Call, amount: number, share: Record<string, number>) {
     const curio = curioOf(call.persona.id);
-    if (!curio || this.daily || this.finale || this.day < CURIO.fromDay || this.offers >= CURIO.perShift || this.cabinet.some((x) => x.id === curio.id)) return;
-    if (!(this.offers === 0 && this.deals >= 2) && this.io.random() >= CURIO.chance) return;
+    if (!curio || this.daily || this.finale || this.day < CURIO.fromDay || this.offers >= (this.kind === "market" ? CALENDAR.offers : CURIO.perShift) || this.cabinet.some((x) => x.id === curio.id)) return;
+    if (!(this.offers === 0 && this.deals >= 2) && this.io.random() >= (this.kind === "market" ? 1 : CURIO.chance)) return;
     this.offers++;
     call.trade = { id: curio.id, until: this.io.now() + CURIO.think * 1000, taken: false, share };
     call.messages.push({ from: "caller", text: curio.offer[this.lang], at: this.io.now() });
@@ -3726,7 +3770,7 @@ export class GameEngine {
       contest: this.contest && this.phase === "day" ? { emoji: this.contest.word.emoji, word: this.contest.word.word[this.lang], prize: this.contest.prize, until: this.contest.until } : null,
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       evening: this.evening && this.phase === "evening" ? {
-        id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio,
+        id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days,
         votes: this.evening.def.choices.map((_, i) => [...this.evening!.votes].filter(([, v]) => v === i).map(([id]) => id)),
       } : null,
       votes: this.votes,

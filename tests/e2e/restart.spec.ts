@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { CLIENT } from "../../playwright.config";
+import { tearOff } from "./own";
 
 const PORT = 8796;
 const LOCAL = `http://127.0.0.1:${PORT}`;
@@ -50,6 +51,7 @@ test("the server restarts in the middle of the game: same room, same money; and 
   await expect(A.locator("#report")).toBeVisible();
   await expect(A.locator(".midnight")).toBeVisible(); // New Year's Eve ends with fireworks
   await A.click("[data-act=nextday]");
+  await tearOff(A, B);
   await expect(B.locator(".clock")).toContainText("Tag 2");
 
   // the server dies and comes back
@@ -66,6 +68,7 @@ test("the server restarts in the middle of the game: same room, same money; and 
   await host.click("[data-act=start]");
   await expect(guest.locator(".wallet")).toBeVisible();
   await host.click("[data-act=nextday]");
+  await tearOff(host, guest);
   await expect(guest.locator(".clock")).toContainText("Tag 2");
   await host.click("[data-act=endday]");
   await expect(guest.locator("#report")).toContainText("Tag 2");

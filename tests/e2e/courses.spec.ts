@@ -29,7 +29,7 @@ test("training: two Bros vote after the shift, the course counts from the next d
   await A.click(".course-modal .course[data-v=coldcall]");
   await expect(A.locator(".course-modal .course[data-v=coldcall]")).toHaveClass(/on/);
   await A.locator("[data-act=coursesclose]").last().click();
-  engine.io.firstCallers = ["gustav"];
+  Object.assign(engine.io, { firstCallers: ["gustav"], evenings: false });
   await A.click("[data-act=nextday]");
   await expect(B.locator(".diplomas button")).toHaveCount(1);
   await B.click(".diplomas button");

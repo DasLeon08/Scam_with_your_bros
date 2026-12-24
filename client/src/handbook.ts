@@ -52,6 +52,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
     pages: [
       p("courses", "🎓", ["Fortbildungen", "Training courses"], ["Nach jeder Schicht wählt das Team eine von drei Karten. Jede hilft für den Rest des Spiels, aber jede hat auch einen Haken.", "After every shift the team picks one of three cards. Each helps for the rest of the game, but each has a catch."]),
       p("curio", "🏺", ["Vitrine und Flohmarkt", "Cabinet and flea market"], ["Manche Anrufer bieten ein Ding statt Geld an. Drei gleiche bringen einen Bonus, und abends kauft Frau Krimskrams sie, jeden Tag zu einem anderen Preis.", "Some callers offer a thing instead of money. Three of a kind bring a bonus, and in the evening Mrs Knickknack buys them, at a different price every day."]),
+      p("calendar", "📆", ["Der Kalender", "The calendar"], ["An zwei Abenden pro Woche reisst das Team eins von zwei Kalenderblättern ab und bestimmt so, was für ein Tag morgen wird. Jedes hat einen Vorteil und einen Haken.", "On two evenings a week the team tears off one of two calendar sheets and so decides what kind of day tomorrow will be. Each has something good and a catch."]),
       p("evening", "🌙", ["Nach Feierabend", "After work"], ["An zwei Abenden pro Woche passiert etwas Seltsames, und ihr stimmt ab, was ihr tut. Die Folgen spürt ihr in der nächsten Schicht.", "On two evenings a week something strange happens, and you vote on what to do. You feel the consequences in the next shift."]),
       p("workshop", "🧪", ["Die Werkstatt", "The workshop"], ["Bastelt eine eigene Masche: Ding, Problem, Lösung. Passt die Lösung genau zum Problem, zahlen die Leute mehr.", "Build a scheme of your own: thing, trouble, cure. If the cure fits the trouble exactly, people pay more."]),
       p("finale", "🎬", ["Das Finale", "The finale"], ["Nach Tag 5 ruft ein Grosskunde an. Alle telefonieren abwechselnd, und seine Laune wechselt: Achtet darauf, was er gerade mag.", "After day 5 a big client calls. Everybody takes turns on the phone, and the client's mood changes: watch what they like right now."]),
@@ -119,7 +120,8 @@ export function pagesOf(s: RoomState, me: string): string[] {
     radio: s.radio || s.contest,
     courses: s.courseOffer.length,
     curio: s.cabinet.length || s.calls.some((c) => c.trade),
-    evening: s.evening,
+    calendar: s.evening?.days?.length,
+    evening: s.evening && !s.evening.days?.length,
     finale: s.finale || (s.phase === "review" && s.finaleNext),
     branches: s.phase === "day" && s.branch !== "office",
     daily: s.phase === "day" && s.mode === "daily",

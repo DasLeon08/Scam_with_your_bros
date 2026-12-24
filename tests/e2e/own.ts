@@ -30,3 +30,8 @@ export async function enter(p: Page, srv: OwnServer, name: string, errors: strin
   } else await p.click("[data-act=create]");
   return (await p.locator("#code-big").textContent())!.trim();
 }
+
+/** After the first and the third day of a week: everybody tears off the same calendar sheet, and the next day begins. */
+export async function tearOff(...pages: Page[]) {
+  for (const p of pages) await p.locator(".sheet").first().click();
+}

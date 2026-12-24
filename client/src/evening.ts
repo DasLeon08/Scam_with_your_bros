@@ -1,5 +1,5 @@
 /** After work: the office at night, something absurd, and a decision for everybody. */
-import { choiceCost, curioOf, effectChips, eveningMoney, eveningOf, eveningText, type ClientMsg, type Effect, type PlayerView, type RoomState } from "@bros/shared";
+import { choiceCost, curioOf, dayKind, dayName, weekday, effectChips, eveningMoney, eveningOf, eveningText, type ClientMsg, type Effect, type PlayerView, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
 import { drawing } from "./office";
@@ -45,18 +45,40 @@ export function mountEvening(d: EveningDeps) {
   const faces = (ids: string[], people: PlayerView[]) =>
     ids.map((id) => people.find((p) => p.id === id)).filter((p): p is PlayerView => !!p).map((p) => `<span title="${esc(p.name)}">${art.bro(p.color, p.hair, 30, p.hat)}</span>`).join("");
 
+  /** Two calendar sheets for tomorrow; the team tears one off. */
+  const calendar = (s: RoomState) => {
+    const v = s.evening!;
+    const lang = uiLang();
+    const people = s.players.filter((p) => p.connected);
+    const voted = v.votes.flat();
+    top(s, `🗓️ ${L("Der Kalender", "The Calendar")}`);
+    if (shown !== "calendar") {
+      shown = "calendar";
+      d.stage.querySelector("#ev-window")!.innerHTML = `<i class="ev-moon"></i><i class="ev-star a"></i><i class="ev-star b"></i><i class="ev-star c"></i><div class="ev-lamp"></div><div class="ev-who">${art.boss(150)}</div><span class="ev-em">🗓️</span><div class="ev-desk"></div>`;
+      sfx.intel();
+    }
+    d.stage.querySelector("#ev-mid")!.innerHTML = `<h1>${L(`Was für ein ${weekday(s.day + 1, "de")} wird das?`, `What kind of ${weekday(s.day + 1, "en")} will it be?`)}</h1>
+      <div class="sheets">${v.days.map((id, i) => { const k = dayKind(id)!; return `<button class="sheet ${v.votes[i]?.includes(d.me()) ? "on" : ""}" data-ev="${i}"><span class="sheet-top">${esc(weekday(s.day + 1, lang))}</span><span class="sheet-em">${k.emoji}</span><b>${esc(dayName(k, s.day + 1, lang))}</b><span class="sheet-good">👍 ${esc(k.good[lang])}</span><span class="sheet-bad">👎 ${esc(k.bad[lang])}</span><span class="ev-faces">${faces(v.votes[i] ?? [], people)}</span></button>`; }).join("")}</div>
+      <p class="hint">${people.length < 2 ? L("Reiss ein Blatt ab, dann geht's los.", "Tear off a sheet and off you go.") : voted.includes(d.me()) ? `${L("Es fehlen noch", "Still missing")}: ${people.filter((p) => !voted.includes(p.id)).map((p) => esc(p.name)).join(", ")}` : L("Stimmt ab! Bei Gleichstand reisst Gudrun ein Blatt ab.", "Vote! If it's a tie, Gudrun tears off a sheet.")}</p>`;
+    d.updateChat();
+    d.tickTimers();
+  };
+  const top = (s: RoomState, title: string) =>
+    (d.stage.querySelector("#ev-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>${title}</h2><span class="chip">${L("Tag", "Day")} ${s.day}</span>
+        <span class="chip sw-time">⏱ <span data-ends="${s.evening!.endsAt}"></span></span><span class="wallet">💰 ${s.wallet} BB</span>${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`);
+
   return {
     key: "evening",
     update() {
       const s = d.state();
       const v = s.evening;
       const def = eveningOf(v?.id);
+      if (v?.days.length) return calendar(s);
       if (!v || !def) return;
       const lang = uiLang();
       const people = s.players.filter((p) => p.connected);
       const host = s.hostId === d.me();
-      d.stage.querySelector("#ev-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🌙 ${L("Nach Feierabend", "After Work")}</h2><span class="chip">${L("Tag", "Day")} ${s.day}</span>
-        <span class="chip sw-time">⏱ <span data-ends="${v.endsAt}"></span></span><span class="wallet">💰 ${s.wallet} BB</span>${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
+      top(s, `🌙 ${L("Nach Feierabend", "After Work")}`);
       if (shown !== v.id) {
         shown = v.id;
         d.stage.querySelector("#ev-window")!.innerHTML = `<i class="ev-moon"></i><i class="ev-star a"></i><i class="ev-star b"></i><i class="ev-star c"></i><div class="ev-lamp"></div><div class="ev-who">${figure(def.who, def.emoji)}</div><span class="ev-em">${def.who ? def.emoji : ""}</span><div class="ev-desk"></div>`;

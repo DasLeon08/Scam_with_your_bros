@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { hackStep } from "./hacker";
 import { CLIENT, SERVER } from "../../playwright.config";
+import { tearOff } from "./own";
 
 const url = (q = "") => `${CLIENT}/?server=${encodeURIComponent(SERVER)}${q}`;
 
@@ -158,8 +159,10 @@ test("two browser windows play a complete day in one room", async ({ browser }) 
   await expect(A.locator(".item")).toHaveCount(5);
   await expect(A.locator(".item").first()).toContainText("Wolke");
   await A.click("[data-act=nextday]");
+  await tearOff(A, B);
   await expect(B.locator(".clock")).toContainText("Tag 2");
-  await expect(B.locator(".quota")).toContainText("/ 1500 Bro-Bucks");
+  // the calendar sheet may have changed the quota
+  await expect(B.locator(".quota")).toContainText(/\/ 1(05|50|80)0 Bro-Bucks/);
 
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLIENT, SERVER } from "../../playwright.config";
+import { tearOff } from "./own";
 
 const url = `${CLIENT}/?server=${encodeURIComponent(SERVER)}`;
 const GERMAN = /[äöüÄÖÜ«»]|\b(und|der|das|ist|nicht|Sie|Ihr|Ihre|wir|für|mit|eine?|noch|Anrufer|Masche|Beweis|Schicht|Tag)\b/;
@@ -49,6 +50,12 @@ test("in English: five days, the finale with both players, credits, career and o
     await read(A);
     if (day === 5) await expect(A.locator("#report")).toContainText("THE FINALE");
     await A.click("[data-act=nextday]");
+    if (day === 1 || day === 3) {
+      // what kind of day will tomorrow be?
+      await expect(A.locator(".sheet")).toHaveCount(2);
+      await read(A);
+      await tearOff(A, B);
+    }
     if (day === 2 || day === 4) {
       // something happens at the office in the evening
       await expect(A.locator(".ev-choice").first()).toBeVisible();

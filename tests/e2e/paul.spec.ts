@@ -17,7 +17,7 @@ test("alone: Paul learns to write notes, then he takes a call himself", async ({
   engine.flush();
   engine.io.firstCallers = ["lotte", "kiki"];
   await p.click("[data-act=nextday]");
-  await expect(p.locator(".paul-asks button")).toHaveCount(2);
+  await expect(p.locator(".paul-two button")).toHaveCount(2);
   engine.paulOffer = ["notes", "seller"];
   engine.touch();
   await reachable(p, "Paul's question");

@@ -66,7 +66,7 @@ function inspector(el: HTMLElement, h: Happening, me: string) {
   if (before !== state) (i.end ? (i.end === "busted" ? sfx.oops : sfx.cash) : i.said ? (i.said.ok ? sfx.up : sfx.oops) : sfx.tap)();
   before = state;
   const strikes = `<span class="in-strikes" title="${L("Verdacht", "Suspicion")}">${Array.from({ length: INSPECTION.strikes }, (_, n) => `<i class="${n < i.strikes ? "on" : ""}">🔍</i>`).join("")}</span>`;
-  const head = `<div class="in-head">${art.caller("penibel", 74)}<div><b>${him.name}</b><small>${L("Amt für Ordentlichkeit", "Office of Neatness")}</small>${strikes}</div>${i.end ? "" : `<span class="in-n">${i.n}/${INSPECTION.questions}<br><i data-ends="${i.until}"></i></span>`}</div>`;
+  const head = `<div class="in-head">${art.caller("penibel", 74)}<div><b>${him.name} <button type="button" class="ask" data-act="book" data-v="inspection" title="${L("Im Handbuch nachschlagen", "Look it up in the handbook")}" aria-label="${L("Im Handbuch nachschlagen", "Look it up in the handbook")}">?</button></b><small>${L("Amt für Ordentlichkeit", "Office of Neatness")}</small>${strikes}</div>${i.end ? "" : `<span class="in-n">${i.n}/${INSPECTION.questions}<br><i data-ends="${i.until}"></i></span>`}</div>`;
   if (i.end || !x) {
     el.innerHTML = `${head}<p class="in-say">${qu(him[i.end || "bye"])}</p>`;
     el.dataset.end = i.end;
