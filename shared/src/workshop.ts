@@ -99,7 +99,7 @@ export const customId = (thing: string, trouble: string, cure: string) => `${PRE
 
 /** The three parts of a scheme from the workshop, or null for any other id. */
 export function partsOf(id: string): { thing: Thing; trouble: Trouble; cure: Cure } | null {
-  if (!id.startsWith(PREFIX)) return null;
+  if (typeof id !== "string" || !id.startsWith(PREFIX)) return null; // it may come from anywhere
   const [t, p, c, more] = id.slice(PREFIX.length).split("-");
   const thing = THINGS.find((x) => x.id === t);
   const trouble = TROUBLES.find((x) => x.id === p);

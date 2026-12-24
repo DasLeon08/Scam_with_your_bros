@@ -8,7 +8,14 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
+24. **📼 Anrufbeantworter:** Am Morgen blinken Nachrichten von gestern Nacht. Wer gerade nichts zu tun hat, hört sie ab und ruft
+    selbst zurück. Füllt die Lücken, wenn man alleine spielt und nichts klingelt.
+25. **🎹 Warteschleifen-Komponist:** Ein kleines Notenraster, an dem alle gleichzeitig klicken. Die Melodie läuft danach wirklich
+    in der Warteschleife, und je nach Klang warten die Anrufer länger oder kommen fröhlicher durch.
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
+26. **🗿 Brunos Denkmal:** Ein Grossprojekt, in das das Team nach jeder Schicht Bro-Bucks steckt. Es wächst sichtbar vor dem
+    Fenster und kann am Ende auch schiefgehen.
+27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
@@ -69,6 +76,10 @@ es, ohne etwas zu lesen?
 - **Nach 15 Features:** 650 weitere Zufallsschichten ohne Absturz. Der Nachtzug hat im Leerlauf 40 % Rechenzeit gebraucht
   (bewegter Hintergrund), jetzt sind es 4 % wie überall. Auf dem kleinsten Handy schoben Radio, Paul und Motto die klingelnden
   Telefone aus dem Bild: Wer anruft, steht jetzt immer zuoberst.
+
+- **Nach 20 Features:** 700 000 absichtlich kaputte Nachrichten an den Server geschickt, in jeder Phase. Einziger Fund: eine
+  Masche ohne Text (wurde schon vorher abgefangen, jetzt sauber behoben und als fester Test dabei). Kalender, Rückblick und
+  Gesten brauchen auf dem gebremsten Handy 3 bis 6 % Rechenzeit. Fragezeichen und Chat-Knöpfe sind auf kleinen Handys grösser.
 
 ## Fragen an Leon
 
