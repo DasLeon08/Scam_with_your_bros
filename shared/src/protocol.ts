@@ -86,6 +86,8 @@ export interface QueueItem {
   regular: Regular | null;
   /** Wants advice: a story goes on. */
   story: boolean;
+  /** Ghost hour: nobody can see who it is. */
+  dark?: boolean;
   /** After the detective class: this one is a scambaiter. */
   suspect?: boolean;
   /** Two callers on one line. */
@@ -178,6 +180,8 @@ export interface CallView {
   rita?: { claim: number; left: number };
   /** Wrong number: who they think we are, whether we play along, and how many wishes are left. */
   place?: { id: PlaceId; on: boolean; left: number };
+  /** Ghost hour: what the voice in the dark said, and who it could be. */
+  dark?: { line: string; choices: { id: string; name: string; tagline: string }[] };
   /** A sentence from Paul's notes. */
   note?: string;
   /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */
@@ -587,6 +591,8 @@ export interface RoomState {
   now: number;
   players: PlayerView[];
   queue: QueueItem[];
+  /** Ghost hour: so many candles are burning. */
+  night: { candles: number } | null;
   calls: CallView[];
   hacks: HackView[];
   chat: ChatMsg[];
@@ -724,6 +730,8 @@ export type ClientMsg =
   | { t: "petname"; index: number; name: string }
   /** Wrong number: play along, or say so. */
   | { t: "pretend"; callId: string; yes: boolean }
+  /** Ghost hour: who is it? "" = no idea. */
+  | { t: "guess"; callId: string; id: string }
   /** Notes for the hold music, painted or rubbed out. */
   | { t: "notes"; on: number[]; off: number[] }
   /** The answering machine: call back or throw away. */
@@ -813,6 +821,7 @@ export type GameEvent =
   /** A piece of the treasure map has turned up; and what was in the hole (amount 0 = no treasure). */
   | { kind: "piece"; playerId: string; n: number }
   | { kind: "dug"; room: string; amount: number; clues: number }
+  | { kind: "guess"; playerId: string; result: "right" | "wrong" | "skip"; name: string; candles: number }
   | { kind: "snack"; playerId: string; id: SnackId }
   | { kind: "filtered" }
 

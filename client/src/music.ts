@@ -2,7 +2,7 @@
 import { COLS, ROWS, hasNote, type Jingle } from "@bros/shared";
 import { audio, isMuted } from "./sound";
 
-export type Tune = "lounge" | "office" | "tension" | "hold" | "ours" | "";
+export type Tune = "lounge" | "office" | "tension" | "hold" | "night" | "ours" | "";
 
 interface Song {
   /** Eighths per minute, and per bar. */
@@ -56,6 +56,18 @@ export const SONGS: Record<Exclude<Tune, "" | "ours">, Song> = {
     lead: [81, 0, 80, 0, 81, 0, 0, 0, 0, 0, 0, 0, 76, 0, 79, 0, 77, 0, 76, 0, 77, 0, 0, 0, 76, 0, 0, 80, 0, 0, 83, 0],
     leadType: "triangle",
     hat: [0, 2, 4, 6],
+  },
+  // ghost hour: something is humming in the ventilation
+  night: {
+    speed: 150,
+    bar: 8,
+    chords: [[45, 60, 64, 69], [45, 59, 64, 68], [41, 60, 65, 69], [40, 59, 62, 68], [50, 62, 65, 69], [45, 60, 64, 69], [47, 62, 65, 68], [40, 59, 64, 68]],
+    bass: [[0, 0], [6, -5]],
+    comp: [[3], [2, 5]],
+    lead: [76, 0, 0, 0, 77, 0, 76, 0, 71, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 74, 0, 72, 0, 68, 0, 0, 0, 0, 0, 71, 0, 74, 0, 0, 0, 77, 0, 76, 74, 76, 0, 0, 72, 0, 0, 0, 0, 74, 0, 0, 71, 0, 0, 68, 0, 71, 0, 0, 0, 0, 0, 0, 0],
+    leadType: "sine",
+    hat: [4],
+    wobble: 22,
   },
   // please hold the line
   hold: {

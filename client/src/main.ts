@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  GHOST,
   SNACK,
   SNACKS,
   snackOf,
@@ -305,7 +306,7 @@ function tune(): Tune {
   if (myCall()?.offer) return "hold";
   // somebody is waiting, and nobody here is on the phone: that's our own music
   if (S.hold && !S.finale && !myCall() && !myHack() && S.queue.length && S.dayEndsAt - now() >= 30_000) return "ours";
-  return S.finale || S.dayEndsAt - now() < 30_000 ? "tension" : "office";
+  return S.finale || S.dayEndsAt - now() < 30_000 ? "tension" : S.night ? "night" : "office";
 }
 
 function showSound() {
@@ -641,6 +642,15 @@ function onEvent(e: GameEvent) {
       if (x && (moveBro(e.playerId, x.id, x.emoji) || mine)) sfx.tap();
       break;
     }
+    case "guess":
+      if (e.result === "right") {
+        sfx.badge();
+        toast(`🕯️ ${mine ? L(`Erkannt: ${e.name}!`, `Recognised: ${e.name}!`) : L(`${who} hat ${e.name} erkannt!`, `${who} recognised ${e.name}!`)} ${e.candles}/${GHOST.candles}`, "good");
+      } else if (e.result === "wrong") {
+        sfx.oops();
+        toast(`💨 ${L(`Falsch geraten, es ist ${e.name}. Pffft!`, `Wrong guess, it's ${e.name}. Pffft!`)}`, "bad");
+      }
+      break;
     case "tape": {
       const n = e.name;
       if (e.what === "trap") {
@@ -723,6 +733,8 @@ function hatchSoon(tries: number) {
 function render(again = false) {
   const key = !S ? "title" : S.phase;
   for (const b of ["moon", "ship", "volcano", "train"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
+  document.body.classList.toggle("night", !!S?.night);
+  document.body.style.setProperty("--candles", String(S?.night?.candles ?? 0));
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
@@ -1081,6 +1093,7 @@ function mountDay(): Mounted {
     </div>
     <nav class="ptabs" id="ptabs"></nav>
     <div class="events" id="events"></div>
+    <div class="nightfall" aria-hidden="true"></div>
     <div class="blackout" id="blackout"></div>
     <div class="countdown" id="countdown" aria-hidden="true"></div>
   </section>`;
@@ -1193,7 +1206,7 @@ function mountDay(): Mounted {
           s.queue.length
             ? s.queue
                 .slice(0, 4)
-                .map((q) => `<div class="qitem">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="${L("Abnehmen", "Pick up")}">📞</button>` : ""}</div>`)
+                .map((q) => `<div class="qitem ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="${L("Abnehmen", "Pick up")}">📞</button>` : ""}</div>`)
                 .join("")
             : `<p class="hint">${L("Gerade ruhig…", "Quiet right now…")}</p>`
         }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${boss ? L("Dein Team soll abnehmen, nicht du.", "Your team should pick up, not you.") : L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
@@ -1308,6 +1321,24 @@ function tunnelLive() {
 /** On the moon, on the ship and in the volcano: what's special there. */
 function placePanel() {
   const s = S!;
+  return nightPanel() + branchPanel(s);
+}
+/** Ghost hour: the candles. */
+function nightPanel() {
+  const n = S!.night;
+  if (!n) return "";
+  return `<div class="panel place ghost"><b>🕯️ ${L("Geisterstunde", "Ghost Hour")} ${ask("ghost")}<span class="t">+${Math.round(n.candles * GHOST.pay * 100)} %</span></b><div class="candles">${Array.from({ length: GHOST.candles }, (_, i) => `<i class="${i < n.candles ? "on" : ""}"></i>`).join("")}</div>
+    <span>${n.candles >= GHOST.candles ? L("Taghell! Alle Deals zahlen am meisten.", "Bright as day! All deals pay the most.") : L("Erkenne den Schatten, dann brennt eine mehr.", "Recognise the shadow and one more will burn.")}</span></div>`;
+}
+/** Who is on the line? A shadow, a sentence, three names. */
+function whoIsThere(c: CallView) {
+  const d = c.dark!;
+  return `<div class="wrongno whois"><div class="row"><h2>🕯️ ${L("Wer ist da?", "Who's there?")} ${ask("ghost")}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
+    <div class="wn-say"><span class="shade">${art.caller(c.avatar, 130)}</span><p>${qu(esc(d.line))}</p></div>
+    <div class="wn-three">${d.choices.map((x) => `<button class="scard" data-act="guess" data-v="${x.id}"><b>${esc(x.name)}</b><span class="sub">${esc(x.tagline)}</span></button>`).join("")}</div>
+    <div><button class="btn ghost sm" data-act="guess" data-v="">🔦 ${L("Keine Ahnung, sag es mir", "No idea, tell me")}</button></div></div>`;
+}
+function branchPanel(s: RoomState) {
   if (s.branch === "office" || s.finale) return "";
   if (s.branch === "moon") {
     const away = s.calls.find((c) => c.drifting && onCall(c, me));
@@ -1432,7 +1463,7 @@ function callerCard(c: CallView) {
   const persona = world().persona(c.personaId);
   const revealed = c.outcome === "baited" && persona?.baiter;
   return `<div class="panel caller ${c.drifting ? "drifting" : ""}">
-    <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 112, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
+    <div class="portrait ${c.dark ? "shade" : ""}" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 112, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
     ${c.pair ? pairBars(c) : ""}
     <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
@@ -1607,12 +1638,12 @@ function officeView() {
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
-  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
+  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.night || s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
   const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
   return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
-          .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
+          .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""} ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
             <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}" ${dead ? "disabled" : ""}>${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
           .join("")}</div>`
       : `<div class="empty-note">${L(`Gerade klingelt nichts. Gleich geht's weiter!`, `Nothing is ringing right now. More in a moment!`)}</div>`}
@@ -1682,7 +1713,8 @@ function wrongNumber(c: CallView) {
 
 function schemePicker(c: CallView) {
   const s = S!;
-  if (workshop) return workshopView(c);
+  if (workshop && !c.dark) return workshopView(c);
+  if (c.dark) return whoIsThere(c);
   if (c.place && !c.place.on) return wrongNumber(c);
   return `<div class="schemes">
     <div class="row"><h2>${L("Wähle deine Masche für", "Choose your scheme for")} ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
@@ -2845,6 +2877,11 @@ stage.addEventListener("click", async (e) => {
       else closeTape();
       render();
       break;
+    case "guess": {
+      const c = myCall();
+      if (c) send({ t: "guess", callId: c.id, id: v });
+      break;
+    }
     case "pretend": {
       const c = myCall();
       if (c) send({ t: "pretend", callId: c.id, yes: v === "yes" });

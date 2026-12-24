@@ -1,4 +1,7 @@
 import {
+  GHOST,
+  darkChoices,
+  darkLines,
   SNACK,
   snackOf,
   type SnackId,
@@ -329,6 +332,8 @@ interface Call {
   loved: boolean;
   /** A rule of their own. */
   gimmick: GimmickState | null;
+  /** Ghost hour: not recognised yet. */
+  dark?: { line: string; choices: string[] } | null;
   /** A complaint: what she wants back, which grievances come, and what has been tried. */
   rita?: { claim: number; order: number[]; said: Set<string>; suggest: string[] };
   /** Wrong number: who they think we are. on: we play along. */
@@ -895,6 +900,9 @@ export class GameEngine {
         }
         break;
       }
+      case "guess":
+        this.onGuess(p, msg.callId, msg.id);
+        break;
       case "pretend":
         this.onPretend(p, msg.callId, msg.yes === true);
         break;
@@ -1148,6 +1156,7 @@ export class GameEngine {
       p.snack = null;
       p.eaten = 0;
     }
+    this.candles = 0;
     this.notes = new ShiftNotes();
     if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
     this.asked = [];
@@ -1487,6 +1496,8 @@ export class GameEngine {
     // a day of its own: the oddballs, or those who have bought before
     const mine = this.kind === "odd" ? regular.filter((p) => p.gimmick) : this.kind === "regulars" ? regular.filter((p) => this.known.get(p.id)?.mood === "happy") : [];
     if (mine.length && !persona?.baiter && this.io.random() < 0.75) persona = this.pick(mine);
+    const spooky = this.ghostly ? regular.filter((p) => GHOST.spooky.includes(p.id)) : [];
+    if (spooky.length && !persona?.baiter && this.io.random() < GHOST.share) persona = this.pick(spooky);
     // two on one line, once per shift
     const pairs = this.world.pairs.filter((p) => !busy.has(p.id) && p.id !== this.lastPair);
     if (this.day >= PAIR.fromDay && !this.pairCalled && !persona?.baiter && this.spawned >= 3 && pairs.length && (this.spawned >= 6 || this.io.random() < 0.35)) persona = this.pick(pairs);
@@ -1518,20 +1529,22 @@ export class GameEngine {
     this.spawned++;
     const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !persona.pair && !persona.complaint && this.vips < (this.kind === "vip" ? CALENDAR.vips : this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= (this.kind === "vip" ? 1 : 3) + this.vips * 2;
     if (vip) this.vips++;
+    const dark = this.ghostly && !persona.pair && !persona.complaint;
     this.queue.push({
       id: `c${++this.seq}`,
       personaId: persona.id,
-      name: persona.name,
-      tagline: persona.tagline,
+      name: dark ? this.L("Unbekannt", "Unknown") : persona.name,
+      tagline: dark ? this.L("Ein Schatten in der Leitung", "A shadow on the line") : persona.tagline,
+      dark: dark || undefined,
       avatar: persona.avatar,
       expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.hold?.wait ?? 1) * this.petHelp.wait * (this.deputy?.wait ?? 1) * (this.daily ? 1 : 1 + PROJECT.wait * stagesOf(this.built, "wheel")) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
-      suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
+      suspect: !dark && (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
       claim: persona.complaint ? claim : undefined,
       since: now,
-      regular: this.known.get(persona.id)?.mood ?? null,
-      story: !!this.storyOf(persona.id),
+      regular: dark ? null : (this.known.get(persona.id)?.mood ?? null),
+      story: !dark && !!this.storyOf(persona.id),
     });
     this.touch();
   }
@@ -1597,12 +1610,13 @@ export class GameEngine {
       call.pair = { halves, shown: call.trust };
       call.mind = halves[0].mind;
     }
+    if (q.dark) call.dark = this.inTheDark(persona);
     this.log.answered({ id: persona.id, name: shortName(persona.name) });
     this.notes.calls.push({ id: call.id, caller: shortName(persona.name), player: p.name, scheme: "", amount: 0, outcome: "" });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
     // once per shift somebody wants something else entirely
     const wrong = this.io.wrong ?? this.io.happenings !== false;
-    if (wrong && !plain && !this.misdialled && !this.daily && !this.finale && this.day >= WRONG.fromDay && this.spawned > WRONG.after && !persona.baiter && !persona.pair && !persona.complaint && !persona.gimmick && !persona.season && !q.vip && !regular && this.io.random() < WRONG.chance) this.wrongNumber(call);
+    if (wrong && !plain && !call.dark && !this.misdialled && !this.daily && !this.finale && this.day >= WRONG.fromDay && this.spawned > WRONG.after && !persona.baiter && !persona.pair && !persona.complaint && !persona.gimmick && !persona.season && !q.vip && !regular && this.io.random() < WRONG.chance) this.wrongNumber(call);
     call.listened = now - q.since >= 6000 && now - q.since < 60_000;
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
@@ -1613,7 +1627,7 @@ export class GameEngine {
   private onScheme(p: Player, callId: string, schemeId: string) {
     const call = this.activeCallOf(p, callId);
     const scheme = this.world.scheme(schemeId);
-    if (!call || call.schemeId || !scheme || (!this.openSchemes.includes(scheme.id) && !isCustom(scheme.id))) return;
+    if (!call || call.dark || call.schemeId || !scheme || (!this.openSchemes.includes(scheme.id) && !isCustom(scheme.id))) return;
     call.play = undefined; // whoever picks a scheme has told them who we are
     call.schemeId = scheme.id;
     const memory = this.known.get(call.persona.id);
@@ -2003,7 +2017,7 @@ export class GameEngine {
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
       const wise = call.gimmick?.id === "riddle" && call.gimmick.used.length >= GIMMICK.riddles;
-      const factor = (wise ? GIMMICK.riddlePay : 1) * (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (wise ? GIMMICK.riddlePay : 1) * (1 + this.candles * GHOST.pay) * (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -2091,6 +2105,7 @@ export class GameEngine {
   }
 
   private endCall(call: Call, outcome: CallOutcome, quiet = false) {
+    call.dark = null;
     // whoever hangs up on Rita pays everything; when time is up, she takes what is left of her anger
     if (call.rita && !call.ended && (outcome === "dropped" || outcome === "timeout" || outcome === "hangup")) {
       const amount = this.refund(outcome === "dropped" ? call.rita.claim : this.ritaTakes(call));
@@ -4052,7 +4067,7 @@ export class GameEngine {
   }
   /** Nothing special tonight: what kind of day will tomorrow be? */
   private startCalendar(): boolean {
-    const days = offerDays({ regulars: [...this.known.values()].filter((k) => k.mood === "happy").length, radio: this.io.radio ?? this.io.happenings !== false, events: this.io.happenings !== false, last: this.lastDays }, () => this.io.random());
+    const days = offerDays({ regulars: [...this.known.values()].filter((k) => k.mood === "happy").length, radio: this.io.radio ?? this.io.happenings !== false, events: this.io.happenings !== false, last: this.lastDays, met: this.day >= 3 }, () => this.io.random());
     if (days.length < 2) return false;
     this.lastDays = days;
     const tomorrow = this.day + 1;
@@ -4172,6 +4187,31 @@ export class GameEngine {
     this.io.stat?.({ e: "curio", id, price });
     this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
     this.handOutSave();
+    this.touch();
+  }
+
+  /* ghost hour */
+  /** How many candles are burning: every caller recognised by their shadow lights one. */
+  private candles = 0;
+  private get ghostly() {
+    return this.kind === "ghost" && !this.finale && !this.daily;
+  }
+  /** The shadow, one sentence, and three names. */
+  private inTheDark(persona: Persona) {
+    const others = this.world.personas.filter((x) => !x.pair && !x.season && !x.complaint && !x.big && (x.fromDay ?? 1) <= this.day);
+    return { line: this.pick(darkLines(persona)), choices: darkChoices(persona.id, others.map((x) => x.id), () => this.io.random()) };
+  }
+  private onGuess(p: Player, callId: string, id: unknown) {
+    const call = this.activeCallOf(p, callId);
+    if (!call?.dark || (id !== "" && !call.dark.choices.includes(id as string))) return;
+    const result = id === "" ? "skip" : id === call.persona.id ? "right" : "wrong";
+    call.dark = null;
+    if (result === "right") this.candles = Math.min(GHOST.candles, this.candles + 1);
+    if (result === "wrong") this.candles = Math.max(0, this.candles - 1);
+    if (result !== "skip") call.trust = clamp(call.trust + (result === "right" ? GHOST.right : GHOST.wrong), 5, 95);
+    const name = call.persona.name;
+    call.messages.push(this.sys(result === "right" ? `🕯️ ${this.L(`Erkannt! Es ist ${name}.`, `Recognised! It's ${name}.`)} (+${GHOST.right})` : result === "wrong" ? `💨 ${this.L(`Falsch, es ist ${name}.`, `Wrong, it's ${name}.`)} (−${-GHOST.wrong})` : `🔦 ${this.L(`Es ist ${name}.`, `It's ${name}.`)}`));
+    this.event({ kind: "guess", playerId: p.id, result, name, candles: this.candles });
     this.touch();
   }
 
@@ -4379,7 +4419,7 @@ export class GameEngine {
   }
 
   private hackText(persona?: Persona) {
-    const name = persona ? shortName(persona.name) : "?";
+    const name = persona ? shortName(persona.name) : this.L("Jemand", "Somebody");
     return this.L(`Hackt ${name}s PC`, `Hacking ${name}'s PC`);
   }
 
@@ -4423,7 +4463,7 @@ export class GameEngine {
       const h = this.hacks.get(p.id);
       if (h && h.result === null) {
         const c = this.calls.find((x) => x.id === h.callId);
-        return `💻 ${this.hackText(c?.persona)} · ${Math.round((h.progress / h.steps) * 100)} %`;
+        return `💻 ${this.hackText(c?.dark ? undefined : c?.persona)} · ${Math.round((h.progress / h.steps) * 100)} %`;
       }
       if (this.finale) return this.L("👂 Hört mit", "👂 Listening in");
       return this.L("☕ Wartet aufs nächste Telefon", "☕ Waiting for the next call");
@@ -4436,9 +4476,10 @@ export class GameEngine {
     const calls: CallView[] = this.calls.map((c) => ({
       id: c.id,
       personaId: c.persona.id,
-      name: c.persona.name,
-      tagline: c.persona.tagline,
-      traits: c.persona.traits,
+      name: c.dark ? this.L("Jemand", "Somebody") : c.persona.name,
+      tagline: c.dark ? this.L("Ein Schatten in der Leitung", "A shadow on the line") : c.persona.tagline,
+      traits: c.dark ? [] : c.persona.traits,
+      dark: c.dark ? { line: c.dark.line, choices: c.dark.choices.map((id) => { const { name, tagline } = this.world.persona(id)!; return { id, name, tagline }; }) } : undefined,
       avatar: c.persona.big && this.finale ? c.mind.voiceId! : c.persona.avatar,
       bg: c.persona.bg,
       playerId: c.playerId,
@@ -4477,14 +4518,14 @@ export class GameEngine {
       note: c.note || undefined,
       gimmick: c.gimmick ? { ...c.gimmick, used: [...c.gimmick.used] } : undefined,
       trade: c.trade ? { id: c.trade.id, until: c.trade.until, taken: c.trade.taken } : undefined,
-      suspect: (this.has("detective") || this.knows("nose")) && !!c.persona.baiter,
+      suspect: !c.dark && (this.has("detective") || this.knows("nose")) && !!c.persona.baiter,
       mottoUsed: [...c.mottoUsed],
       drifting: !c.ended && this.at("moon") && !this.finale && c.quiet >= (this.owned.includes("boots") ? MOON.graceBoots : MOON.grace),
       role: c.role && { id: c.role.def.id, emoji: c.role.def.emoji, title: c.role.title, fit: c.role.fit, playerId: c.role.playerId },
       offer: c.offer && { role: { id: c.offer.def.id, emoji: c.offer.def.emoji, title: c.offer.title }, byId: c.offer.byId, endsAt: c.offer.endsAt },
       story: ((s) => s && { id: s.id, emoji: s.emoji, title: s.title[this.lang], choices: (c.story!.flip ? [1, 0] : [0, 1]).map((choice) => ({ choice, text: s.steps[this.stories.get(s.id)?.step ?? 0].choices[choice].text[this.lang] })) })(c.story ? storyById(c.story.id)! : null),
       vip: c.vip,
-      regular: c.regular,
+      regular: c.dark ? null : c.regular,
       sold: this.known.get(c.persona.id)?.sold ?? [],
     }));
     return {
@@ -4501,6 +4542,7 @@ export class GameEngine {
       now: this.io.now(),
       players,
       queue: this.queue,
+      night: this.phase === "day" && this.ghostly ? { candles: this.candles } : null,
       calls,
       hacks: [...this.hacks.values()].map(({ closeAt: _c, ...h }) => h),
       chat: this.chat,
