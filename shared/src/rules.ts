@@ -155,10 +155,33 @@ export const HAPPENINGS = {
   cake: { emoji: "🎂", title: "Chef Bruno hat Geburtstag!", text: "Schon wieder! Jeder Glückwunsch im Team-Chat bringt Bro-Bucks.", seconds: 30 },
   hotline: { emoji: "📵", title: "Die Leitung ist tot!", text: "Kein Telefon klingelt mehr. Wer frei ist, kämpft sich durch das Menü der Hotline.", seconds: HOTLINE.seconds },
   inspection: { emoji: "🕵️", title: "Das Amt ist da!", text: "Wir sind ein Blumenladen! Sucht die blumigste Ausrede. Am Telefon helfen Blumenwörter.", seconds: 62 },
+  leak: { emoji: "☔", title: "Es regnet rein!", text: "Das Dach tropft. Stellt Eimer unter, bevor das Büro schwimmt!", seconds: 26 },
+  ants: { emoji: "🐜", title: "Ameisen klauen Buchstaben!", text: "In den Sätzen der Anrufer fehlen welche. Verscheucht die Ameisen!", seconds: 34 },
+  frost: { emoji: "🥶", title: "Die Klimaanlage spinnt!", text: "Alle sind eingefroren. Klopft euch frei, am schnellsten gegenseitig!", seconds: 24 },
+  cat: { emoji: "🐈", title: "Eine Katze auf der Tastatur!", text: "Sie tippt überall mit. Streichelt sie, bis sie schnurrt!", seconds: 32 },
 } as const;
 
 /** Numbers for the events you can join in. */
 export const EVENTS = {
+  /** These need a hand (or an explanation) and don't come on the very first day. */
+  later: ["hotline", "leak", "ants", "frost", "cat"],
+  /** Leaks: how many at once (plus one for every second Bro), how fast the water rises per leak and second, what a dry floor brings. */
+  leaks: 2,
+  water: 2.3,
+  dry: 120,
+  flood: 80,
+  /** Ants: how many (plus some per player), and the trust for giving back the letters. */
+  ants: 7,
+  antsPerPlayer: 2,
+  antTrust: 4,
+  /** Ice: taps to get out alone; somebody else knocks off this much at once; what it brings when all are free. */
+  ice: 7,
+  iceHelp: 2,
+  thaw: 60,
+  /** The cat: strokes until she purrs (plus some per player), and the trust for it. */
+  strokes: 12,
+  strokesPerPlayer: 4,
+  purr: 6,
   /** Banknotes: how many (plus some per player), and what each one is worth (times the size of the team). */
   notes: 10,
   notesPerPlayer: 2,

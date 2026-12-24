@@ -1,16 +1,21 @@
 /** Events you can join in: they lie over the whole screen, also while you're on the phone. */
-import { INSPECTION, INSPECTOR, KEYS, answersOf, keyName, suspicionOf, type Happening, type Lang } from "@bros/shared";
+import { INSPECTION, INSPECTOR, KEYS, answersOf, keyName, suspicionOf, type Happening, type Lang, type PlayerView } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
 import { sfx } from "./sound";
 import { speak } from "./voice";
+import { isTrouble, trouble } from "./trouble";
 
 let shown = "";
 const spot = (n: number, step: number, range: number, from: number) => from + ((n * step + 13) % range);
 
 /** Draws the event once and then only takes away what is gone, so that nothing jumps. */
-export function showEvent(box: HTMLElement, h: Happening | null, me: string, now: number, join: (n?: number) => void, room: { lang: Lang; busy: boolean; name: (id: string) => string }) {
-  const key = h && (h.notes || h.taps !== undefined || h.wished || h.inspect || h.menu) ? `${h.id}:${h.startedAt}` : "";
+export function showEvent(box: HTMLElement, h: Happening | null, me: string, now: number, join: (n?: number) => void, room: { lang: Lang; busy: boolean; name: (id: string) => string; players: PlayerView[] }) {
+  if (h && isTrouble(h) && now < h.endsAt) {
+    shown = `${h.id}:${h.startedAt}`;
+    return trouble(box, h, room.players, me, join);
+  }
+  const key = h && !isTrouble(h) && (h.notes || h.taps !== undefined || h.wished || h.inspect || h.menu) ? `${h.id}:${h.startedAt}` : "";
   if (box.dataset.ready !== "1") {
     box.dataset.ready = "1";
     shown = "";

@@ -1294,7 +1294,7 @@ function mountDay(): Mounted {
       const bo = $("#blackout")!;
       bo.classList.toggle("on", dark);
       bo.innerHTML = dark ? `<div><b>${L("⚡ Stromausfall!", "⚡ Blackout!")}</b><span>${L("Niemand kann tippen. Noch <span", "Nobody can type. Still <span")} data-ends="${s.happening!.endsAt}"></span></span></div>` : "";
-      showEvent($("#events")!, s.happening, me, now(), (n) => send({ t: "join", n }), { lang: s.lang, busy: !!myCall(), name: (id) => esc(player(id)?.name ?? "?") });
+      showEvent($("#events")!, s.happening, me, now(), (n) => send({ t: "join", n }), { lang: s.lang, busy: !!myCall(), name: (id) => esc(player(id)?.name ?? "?"), players: s.players });
       updateChat();
       tickTimers();
     },
@@ -1426,7 +1426,15 @@ function happeningPanel() {
   const h = S!.happening;
   if (h?.inspect || h?.menu) return ""; // the card lies on top anyway
   if (!h || h.id === "blackout") return "";
-  const more = h.notes
+  const more = h.id === "ants"
+    ? L(`Noch ${h.notes!.length} Ameisen`, `${h.notes!.length} ants left`)
+    : h.id === "leak"
+    ? L(`Wasserstand: ${Math.round(h.water!)} %`, `Water level: ${Math.round(h.water!)}%`)
+    : h.id === "cat"
+    ? h.taps ? L("Fahr mit dem Finger oder der Maus über sie", "Move your finger or the mouse over her") : "❤️"
+    : h.id === "frost"
+    ? L(`Noch ${Object.values(h.ice!).filter((x) => x).length} im Eis`, `${Object.values(h.ice!).filter((x) => x).length} still frozen`)
+    : h.notes
     ? L(`Noch ${h.notes.length} Scheine in der Luft`, `${h.notes.length} notes still in the air`)
     : h.taps !== undefined
       ? L(`Noch ${h.taps}× tippen, dann gibt sie auf`, `${h.taps} more taps and she gives up`)

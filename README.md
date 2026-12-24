@@ -260,6 +260,12 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
+**☔ Vier Ereignisse mit eigener Handbewegung (ab Tag 2).** Es regnet rein: Eimer unter die Tropfen stellen, sonst steigt das
+Wasser über das Büro. Ameisen klauen Buchstaben aus den Sätzen der Anrufer, bis alle verscheucht sind. Die Klimaanlage friert
+alle ein: Man klopft sich selber frei, oder einander doppelt so schnell. Eine Katze liegt auf der Tastatur und tippt überall
+mit, bis man sie genug gestreichelt hat (mit dem Finger oder der Maus über sie fahren). Zahlen: `EVENTS` in
+`shared/src/rules.ts`, Bilder: `client/src/trouble.ts`.
+
 **🔴 Der rote Knopf.** Am letzten Tag jeder Woche stellt Bruno einen roten Knopf ins Büro und wettet, dass das Team ihn keine
 Schicht lang in Ruhe lassen kann. Der Knopf bettelt, lockt und lügt («Das hier ist ein ganz normaler Weiter-Knopf»). Drückt
 niemand, zahlt Bruno bei Feierabend. Drückt jemand, zahlt das Team, und einer von acht Streichen bricht über alle herein:
@@ -557,6 +563,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Regen, Ameisen, Eis und Katze:** Eimer, verscheuchen, einander freiklopfen, streicheln, am Handy und am Computer.
 - **Der rote Knopf:** Einer drückt, bei beiden kommen die Enten; danach geht das Spiel normal weiter.
 - **Karaoke:** Zwei Bros auf der Bühne, jeder mit seinen Zeilen; Treffer, Publikum, Zugabe.
 - **Renovieren:** Enten an die Wand, der Kollege sieht sie; ein neuer Raum übernimmt den Geschmack.

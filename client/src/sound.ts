@@ -209,6 +209,10 @@ export const sfx = {
     tone(190, 0, 0.16, "sine", 0.12, 80);
     tone(720, 0.05, 0.2, "sine", 0.04, 420);
   },
+  /** A very content cat. */
+  purr() {
+    for (let i = 0; i < 5; i++) noise(i * 0.045, 0.035, 95, 0.3, 1.2);
+  },
   poke() {
     tone(420, 0, 0.09, "sine", 0.06, 780);
   },

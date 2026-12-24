@@ -1517,6 +1517,7 @@ export class GameEngine {
       this.tickInspection(now);
       this.tickHotline(now);
       this.tickRadio(now);
+      this.tickLeak(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.afterHappening(this.happening);
         this.happening = null;
@@ -1623,7 +1624,7 @@ export class GameEngine {
   /* ---------------- calls ---------------- */
 
   private onAnswer(p: Player, callId: string, plain = false): Call | undefined {
-    if (this.happening?.id === "pigeon" || this.lineDead) return; // she has the receivers
+    if (this.happening?.id === "pigeon" || this.lineDead || this.iced(p)) return; // she has the receivers
     if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
     const persona = q && this.world.persona(q.personaId);
@@ -1783,7 +1784,7 @@ export class GameEngine {
 
   private async onSay(p: Player, callId: string, raw: unknown) {
     const call = this.activeCallOf(p, callId);
-    if (!call || !call.schemeId || call.thinking || call.offer) return;
+    if (!call || !call.schemeId || call.thinking || call.offer || this.iced(p)) return;
     const now = this.io.now();
     if (now - p.lastSay < RULES.sayCooldown * 1000 - 250) return; // the client waits too; a little slack for the network
     const { text: spoken, removed } = sanitizeText(raw, 220, this.lang);
@@ -1804,7 +1805,7 @@ export class GameEngine {
     if (call.rita) return this.soothe(p, call, text);
     if (call.play?.on) return this.playAlong(p, call, text);
     const role = call.role?.playerId === p.id ? call.role : null;
-    const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : this.munch(p, text), at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
+    const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : this.catTypes(this.munch(p, text)), at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
     call.messages.push(mine);
     call.turns++;
     call.quiet = 0;
@@ -1872,7 +1873,8 @@ export class GameEngine {
         talk = pays ? [] : this.pairTalk(call, replies);
         const worse = replies[0].delta <= replies[1].delta ? replies[0] : replies[1];
         const why = (r: BrainReply) => r.notes.find((x) => x.startsWith(r.delta >= 0 ? "+" : "−")) ?? r.notes[0]; // the reason that fits the sign
-        const names = call.pair.halves.map((h, i) => `${why(replies[i])?.startsWith("·") ? "·" : replies[i].delta >= 0 ? "+" : "−"} ${h.persona.name}: ${why(replies[i])?.replace(/^[+−·] /, "") ?? (replies[i].delta >= 0 ? this.L("mag das", "likes that") : this.L("mag das nicht", "doesn't like that"))}`);
+        const sign = (r: BrainReply) => { const s = r.delta >= 0 ? "+" : "−"; return why(r)?.startsWith(s) ?? true ? s : "·"; };
+        const names = call.pair.halves.map((h, i) => `${sign(replies[i])} ${h.persona.name}: ${why(replies[i])?.replace(/^[+−·] /, "") ?? (replies[i].delta >= 0 ? this.L("mag das", "likes that") : this.L("mag das nicht", "doesn't like that"))}`);
         reply = { ...worse, reply: "", pays, hangUp: replies.some((r) => r.hangUp), notes: names, landed: replies.flatMap((r) => r.landed ?? []), flopped: replies.flatMap((r) => r.flopped ?? []) };
       } else reply = await this.io.brain.respond({ persona, scheme, trust: call.trust, turn: call.turns, history, message: call.gimmick?.id === "flip" ? undeny(text, this.lang) : text, intelHit, mind: call.mind, playerName: p.name });
     } catch {
@@ -2087,8 +2089,8 @@ export class GameEngine {
       this.advance("trust");
     }
     const at = this.io.now();
-    for (const m of talk ?? []) call.messages.push({ ...m, at, text: this.happening?.id === "backwards" ? backwards(m.text) : m.text });
-    if (reply.reply) call.messages.push({ from: "caller", text: this.happening?.id === "backwards" ? backwards(reply.reply) : reply.reply, at });
+    for (const m of talk ?? []) call.messages.push({ ...m, at, text: this.garbled(m.text) });
+    if (reply.reply) call.messages.push({ from: "caller", text: this.garbled(reply.reply), at });
 
     if (persona.baiter && (call.turns >= persona.baiter.revealAtTurn || call.trust >= persona.baiter.revealAtTrust)) {
       call.messages.push({ from: "caller", text: this.pick(persona.baiter.reveal), at });
@@ -3405,8 +3407,8 @@ export class GameEngine {
     const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events) + (this.kind === "chaos" ? CALENDAR.events : 0);
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
-    // and on the very first day nobody has to deal with a talking menu
-    const away = (id: HappeningId) => ((!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake")) || (id === "hotline" && !this.daily && this.day < HOTLINE.fromDay);
+    // and on the very first day nobody has to deal with talking menus or ice
+    const away = (id: HappeningId) => ((!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake")) || (this.day < 2 && !this.daily && EVENTS.later.includes(id));
     for (let i = 0; i < count; i++) {
       if (!this.events.some((id) => !away(id) && !plan.some((x) => x.id === id))) this.events = [...this.events, ...(Object.keys(this.world.happenings) as HappeningId[])];
       const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));
@@ -3433,6 +3435,27 @@ export class GameEngine {
       h.notes = h.notes!.filter((x) => x !== n);
       this.eventBucks(p, h.worth!);
       if (!h.notes.length) h.endsAt = now; // all caught
+    } else if (h.id === "ants" && typeof n === "number" && h.notes!.includes(n)) {
+      h.notes = h.notes!.filter((x) => x !== n);
+      if (!h.notes.length) this.please(now, EVENTS.antTrust, this.L("🐜 Alle Buchstaben sind wieder da", "🐜 All the letters are back"));
+    } else if (h.id === "leak" && typeof n === "number" && h.drips!.some((d) => d.id === n)) {
+      h.drips = h.drips!.filter((d) => d.id !== n);
+      h.water = Math.max(0, h.water! - 1.5);
+    } else if (h.id === "frost") {
+      // n = whose ice (the number in the list), nothing = my own
+      const whom = typeof n === "number" ? this.order[n] : p.id;
+      if (!whom || !h.ice![whom]) return;
+      h.ice = { ...h.ice, [whom]: Math.max(0, h.ice![whom] - (whom === p.id ? 1 : EVENTS.iceHelp)) };
+      if (Object.values(h.ice).every((x) => !x)) {
+        this.pausePhones(now - h.endsAt);
+        const amount = Math.max(10, Math.round((EVENTS.thaw * this.priceFactor) / 10) * 10);
+        this.eventBucks(p, amount);
+        h.endsAt = now;
+        this.systemChat(`🥶 ${this.L("Alle aufgetaut! Aus dem Eis macht ihr Limonade", "Everybody has thawed! You turn the ice into lemonade")}: +${amount} Bro-Bucks.`);
+      }
+    } else if (h.id === "cat" && h.taps! > 0) {
+      h.taps!--;
+      if (h.taps! <= 0) this.please(now, EVENTS.purr, this.L("🐈 Man hört das Schnurren bis in die Leitung", "🐈 The purring can be heard down the line"));
     } else if (h.id === "pigeon") {
       h.taps!--;
       if (h.taps! <= 0) this.pigeonGone(now, true);
@@ -3449,6 +3472,50 @@ export class GameEngine {
       this.setBoss(this.pick(this.world.lang === "en" ? ["Oh! For me?! There's something in my eye. Cake, probably!", "THANK YOU! Now back to the phones! After the cake!"] : ["Oh! Für mich?! Ich habe etwas im Auge. Kuchen, vermutlich!", "DANKE! Und jetzt zurück an die Telefone! Nach dem Kuchen!"]));
     } else return;
     this.touch();
+  }
+
+  /** The event ends well, and everybody on the phone notices. */
+  private please(now: number, trust: number, text: string) {
+    this.happening!.endsAt = now + (this.happening!.id === "cat" ? 1600 : 0); // she takes her time to get up
+    this.happening!.taps = this.happening!.taps === undefined ? undefined : 0;
+    for (const c of this.calls)
+      if (!c.ended && c.schemeId) {
+        c.trust = clamp(c.trust + trust, 0, 100);
+        c.messages.push(this.sys(`${text} (+${trust})`));
+      }
+    this.systemChat(`${text}!`);
+  }
+  private iced = (p: Player) => this.happening?.id === "frost" && (this.happening.ice![p.id] ?? 0) > 0 && this.io.now() < this.happening.endsAt;
+  /** The roof: new leaks, and the water rises. */
+  private tickLeak(now: number) {
+    const h = this.happening;
+    if (h?.id !== "leak" || now >= h.endsAt) return;
+    h.water = Math.min(100, h.water! + h.drips!.length * EVENTS.water);
+    const most = EVENTS.leaks + Math.floor(this.connectedCount / 2);
+    while (h.drips!.length < most && this.io.random() < 0.75) h.drips = [...h.drips!, { id: ++this.dripId, x: 6 + Math.floor(this.io.random() * 82), y: 12 + Math.floor(this.io.random() * 50) }];
+    if (h.water >= 100) {
+      const amount = Math.min(this.bucks, Math.round((EVENTS.flood * this.priceFactor) / 10) * 10);
+      this.bucks -= amount;
+      h.endsAt = now;
+      this.systemChat(`🌊 ${this.L("Land unter! Das Trocknen kostet", "Flooded! Drying everything costs")} ${amount} Bro-Bucks.`);
+      this.setBoss(this.L("Warum schwimmt mein Schreibtisch AN MIR VORBEI?!", "Why is my desk floating PAST ME?!"));
+    }
+    this.touch();
+  }
+  private dripId = 0;
+  /** What a caller says while something is wrong with the line. */
+  private garbled(text: string): string {
+    const h = this.happening;
+    if (h?.id === "backwards") return backwards(text);
+    if (h?.id !== "ants" || !h.notes!.length || this.io.now() >= h.endsAt) return text;
+    // the more ants, the more letters are gone (never more than a good third)
+    const share = Math.min(0.36, 0.06 + h.notes!.length * 0.03);
+    return text.replace(/\p{L}/gu, (x) => (this.io.random() < share ? "·" : x));
+  }
+  private catTypes(text: string): string {
+    const h = this.happening;
+    if (h?.id !== "cat" || h.taps! <= 0 || this.io.now() >= h.endsAt) return text;
+    return `${text} ${this.pick(["jjjjjjjj", "öäö#ä", "mmmmmm,m", "asdfghjk", "777777", "ü+ü+ü", "hhhhg", "….…..,"])}`;
   }
 
   private eventBucks(p: Player, amount: number) {
@@ -3578,6 +3645,14 @@ export class GameEngine {
       this.systemChat(this.L("🐦 Gudrun hat auf das Kabel gehackt. Die Leitung geht wieder!", "🐦 Gudrun has pecked at the cable. The line works again!"));
       this.nextSpawnAt = this.io.now() + 1000;
     }
+    if (h.id === "leak" && h.water! < 100) {
+      const amount = Math.max(10, Math.round((EVENTS.dry * this.priceFactor * (1 - h.water! / 100)) / 10) * 10);
+      this.bucks += amount;
+      this.systemChat(`☔ ${this.L("Der Regen hört auf. Das Wasser verkauft ihr als Quellwasser", "The rain stops. You sell the water as spring water")}: +${amount} Bro-Bucks.`);
+    }
+    if (h.id === "ants" && h.notes!.length) this.systemChat(this.L("🐜 Die Ameisen ziehen weiter. Mit einem «Ö» und zwei «N».", "🐜 The ants move on. With a “W” and two “E”s."));
+    if (h.id === "frost" && Object.values(h.ice!).some((x) => x > 0)) this.systemChat(this.L("🥶 Jemand hat den Stecker gefunden. Es taut von selber.", "🥶 Somebody has found the plug. It's thawing by itself."));
+    if (h.id === "cat" && h.taps! > 0) this.systemChat(this.L("🐈 Die Katze geht. Es war ihr zu wenig Streicheln.", "🐈 The cat leaves. That wasn't nearly enough stroking."));
     if (h.id === "lift") this.setBoss(this.L("Ich bin wieder DA! Was habe ich verpasst?!", "I'm BACK! What did I miss?!"));
     if (h.id === "cake" && !h.wished!.length) this.setBoss(this.L("Niemand? … NIEMAND?! Dann esse ich die Torte allein.", "Nobody? … NOBODY?! Then I'll eat the cake alone."));
   }
@@ -3597,9 +3672,12 @@ export class GameEngine {
       text: h.text,
       startedAt: now,
       endsAt: now + seconds * 1000,
-      notes: id === "money" ? Array.from({ length: EVENTS.notes + EVENTS.notesPerPlayer * crew }, (_, i) => i) : undefined,
+      notes: id === "money" ? Array.from({ length: EVENTS.notes + EVENTS.notesPerPlayer * crew }, (_, i) => i) : id === "ants" ? Array.from({ length: EVENTS.ants + EVENTS.antsPerPlayer * crew }, (_, i) => i) : undefined,
       worth: id === "money" ? Math.max(5, Math.round((EVENTS.note * this.priceFactor) / 5) * 5) : undefined,
-      taps: id === "pigeon" ? (this.knows("handy") ? 2 : EVENTS.pigeon + EVENTS.pigeonPerPlayer * crew) : undefined,
+      drips: id === "leak" ? [] : undefined,
+      water: id === "leak" ? 0 : undefined,
+      ice: id === "frost" ? Object.fromEntries([...this.players.values()].filter((p) => p.connected).map((p) => [p.id, EVENTS.ice])) : undefined,
+      taps: id === "cat" ? EVENTS.strokes + EVENTS.strokesPerPlayer * crew : id === "pigeon" ? (this.knows("handy") ? 2 : EVENTS.pigeon + EVENTS.pigeonPerPlayer * crew) : undefined,
       wished: id === "cake" ? [] : undefined,
     };
     if (id === "hotline") {
@@ -3634,6 +3712,13 @@ export class GameEngine {
       this.pausePhones(seconds * 1000);
       this.setBoss(this.L("Wo sind die HÖRER?! Und warum gurrt es hier?!", "Where are the RECEIVERS?! And why is something cooing in here?!"));
     }
+    if (id === "leak") this.setBoss(this.L("Wer hat das Dach offen gelassen?! Man kann Dächer OFFEN lassen?!", "Who left the roof open?! You can leave roofs OPEN?!"));
+    if (id === "ants") this.setBoss(this.L("Wa·um f·hlen hie· Bu·hstaben?!", "Wh· are th·re letters mis·ing?!"));
+    if (id === "frost") {
+      this.pausePhones(seconds * 1000);
+      this.setBoss(this.L("K-k-kein Problem! Ich w-w-wollte schon immer ein P-P-Pinguin sein!", "N-n-no problem! I've always w-w-wanted to be a p-p-penguin!"));
+    }
+    if (id === "cat") this.setBoss(this.L("Wem gehört die Katze? … Warum schaut sie mich so an? … Sie darf bleiben.", "Whose cat is that? … Why is she looking at me like that? … She can stay."));
     if (id === "money") this.setBoss(this.L("Warum brummt der Drucker so? … Egal. Weitermachen!", "Why is the printer humming like that? … Never mind. Carry on!"));
     if (id === "lift") this.setBoss(this.L("HALLO?! Ich stecke zwischen zwei Stockwerken! HÖRT MICH JEMAND?!", "HELLO?! I'm stuck between two floors! CAN ANYONE HEAR ME?!"));
     if (id === "backwards") this.setBoss(this.L("?!sol tsi saw redeiW", "?!won tahW"));

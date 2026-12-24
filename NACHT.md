@@ -105,6 +105,8 @@ es, ohne etwas zu lesen?
   im Möbel-Tab waren verdeckt, eine Schicht konnte durch zwei Abzüge null Sekunden dauern, und ein Test hing vom Zufall ab.
 - **🐴👑📶 Drei neue Doppelanrufe** · bisher gab es nur zwei Paare für jede Schicht. Neu: ein Pferdekostüm (Karl vorne, Kalle
   hinten), König Kunibert mit Hofnarr Hops, und Mutter Petra mit Teenager Pit. *Kalle fragen, wie es hinten so ist.*
+- **☔🐜🥶🐈 Vier neue Ereignisse** · Es regnet rein, Ameisen klauen Buchstaben, die Klimaanlage friert alle ein, und eine Katze
+  liegt auf der Tastatur. Jedes hat eine eigene Handbewegung. *Die Katze mit der Maus streicheln.*
 
 ## Runden für Fehler, Tempo und Handy
 

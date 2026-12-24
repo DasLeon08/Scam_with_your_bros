@@ -589,6 +589,10 @@ export const EN: English = {
     hiccup: { title: "Hiccups!", text: "All Bros have the hiccups. The callers find it cute: +3 trust." },
     cake: { title: "It's Boss Bruno's birthday!", text: "Again! Every congratulation in the team chat brings Bro-Bucks." },
     hotline: { title: "The line is dead!", text: "No phone rings any more. Whoever is free fights their way through the hotline's menu." },
+    leak: { title: "It's raining in!", text: "The roof is dripping. Put buckets below before the office floats away!" },
+    ants: { title: "Ants are stealing letters!", text: "Some are missing in what the callers say. Shoo the ants!" },
+    frost: { title: "The air conditioning has gone mad!", text: "Everybody is frozen. Knock yourselves free, fastest if you help each other!" },
+    cat: { title: "A cat on the keyboard!", text: "She types along everywhere. Stroke her until she purrs!" },
     inspection: { title: "The inspector is here!", text: "We are a flower shop! Find the most flowery excuse. On the phone, use flower words." },
   },
 };

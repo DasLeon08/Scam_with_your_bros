@@ -486,7 +486,7 @@ export interface Mission {
 /** How a caller remembers the last call with Bros Inc. */
 export type Regular = "happy" | "angry";
 
-export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake" | "inspection" | "hotline";
+export type HappeningId = "boss" | "blackout" | "coffee" | "rush" | "money" | "pigeon" | "lift" | "backwards" | "hiccup" | "cake" | "inspection" | "hotline" | "leak" | "ants" | "frost" | "cat";
 
 /** Something that happens in the office for a short time. */
 export interface Happening {
@@ -496,12 +496,17 @@ export interface Happening {
   text: string;
   startedAt: number;
   endsAt: number;
-  /** money: the numbers of the banknotes that are still in the air. */
+  /** money: the numbers of the banknotes that are still in the air. ants: the ones that are still here. */
   notes?: number[];
   /** money: what one of them brings. */
   worth?: number;
-  /** pigeon: taps until she gives up. */
+  /** pigeon: taps until she gives up. cat: strokes until she purrs. */
   taps?: number;
+  /** leak: where it drips (percent of the screen), and how high the water is (0 to 100). */
+  drips?: { id: number; x: number; y: number }[];
+  water?: number;
+  /** frost: how much ice each player still has. */
+  ice?: Record<string, number>;
   /** cake: who has congratulated the boss (player ids). */
   wished?: string[];
   /** hotline: the menu that is on. */
