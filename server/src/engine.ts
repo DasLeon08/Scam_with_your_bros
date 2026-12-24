@@ -1336,9 +1336,8 @@ export class GameEngine {
     for (const s of ["who", "what", "price"] as const) if (halves.some((h) => h.mind.done[s])) for (const h of halves) h.mind.done[s] = true;
     const price = halves.map((h) => h.mind.price).find((x) => x !== null) ?? null;
     for (const h of halves) h.mind.price ??= price;
-    const quarrel = this.quarrel(replies);
-    if (quarrel) for (const r of replies) r.delta -= PAIR.quarrel;
-    const pays = !quarrel && replies.every((r) => r.pays);
+    const pays = replies.every((r) => r.pays);
+    if (!pays && this.quarrel(replies)) for (const r of replies) r.delta -= PAIR.quarrel;
     for (const h of halves) if (!pays) h.mind.done.pay = false;
     return { replies, pays };
   }
