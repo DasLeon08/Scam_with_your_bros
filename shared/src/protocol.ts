@@ -9,6 +9,7 @@ import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
 import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
+import type { Effect } from "./evenings";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
@@ -16,7 +17,7 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
 export type Mode = "shift" | "swap" | "daily" | "repair" | "post";
 
@@ -262,6 +263,23 @@ export interface RepairView {
   modules: { device: DeviceModule; solved: boolean }[];
   pages: { page: ManualPage; reader: string }[];
   results: { techId: string; appliance: string; won: boolean; left: number; strikes: number; points: number }[];
+}
+
+/** After work: something happens at the office, and the team decides. */
+export interface EveningView {
+  id: string;
+  stage: "vote" | "result";
+  endsAt: number;
+  /** Per choice: who wants that. */
+  votes: string[][];
+  /** Money goes by the size of the team. */
+  factor: number;
+  /** result: what was done, how it ended, and whether Gudrun had to decide. */
+  choice: number;
+  ending: number;
+  coin: boolean;
+  /** The surprise for the cabinet. */
+  curio: string;
 }
 
 /** Only for the player who is the caller. */
@@ -525,6 +543,9 @@ export interface RoomState {
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
+  evening: EveningView | null;
+  /** What yesterday evening means for today's shift. */
+  omen: Effect | null;
   /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
   cabinet: { id: string; worth: number; price: number }[];
   /** What she is looking for today. */
@@ -634,6 +655,8 @@ export type ClientMsg =
   | { t: "toShop" }
   | { t: "vote"; itemId: string }
   | { t: "buy"; itemId: string }
+  | { t: "evening"; do: "vote"; choice: number }
+  | { t: "evening"; do: "go" }
   /** The curiosity instead of the money; and in the shop: sell it. */
   | { t: "trade"; callId: string }
   | { t: "sell"; id: string }

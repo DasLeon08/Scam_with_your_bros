@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-8. **🌙 Nach Feierabend:** Kleine Zwickmühlen für das Team, mit Abstimmung und Folgen am nächsten Tag.
 9. **💻 Drei neue Minispiele:** Cookie-Hölle, Kabelsalat und der Ladebalken bei 99 %.
 10. **🐈 Anrufer mit eigener Mechanik:** eine Katze, die nur miaut, ein Herr aus dem Jahr 1890, ein beleidigtes Navi.
 11. **🕵️ Die Inspektion:** Das Amt kommt vorbei. 40 Sekunden lang tut das ganze Büro so, als wäre es ein Blumenladen.
@@ -38,6 +37,8 @@ es, ohne etwas zu lesen?
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
+- **🌙 Nach Feierabend** · nach Tag 2 und 4 passiert im Büro etwas Absurdes (15 Abende). Das Team stimmt ab, die Folgen gelten
+  für die nächste Schicht. *Ausprobieren: Tag 2 beenden.*
 
 ## Runden für Fehler, Tempo und Handy
 

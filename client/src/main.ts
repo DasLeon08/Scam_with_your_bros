@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  effectChips,
   CURIO,
   CURIO_KINDS,
   KRIMS,
@@ -85,6 +86,7 @@ import { musicOn, setTune, toggleMusic, type Tune } from "./music";
 import { lineOf, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
+import { mountEvening } from "./evening";
 import { mountRepair } from "./repair";
 import { mountSwap } from "./swap";
 import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
@@ -621,7 +623,7 @@ function showHint() {
     : "";
 }
 
-const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps) };
+const MOUNTS: Record<string, () => Mounted> = { title: mountTitle, lobby: mountLobby, day: mountDay, meeting: mountMeeting, verdict: mountVerdict, review: mountReview, shop: mountShop, ending: mountEnding, evening: () => mountEvening(swapDeps), swap: () => mountSwap(swapDeps), repair: () => mountRepair(repairDeps), post: () => mountPost(postDeps) };
 
 const swapDeps = {
   stage,
@@ -1145,13 +1147,15 @@ function missionPanel() {
   return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} ${L("Tagesaufgabe", "Daily task")} <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? L("Geschafft!", "Done!") : `${m.progress} / ${m.goal}`}</span></div></div>`;
 }
 
+/** What yesterday evening means for today. */
+const omenChips = () => (S!.omen ? effectChips({ ...S!.omen, wallet: 0, curio: undefined }, uiLang()).map((x) => `<small class="omen ${x.good ? "good" : "bad"}" title="${L("Wegen gestern Abend", "Because of yesterday evening")}">🌙 ${esc(x.text.replace(/ (morgen|tomorrow) /, " "))}</small>`).join("") : "");
 /** The motto of the day: what it is, and how often you followed it. */
 function mottoPanel() {
   const m = S!.motto;
   if (!m) return "";
   const def = mottoDef(m.id);
   const example = def.example[S!.lang];
-  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}</div>`;
+  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
 }
 /** Next to the input: lights up as soon as what you type follows the motto. */
 function mottoLive() {

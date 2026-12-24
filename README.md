@@ -145,6 +145,11 @@ Stücke derselben Sorte bringen einen Bonus, solange sie in der Vitrine stehen. 
 Flohmarkt sie zu Preisen, die jeden Tag anders sind, und eine Sorte sucht sie gerade besonders. Texte und Werte:
 `shared/src/curios.ts`.
 
+**🌙 Nach Feierabend (nach Tag 2 und 4 jeder Woche).** Bruno ist eingeschlafen, der Drucker hat Hunger, oder Taube Gudrun
+streikt: Das Team stimmt ab, was es tut. Manche Entscheidungen sind sicher, andere können schiefgehen, und die Folgen
+gelten für die nächste Schicht. Bei Gleichstand entscheidet Gudrun. Einige Abende gibt es nur, wenn etwas Bestimmtes in
+der Vitrine oder im Büro steht. Texte und Folgen: `shared/src/evenings.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -407,6 +412,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Nach Feierabend:** zu zweit abstimmen, das Ergebnis lesen, die Folge am nächsten Tag sehen.
 - **Kuriositäten:** Ding statt Geld, Bonus in der Vitrine, Verkauf auf dem Flohmarkt.
 - **Abzeichen:** der erste Deal bringt eines, es lässt sich anstecken, und der Freund sieht es.
 - **Doppelanruf:** zwei Vertrauensbalken, zwei Meinungen, doppeltes Geld.

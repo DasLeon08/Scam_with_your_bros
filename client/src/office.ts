@@ -47,7 +47,7 @@ export const lineOf = (id: string, n: number) => {
 };
 export const talkers = Object.keys(LINES);
 
-const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer" ? art.printer : art.item[SHOP.find((x) => x.id === id)?.art ?? ""] ?? "");
+export const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer" ? art.printer : art.item[SHOP.find((x) => x.id === id)?.art ?? ""] ?? "");
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */

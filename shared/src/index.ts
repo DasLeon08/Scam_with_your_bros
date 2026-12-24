@@ -23,6 +23,7 @@ export * from "./post";
 export * from "./pairs";
 export * from "./badges";
 export * from "./curios";
+export * from "./evenings";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

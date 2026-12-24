@@ -9,6 +9,9 @@ export type StatEvent =
   | { e: "finale"; client: string; branch: string; week: number; won: boolean; players: number }
   | { e: "swap"; rounds: number; players: number }
   | { e: "post"; stories: number; paid: number; players: number }
+  /** What the team did after work, and how it ended; a thing instead of money (or sold: price > 0). */
+  | { e: "evening"; id: string; choice: number; ending: number; players: number }
+  | { e: "curio"; id: string; price: number }
   | { e: "repair"; rounds: number; won: number; players: number }
   /** Everybody has left: where the game stood. */
   | { e: "end"; mode: string; phase: string; day: number; minutes: number; most: number };

@@ -49,6 +49,15 @@ test("in English: five days, the finale with both players, credits, career and o
     await read(A);
     if (day === 5) await expect(A.locator("#report")).toContainText("THE FINALE");
     await A.click("[data-act=nextday]");
+    if (day === 2 || day === 4) {
+      // something happens at the office in the evening
+      await expect(A.locator(".ev-choice").first()).toBeVisible();
+      await read(A);
+      for (const p of [A, B]) await p.locator(".ev-choice:not([disabled])").first().click();
+      await expect(A.locator(".ev-chips")).toBeVisible();
+      await read(A);
+      await A.click("[data-ev=go]");
+    }
   }
 
   // the finale: the phone goes back and forth, whoever isn't talking listens in

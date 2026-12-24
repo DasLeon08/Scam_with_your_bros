@@ -1,4 +1,11 @@
 import {
+  CURIOS,
+  EVENING,
+  choiceCost,
+  eveningMoney,
+  possibleEvenings,
+  type Effect,
+  type Evening,
   KRIMS,
   CURIO,
   CURIO_KINDS,
@@ -134,6 +141,8 @@ export interface EngineIO {
   daySecondsOverride?: number;
   /** false: no random office events (tests that need a calm day). */
   happenings?: boolean;
+  /** The evenings after work (default: like the happenings). */
+  evenings?: boolean;
   /** Writes down what gets played (no names). */
   stat?: Stat;
   /** Which client calls for the finale (default: somebody new every time). */
@@ -323,6 +332,11 @@ export class GameEngine {
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
+  private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string } | null = null;
+  private evenings: string[] = [];
+  /** What the evening means for the next shift, and for the one that is running. */
+  private tomorrow: Effect | null = null;
+  private omen: Effect | null = null;
   private pairCalled = false;
   private cabinet: Owned[] = [];
   /** What Mrs Knickknack is looking for, and tonight's prices. */
@@ -468,7 +482,7 @@ export class GameEngine {
     return !!this.chief && p.id === this.chiefId;
   }
   private get shiftSeconds() {
-    return (this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds)) + (this.has("nightowl") ? COURSE.nightSeconds : 0);
+    return (this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds)) + (this.has("nightowl") ? COURSE.nightSeconds : 0) + (this.omen?.seconds ?? 0);
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
@@ -780,6 +794,10 @@ export class GameEngine {
       case "buy":
         if (host) this.onBuy(msg.itemId);
         break;
+      case "evening":
+        if (msg.do === "vote") this.voteEvening(p, msg.choice);
+        else if (msg.do === "go" && host && this.phase === "evening" && this.evening?.stage === "result") this.afterEvening();
+        break;
       case "trade":
         this.onTrade(p, msg.callId);
         break;
@@ -790,7 +808,7 @@ export class GameEngine {
         if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0 && !this.daily) {
           this.takeCourse();
           if (this.finaleNext) this.startFinale();
-          else {
+          else if (!this.startEvening()) {
             this.day++;
             this.startDay();
           }
@@ -834,7 +852,9 @@ export class GameEngine {
     this.phase = "day";
     this.finale = null;
     this.ending = null;
-    this.quota = this.quotaOf(this.day);
+    this.omen = this.tomorrow;
+    this.tomorrow = this.evening = null;
+    this.quota = Math.round((this.quotaOf(this.day) * (this.omen?.quota ?? 1)) / 10) * 10;
     this.priceFactor = teamFactor(this.crewSize);
     this.outcomes = [];
     this.verdict = null;
@@ -914,7 +934,7 @@ export class GameEngine {
     this.systemChat(`${emoji} ${this.L("Motto des Tages", "Motto of the day")}: ${name[this.lang]}. ${mottoText(this.motto, this.lang)} (+${trust})`);
   }
   private tellWish() {
-    if (!this.daily && this.day >= CURIO.fromDay) this.systemChat(`🏺 ${KRIMS[this.lang].name}: «${KRIMS[this.lang].wish} ${CURIO_KINDS[this.wish].some[this.lang]}. ${this.L("Dafür zahle ich doppelt!", "I'll pay double for that!")}»`);
+    if (!this.daily && this.day >= CURIO.fromDay) this.systemChat(`🏺 ${KRIMS[this.lang].name}: ${this.L("«", "“")}${KRIMS[this.lang].wish} ${CURIO_KINDS[this.wish].some[this.lang]}. ${this.L("Dafür zahle ich doppelt!", "I'll pay double for that!")}${this.L("»", "”")}`);
   }
 
   private endDay() {
@@ -1045,6 +1065,7 @@ export class GameEngine {
   tick() {
     const now = this.io.now();
     for (const c of this.calls) if (c.pair && !c.ended) this.syncPair(c);
+    if (this.phase === "evening") this.tickEvening(now);
     if (this.phase === "swap") this.swap!.tick();
     else if (this.phase === "post") {
       const before = this.post!.view().stage;
@@ -1188,7 +1209,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * (this.omen?.wait ?? 1) * 1000,
       suspect: this.has("detective") && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1228,7 +1249,7 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0)) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
@@ -1559,7 +1580,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -2002,6 +2023,7 @@ export class GameEngine {
       courses: this.courses,
       courseOffer: this.courseOffer,
       cabinet: this.cabinet,
+      evenings: this.evenings,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -2029,6 +2051,8 @@ export class GameEngine {
     this.wallet = s.wallet;
     this.owned = s.owned;
     this.cabinet = s.cabinet;
+    this.evenings = s.evenings;
+    this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
     this.schemes = [...SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id), ...this.owned.flatMap((id) => this.world.item(id)?.scheme ?? [])];
     this.history = s.history;
@@ -2070,6 +2094,8 @@ export class GameEngine {
     this.history = [];
     this.owned = [];
     this.cabinet = [];
+    this.evenings = [];
+    this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
     this.votes = {};
     this.schemes = SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id);
@@ -2841,7 +2867,7 @@ export class GameEngine {
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
     const now = this.io.now();
-    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0) + (this.perk("beast") ? CURIO_PERK.beastSeconds : 0);
+    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0) + (this.perk("beast") ? CURIO_PERK.beastSeconds : 0) + (this.omen?.hack ?? 0);
     this.hacks.set(p.id, { ...newGame(this.nextGame(p), () => this.io.random(), this.lang, now), callId, playerId: p.id, endsAt: now + secs * 1000, result: null, closeAt: 0 });
     this.touch();
   }
@@ -2956,6 +2982,67 @@ export class GameEngine {
     this.touch();
   }
 
+  /* ---------------- after work ---------------- */
+
+  /** On some evenings something happens at the office. False: not today. */
+  private startEvening(): boolean {
+    if (!(this.io.evenings ?? this.io.happenings !== false)) return false;
+    if (!EVENING.days.includes(((this.day - 1) % FINALE.day) + 1)) return false;
+    const pool = possibleEvenings({ branch: this.branch, cabinet: this.cabinet, owned: this.owned, wallet: this.wallet, factor: this.priceFactor, seen: this.evenings });
+    if (!pool.length) return false;
+    const def = this.pick(pool);
+    this.evenings = [...this.evenings.filter((x) => x !== def.id), def.id];
+    this.phase = "evening";
+    this.evening = { def, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? EVENING.vote : EVENING.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "" };
+    this.touch();
+    return true;
+  }
+  private voteEvening(p: Player, choice: number) {
+    const e = this.evening;
+    const c = e?.def.choices[choice];
+    if (this.phase !== "evening" || !e || e.stage !== "vote" || !c || choiceCost(c, this.priceFactor) > this.wallet) return;
+    if (e.votes.get(p.id) === choice && this.connectedCount > 1) e.votes.delete(p.id);
+    else e.votes.set(p.id, choice);
+    this.touch();
+    if ([...this.players.values()].every((x) => !x.connected || e.votes.has(x.id))) this.decideEvening();
+  }
+  /** Most votes win; if it's a tie (or everybody is asleep), Gudrun decides. */
+  private decideEvening() {
+    const e = this.evening!;
+    const can = e.def.choices.map((_, i) => i).filter((i) => choiceCost(e.def.choices[i], this.priceFactor) <= this.wallet);
+    const count = can.map((i) => [...e.votes].filter(([id, v]) => v === i && this.players.get(id)?.connected).length);
+    const best = can.filter((_, k) => count[k] === Math.max(...count));
+    e.coin = best.length > 1;
+    e.choice = this.pick(best);
+    const c = e.def.choices[e.choice];
+    e.ending = this.io.random() < c.chance ? 0 : 1;
+    const effect = c.endings[e.ending]!.effect;
+    if (effect.wallet) this.wallet = Math.max(0, this.wallet + eveningMoney(effect.wallet, this.priceFactor));
+    if (effect.curio) {
+      const free = CURIOS.filter((x) => !this.cabinet.some((y) => y.id === x.id) && !this.world.persona(x.id)?.season);
+      if (free.length) {
+        e.curio = this.pick(free).id;
+        this.cabinet.push({ id: e.curio, worth: 200 });
+      }
+    }
+    if (effect.loses) this.cabinet = this.cabinet.filter((x) => x.id !== effect.loses);
+    this.tomorrow = effect;
+    this.io.stat?.({ e: "evening", id: e.def.id, choice: e.choice, ending: e.ending, players: this.connectedCount });
+    e.stage = "result";
+    e.endsAt = this.io.now() + EVENING.result * 1000;
+    this.handOutSave();
+    this.touch();
+  }
+  private afterEvening() {
+    this.day++;
+    this.startDay();
+  }
+  private tickEvening(now: number) {
+    if (now < this.evening!.endsAt) return;
+    if (this.evening!.stage === "vote") this.decideEvening();
+    else this.afterEvening();
+  }
+
   /* ---------------- the cabinet of curiosities ---------------- */
 
   private perk(kind: CurioKind) {
@@ -2986,6 +3073,7 @@ export class GameEngine {
     this.cabinet.push({ id: trade.id, worth: amount });
     const curio = curioOf(trade.id)!;
     this.event({ kind: "curio", id: trade.id, playerId: p.id, price: 0 });
+    this.io.stat?.({ e: "curio", id: trade.id, price: 0 });
     this.systemChat(`🏺 ${this.L("Statt Geld in der Vitrine", "In the cabinet instead of money")}: ${curio.emoji} ${curio.name[this.lang]}`);
     if (this.cabinet.filter((x) => curioOf(x.id)!.kind === curio.kind).length === CURIO.set) this.systemChat(`${CURIO_KINDS[curio.kind].emoji} ${CURIO_KINDS[curio.kind].perk[this.lang]}! ${CURIO_KINDS[curio.kind].text[this.lang]}.`);
     this.touch();
@@ -3003,6 +3091,7 @@ export class GameEngine {
     delete this.prices[id];
     this.wallet += price;
     this.event({ kind: "curio", id, playerId: p.id, price });
+    this.io.stat?.({ e: "curio", id, price });
     this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
     this.handOutSave();
     this.touch();
@@ -3156,6 +3245,11 @@ export class GameEngine {
       owned: this.owned,
       cabinet: this.cabinet.map((x) => ({ ...x, price: this.phase === "shop" ? (this.prices[x.id] ?? 0) : 0 })),
       wish: this.wish,
+      omen: this.phase === "day" && !this.finale ? this.omen : null,
+      evening: this.evening && this.phase === "evening" ? {
+        id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio,
+        votes: this.evening.def.choices.map((_, i) => [...this.evening!.votes].filter(([, v]) => v === i).map(([id]) => id)),
+      } : null,
       votes: this.votes,
       schemes: this.openSchemes,
       season: this.season,

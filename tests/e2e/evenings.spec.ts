@@ -1,0 +1,41 @@
+import { devices, expect, test } from "@playwright/test";
+import { EVENINGS } from "../../shared/src";
+import { enter, ownServer, type OwnServer } from "./own";
+import { reachable } from "./reachable";
+
+let srv: OwnServer;
+test.beforeAll(async () => void (srv = await ownServer()));
+test.afterAll(() => srv.stop());
+
+test("after work: two Bros decide what to do about sleeping Bruno, and the next shift feels it", async ({ browser }) => {
+  const errors: string[] = [];
+  const { defaultBrowserType: _d, ...iphone } = devices["iPhone 13"];
+  const A = await (await browser.newContext()).newPage();
+  const B = await (await browser.newContext({ ...iphone, locale: "de-CH" })).newPage();
+  const code = await enter(A, srv, "Leon", errors);
+  await enter(B, srv, "Mia", errors, code);
+  const engine = srv.engine(code);
+  engine.io.happenings = false;
+  engine.io.evenings = true;
+  await A.click("[data-act=start]");
+  await expect(A.locator(".clock")).toContainText("Tag 1");
+  engine.day = 2;
+  engine.evenings = EVENINGS.map((x) => x.id).filter((x) => x !== "boss");
+  engine.endDay();
+  engine.flush();
+  await A.click("[data-act=nextday]");
+  for (const p of [A, B]) await expect(p.locator(".evening h1")).toContainText("Bruno schläft");
+  await reachable(A, "the evening");
+  await reachable(B, "the evening on the phone");
+  await A.click("[data-ev='1']");
+  await expect(A.locator(".evening .hint")).toContainText("Es fehlen noch: Mia");
+  await expect(B.locator(".ev-choice").nth(1).locator(".ev-faces span")).toHaveCount(1);
+  await B.locator("[data-ev='1']").tap();
+  await expect(A.locator(".ev-did")).toContainText("Mit einer Decke zudecken");
+  await expect(B.locator(".ev-chips")).toContainText("Quote morgen −7 %");
+  await expect(B.locator("[data-ev=go]")).toHaveCount(0);
+  await A.click("[data-ev=go]");
+  for (const p of [A, B]) await expect(p.locator(".clock")).toContainText("Tag 3");
+  await expect(A.locator(".motto .omen")).toContainText("Quote −7 %");
+  expect(errors).toEqual([]);
+});

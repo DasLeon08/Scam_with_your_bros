@@ -89,6 +89,9 @@ test("the server restarts in the middle of the game: same room, same money; and 
   await expect(B.locator(".resume")).not.toContainText("Es fehlen");
   await B.click("[data-act=start]");
   await B.click("[data-act=nextday]");
+  // the evening after day 2: Mia is the host, both decide
+  for (const p of [A, B]) await p.locator(".ev-choice:not([disabled])").last().click();
+  await B.click("[data-ev=go]");
   await expect(A.locator(".clock")).toContainText("Tag 3");
   expect(errors).toEqual([]);
 });

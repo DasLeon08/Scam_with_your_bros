@@ -8,6 +8,7 @@ function room(happenings = false) {
   let seed = 7;
   let last: RoomState | null = null;
   const eng = new GameEngine("K7QX2", {
+    evenings: false,
     now: () => t,
     random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647),
     brain: new SmartBrain({ random: () => 0.6 }),
