@@ -1,5 +1,5 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
 
@@ -58,7 +58,8 @@ export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.owned.joi
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
 
-export function office(s: RoomState, name: (id: string) => string): string {
+export function office(s: RoomState, name: (id: string) => string, me = ""): string {
+  const broTitle = (id: string) => (id === me ? L("Das bist du: Mach eine Geste", "That's you: make a gesture") : L("High Five!", "High five!"));
   const have = [...OFFICE_BASICS, ...s.owned.filter((id) => (SHOP.find((x) => x.id === id)?.branch ?? s.branch) === s.branch)];
   const sold = SHOP.filter((x) => !x.branch || x.branch === s.branch).length;
   const row = (ids: string[]) =>
@@ -67,8 +68,8 @@ export function office(s: RoomState, name: (id: string) => string): string {
       .join("");
   const bros = s.players
     .filter((p) => p.connected)
-    .map((p) => `<span class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></span>`);
-  if (s.intern) bros.push(`<span class="desk-bro busy">${art.intern(46)}<i>💻</i></span>`);
+    .map((p) => `<button class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}" data-act="bro" data-v="${p.id}" data-bro="${p.id}" title="${broTitle(p.id)}" aria-label="${broTitle(p.id)}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></button>`);
+  if (s.intern) bros.push(`<button class="desk-bro busy" data-act="bro" data-v="paul" data-bro="paul" title="${broTitle("paul")}" aria-label="${broTitle("paul")}">${art.intern(46)}<i>💻</i></button>`);
   // a full office gets a second shelf, and a second row on the floor
   const rows = (ids: string[], most: number) => {
     const here = ids.filter((id) => have.includes(id));
@@ -114,4 +115,32 @@ export function pokeThing(root: ParentNode, id: string, text: string) {
   const above = el.offsetTop - say.offsetHeight - 4;
   say.style.top = `${above >= 2 ? above : el.offsetTop + el.offsetHeight + 4}px`;
   setTimeout(() => say.remove(), 3600);
+}
+
+/** The gestures to choose from, next to my own Bro. */
+export function emoteBar(box: HTMLElement) {
+  const old = box.querySelector(".emotes");
+  document.querySelectorAll(".emotes").forEach((x) => x.remove());
+  if (old) return; // a second tap closes it
+  const el = document.createElement("div");
+  el.className = "emotes";
+  el.innerHTML = EMOTES.map((x) => `<button type="button" data-act="emote" data-v="${x.id}" title="${L(x.de, x.en)}" aria-label="${L(x.de, x.en)}">${x.emoji}</button>`).join("");
+  box.append(el);
+  setTimeout(() => el.remove(), 7000);
+}
+/** Lets every picture of this Bro on the screen move. True if there is one. */
+export function moveBro(id: string, how: string, emoji: string): boolean {
+  const all = document.querySelectorAll<HTMLElement>(`[data-bro="${CSS.escape(id)}"]`);
+  for (const el of all) {
+    el.querySelector(".em-pop")?.remove();
+    for (const c of [...el.classList]) if (c.startsWith("em-")) el.classList.remove(c);
+    void el.offsetWidth;
+    el.classList.add(`em-${how}`);
+    const pop = document.createElement("span");
+    pop.className = "em-pop";
+    pop.textContent = emoji;
+    el.append(pop);
+    setTimeout(() => (pop.remove(), el.classList.remove(`em-${how}`)), 2300);
+  }
+  return all.length > 0;
 }

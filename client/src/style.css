@@ -1134,7 +1134,8 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone .crew-acts .btn { flex: 1; }
 .phone .fb h2 { font-size: 22px; padding-right: 34px; }
 .phone .shop-h .chip { order: 5; }
-.phone .horns button { font-size: 22px; padding: 5px 6px; }
+.phone .horns button { font-size: 22px; padding: 5px 5px; min-height: 40px; }
+.phone form .btn.xs { min-height: 40px; min-width: 44px; }
 .phone .term .intro, .phone .desk-bar .dt { display: none; }
 .phone .feed { height: 290px; grid-template-columns: 84px 1fr 84px; }
 .phone .catdesk { grid-auto-rows: 76px; }
@@ -1865,3 +1866,25 @@ body.phone.at-train::before { animation: none; }
 .phone .rc-photo h2 { font-size: 25px; }
 .phone .rc-photo p { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .rc-photo, .rc-em { animation: none; } }
+
+/* gestures */
+button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
+.pcard[data-act] { cursor: pointer; }
+.emotes { position: absolute; z-index: 6; left: 50%; top: 6px; transform: translateX(-50%); display: flex; gap: 5px; background: #fff; border: 3px solid var(--ink); border-radius: 99px; padding: 4px 8px; box-shadow: var(--shadow-s); animation: pop .2s ease-out; }
+.emotes button { font-size: 23px; line-height: 1; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; cursor: pointer; padding: 0; }
+.emotes button:hover { background: var(--mustard); transform: scale(1.15); }
+.pcard .emotes { inset: 6px; transform: none; border-radius: 12px; display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; gap: 0; }
+.phone .pcard .emotes { inset: 3px; padding: 2px; grid-template-columns: 1fr 1fr; }
+.phone .pcard .emotes button { width: 30px; font-size: 21px; }
+.em-pop { position: absolute; left: 50%; top: -6px; margin-left: -15px; width: 30px; font-size: 27px; line-height: 1; z-index: 3; pointer-events: none; animation: em-up 2.2s ease-out forwards; }
+.pcard .em-pop { top: 10px; font-size: 40px; width: 44px; margin-left: 14px; }
+@keyframes em-up { 0% { transform: translateY(12px) scale(.3); opacity: 0; } 15% { transform: translateY(0) scale(1.2); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-24px); opacity: 0; } }
+[class*="em-"] > svg { transform-origin: 50% 100%; }
+.em-wave > svg { animation: em-wave .45s ease-in-out 4; } @keyframes em-wave { 50% { transform: rotate(13deg); } }
+.em-dance > svg { animation: em-dance .5s ease-in-out 4; } @keyframes em-dance { 0%, 100% { transform: translate(-5px, 0) rotate(-9deg); } 25%, 75% { transform: translateY(-9px); } 50% { transform: translate(5px, 0) rotate(9deg); } }
+.em-laugh > svg { animation: jitter .12s linear 16; }
+.em-palm > svg { animation: em-palm 2s ease-in-out; } @keyframes em-palm { 25%, 75% { transform: rotate(-7deg) translateY(6px) scale(1.02, .92); } }
+.em-heart > svg { animation: em-heart .7s ease-in-out 3; } @keyframes em-heart { 40% { transform: scale(1.14); } }
+.em-sleep > svg { animation: em-sleep 2.2s ease-in-out; } @keyframes em-sleep { 30%, 80% { transform: rotate(16deg) translateY(4px); } }
+.em-five > svg { animation: em-five .55s ease-out 2; } @keyframes em-five { 40% { transform: translateY(-18px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { [class*="em-"] > svg { animation: none; } }

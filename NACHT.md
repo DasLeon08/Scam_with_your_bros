@@ -10,7 +10,6 @@ es, ohne etwas zu lesen?
 
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
-19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
 
@@ -54,6 +53,8 @@ es, ohne etwas zu lesen?
   VIP-Tag oder Chaos-Tag, jede mit Vorteil und Haken). Zusammen mit den Feierabenden passiert jetzt nach jeder Schicht etwas.
 - **🎬 Euer Rückblick** · Knopf im Abspann nach dem Finale: die Woche in Bildern, mit dem dicksten Fisch, den berühmten
   letzten Worten und dem Satz des Grauens. Nur echte Momente aus eurem Spiel.
+- **🙌 Gesten und High Five** · auf den eigenen Bro tippen: winken, tanzen, lachen, einschlafen. Auf einen Freund tippen: High
+  Five. Das erste pro Schicht gibt allen Anrufern +3 Vertrauen. Alleine schlägt Paul ein (oder trifft die Lampe).
 
 ## Runden für Fehler, Tempo und Handy
 

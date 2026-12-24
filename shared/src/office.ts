@@ -14,3 +14,16 @@ export const FUN = { player: 2, room: 0.5 };
 
 /** These are in the office from the start; everything else comes from the shop. */
 export const OFFICE_BASICS = ["pigeon", "printer"];
+
+/** Tap your own Bro and do something; tap a friend for a high five. */
+export type EmoteId = "wave" | "dance" | "laugh" | "palm" | "heart" | "sleep";
+export const EMOTES: { id: EmoteId; emoji: string; de: string; en: string }[] = [
+  { id: "wave", emoji: "👋", de: "Winken", en: "Wave" },
+  { id: "dance", emoji: "🕺", de: "Tanzen", en: "Dance" },
+  { id: "laugh", emoji: "😂", de: "Lachen", en: "Laugh" },
+  { id: "palm", emoji: "🤦", de: "Hand an die Stirn", en: "Facepalm" },
+  { id: "heart", emoji: "💖", de: "Herz", en: "Heart" },
+  { id: "sleep", emoji: "😴", de: "Einschlafen", en: "Doze off" },
+];
+/** Seconds in which the other one can hit back; and trust for every caller, for the first one that works in a shift. */
+export const FIVE = { seconds: 10, trust: 3, paulMisses: 0.4 };

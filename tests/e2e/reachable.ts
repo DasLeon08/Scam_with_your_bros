@@ -2,9 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** Every button and field can be reached with a thumb: inside the screen, not covered, big enough. */
 export async function reachable(p: Page, where: string) {
-  // things that pop up are smaller for a moment: wait until they have arrived (what moves for ever doesn't count)
-  await p.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().endTime !== Infinity).map((x) => x.finished.catch(() => {}))).then(() => {}));
-  const bad = await p.evaluate(() => {
+  // things that pop up are smaller for a moment, so look again until they have arrived
+  const look = () => p.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("#stage button, #stage input")) {
       if (!el.offsetParent) continue;
@@ -18,5 +17,5 @@ export async function reachable(p: Page, where: string) {
     }
     return out;
   });
-  expect(bad, where).toEqual([]);
+  await expect.poll(look, { message: where, timeout: 4000 }).toEqual([]);
 }

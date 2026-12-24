@@ -1,5 +1,7 @@
 import "./style.css";
 import {
+  EMOTES,
+  FIVE,
   dayKind,
   dayName,
   TRAIN,
@@ -98,7 +100,7 @@ import { showCard } from "./card";
 import { closeHint, firstShift, guideShiftDone, guided, hint, knows, startGuide, stopGuide } from "./guide";
 import { hackBody, hackHint, hackLines, pickFeed, pushAt } from "./hack";
 import { musicOn, setTune, toggleMusic, type Tune } from "./music";
-import { lineOf, office, officeKey, pokeThing } from "./office";
+import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
 import { mountEvening } from "./evening";
@@ -573,6 +575,29 @@ function onEvent(e: GameEvent) {
       document.body.classList.add("erupt");
       setTimeout(() => document.body.classList.remove("erupt"), 1100);
       break;
+    case "emote": {
+      const x = EMOTES.find((y) => y.id === e.id);
+      if (x && (moveBro(e.playerId, x.id, x.emoji) || mine)) sfx.tap();
+      break;
+    }
+    case "five": {
+      const them = e.to === "paul" ? world().intern.name.split(" ").at(-1)! : (player(e.to)?.name ?? "?");
+      if (e.hit) {
+        sfx.clap();
+        moveBro(e.playerId, "five", "🙌");
+        moveBro(e.to, "five", "🙌");
+        toast(`🙌 High Five! ${who} & ${them}${e.bonus ? ` · ${L("alle Anrufer", "all callers")} +${e.bonus} 💗` : ""}`, "good");
+      } else {
+        moveBro(e.playerId, "wave", "✋");
+        if (e.missed) {
+          sfx.oops();
+          moveBro("paul", "palm", "💡");
+          toast(L("🧑‍🎓 Paul hat danebengeschlagen. Die Lampe hat auch Ja gesagt.", "🧑‍🎓 Paul missed. The lamp said yes, though."));
+        } else if (e.to === me) toast(L(`✋ ${who} will ein High Five! Tipp zurück!`, `✋ ${who} wants a high five! Tap back!`), "good");
+        else if (mine) toast(L(`✋ Deine Hand ist oben. ${them} hat ${FIVE.seconds} Sekunden.`, `✋ Your hand is up. ${them} has ${FIVE.seconds} seconds.`));
+      }
+      break;
+    }
     case "horn":
       horns[e.id]?.();
       float(HORNS.find((x) => x.id === e.id)?.emoji ?? "📣", who);
@@ -828,10 +853,10 @@ function mountLobby(): Mounted {
       const online = s.players.filter((p) => p.connected);
       $("#count")!.textContent = `${online.length} / ${RULES.maxPlayers}`;
       const cards = online.map(
-        (p) => `<div class="pcard ${p.id === me ? "me" : ""}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}${pinned(p.pin)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
+        (p) => `<div class="pcard ${p.id === me ? "me" : ""}" data-act="bro" data-v="${p.id}" data-bro="${p.id}" role="button" title="${p.id === me ? L("Das bist du: Mach eine Geste", "That's you: make a gesture") : L("High Five!", "High five!")}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}${pinned(p.pin)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
           <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : L("Bereit", "Ready")}</span></div>`,
       );
-      if (online.length === 1) cards.push(`<div class="pcard intern">${art.intern(76)}<b>${world().intern.name}</b><span class="chip">${L(`Hilft, solange du alleine bist`, `Helps as long as you're alone`)}</span></div>`);
+      if (online.length === 1) cards.push(`<div class="pcard intern" data-act="bro" data-v="paul" data-bro="paul" role="button" title="${L("High Five!", "High five!")}">${art.intern(76)}<b>${world().intern.name}</b><span class="chip">${L(`Hilft, solange du alleine bist`, `Helps as long as you're alone`)}</span></div>`);
       while (cards.length < RULES.maxPlayers) cards.push(`<div class="pcard empty">${L("Platz frei", "Free seat")}</div>`);
       $("#pgrid")!.innerHTML = cards.join("");
       $("#bossbox")!.innerHTML = `<span style="flex:none">${art.boss(64)}</span><p style="font-size:16px; font-weight:800"><b>${L("CHEF BRUNO BRÜLLMANN:", "BOSS BRUNO BELLOW:")}</b>${qu(esc(s.bossLine))}</p>`;
@@ -1329,7 +1354,7 @@ function updateRoom() {
   const key = officeKey(S);
   if (box.dataset.key === key) return;
   box.dataset.key = key;
-  box.innerHTML = office(S, (id) => world().item(id)?.title ?? id);
+  box.innerHTML = office(S, (id) => world().item(id)?.title ?? id, me);
   chatterAt = Date.now() + 9000;
 }
 /** Every now and then something in the office talks to itself. */
@@ -2574,6 +2599,15 @@ stage.addEventListener("click", async (e) => {
       cooledAt = now();
       send({ t: "cool" });
       tickTimers();
+      break;
+    case "bro":
+      // my own Bro makes a gesture, everybody else gets a high five
+      if (v === me) emoteBar(el.classList.contains("pcard") ? el : (el.closest<HTMLElement>(".room") ?? el));
+      else send({ t: "five", to: v });
+      break;
+    case "emote":
+      document.querySelectorAll(".emotes").forEach((x) => x.remove());
+      send({ t: "emote", id: v });
       break;
     case "horn":
       send({ t: "horn", id: v as (typeof HORNS)[number]["id"] });

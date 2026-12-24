@@ -4,7 +4,7 @@ import type { Lang } from "./lang";
 import type { Fit, Role } from "./roles";
 import type { SaveGame } from "./save";
 import type { PassHints } from "./hackgames";
-import type { HornId } from "./office";
+import type { HornId, EmoteId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
 import type { DayId } from "./calendar";
@@ -658,6 +658,9 @@ export type ClientMsg =
   /** The soundboard, and tapping things in the office: everybody hears and sees it. */
   | { t: "horn"; id: HornId }
   | { t: "poke"; id: string }
+  /** A gesture; or a high five for somebody (a player id, or "paul"). */
+  | { t: "emote"; id: string }
+  | { t: "five"; to: string }
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
@@ -720,6 +723,9 @@ export type GameEvent =
   | { kind: "paul"; text: string; amount: number }
   /** The word of the hour has been said. */
   | { kind: "word"; playerId: string; word: string; prize: number }
+  | { kind: "emote"; playerId: string; id: EmoteId }
+  /** hit: both hands met; missed: Paul hit the lamp; otherwise it's only an offer. bonus: trust for all callers. */
+  | { kind: "five"; playerId: string; to: string; hit: boolean; missed?: boolean; bonus: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

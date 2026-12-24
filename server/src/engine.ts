@@ -1,4 +1,6 @@
 import {
+  EMOTES,
+  FIVE,
   CALENDAR,
   dayKind,
   dayName,
@@ -787,6 +789,12 @@ export class GameEngine {
       case "poke":
         this.onFun(p, { kind: "poke", id: msg.id });
         break;
+      case "emote":
+        this.onEmote(p, msg.id);
+        break;
+      case "five":
+        this.onFive(p, msg.to);
+        break;
       case "chair":
         if (this.phase !== "lobby" && this.phase !== "review" && this.phase !== "shop") break;
         if (msg.take === true && !this.players.get(this.chiefId)?.connected) this.chiefId = p.id;
@@ -984,6 +992,8 @@ export class GameEngine {
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
     this.train = this.at("train") ? { startedAt: now, stations: this.shuffled(STATIONS.map((x) => x.id)), part: "ride", stops: 0 } : null;
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
+    this.fived = false;
+    this.offers5.clear();
     this.paulCall = null;
     this.paulWaits = 0;
     if (!this.alone || this.daily) this.paulOffer = [];
@@ -3358,6 +3368,44 @@ export class GameEngine {
       }
     }
     this.touch();
+  }
+
+  /* gestures: only fun, but not too much of it */
+  private offers5 = new Map<string, { to: string; at: number }>();
+  private fived = false;
+  private tooSoon(p: Player) {
+    const now = this.io.now();
+    if (now - p.lastFun < 1200) return true;
+    p.lastFun = now;
+    return false;
+  }
+  private onEmote(p: Player, id: unknown) {
+    const e = EMOTES.find((x) => x.id === id);
+    if (e && !this.tooSoon(p)) this.event({ kind: "emote", playerId: p.id, id: e.id });
+  }
+  /** A hand in the air. If the other one hits back in time, everybody on the phone hears the clap. */
+  private onFive(p: Player, to: unknown) {
+    const now = this.io.now();
+    if (typeof to !== "string" || to === p.id) return;
+    const paul = to === PAUL && this.alone;
+    if ((!paul && !this.players.get(to)?.connected) || this.tooSoon(p)) return;
+    const back = this.offers5.get(to);
+    const hit = paul ? this.io.random() >= FIVE.paulMisses : back?.to === p.id && now - back.at < FIVE.seconds * 1000;
+    if (!hit) {
+      if (!paul) this.offers5.set(p.id, { to, at: now });
+      return this.event({ kind: "five", playerId: p.id, to, hit: false, ...(paul ? { missed: true } : {}), bonus: 0 });
+    }
+    this.offers5.delete(to);
+    const calls = this.phase === "day" && !this.fived && !this.finale ? this.calls.filter((c) => !c.ended && c.schemeId && !c.rita) : [];
+    for (const c of calls) {
+      c.trust = clamp(c.trust + FIVE.trust, 0, 100);
+      c.messages.push(this.sys(`🙌 ${this.L("Im Hintergrund klatscht es. Der Anrufer findet euch sympathisch", "There's a clap in the background. The caller finds you likeable")} (+${FIVE.trust})`));
+    }
+    if (calls.length) {
+      this.fived = true;
+      this.touch();
+    }
+    this.event({ kind: "five", playerId: p.id, to, hit: true, bonus: calls.length ? FIVE.trust : 0 });
   }
 
   /** Sounds and pokes: only fun, but not too much of it. */

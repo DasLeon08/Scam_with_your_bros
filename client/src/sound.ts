@@ -126,6 +126,12 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** Two hands meet. */
+  clap() {
+    noise(0, 0.09, 1800, 0.22, 0.8);
+    noise(0.03, 0.16, 900, 0.14, 0.7);
+    tone(1047, 0.12, 0.16, "triangle", 0.04, 1568);
+  },
   /** The jingle of Radio Coo: two coos and a ping. */
   jingle() {
     tone(420, 0, 0.16, "sine", 0.05, 330);
