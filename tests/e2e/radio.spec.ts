@@ -16,8 +16,8 @@ test("Radio Coo talks about my call, and the word of the hour wins Bro-Bucks", a
   await expect(p.locator(".office [data-act=answer]").first()).toBeVisible();
   engine.report("hangup", { p: "Leon", c: "Gustav" });
   Object.assign(engine.air, { next: 0, contests: [] });
-  await expect(p.locator(".on-air")).toContainText("RADIO GURR");
-  await expect(p.locator(".on-air")).toContainText(/Leon|Gustav/);
+  await expect(p.locator(".air-strip .on-air")).toContainText("RADIO GURR");
+  await expect(p.locator(".air-strip .on-air")).toContainText(/Leon|Gustav/);
   engine.onAir = null;
   engine.air.contests = [0];
   await expect(p.locator(".contest")).toContainText("Wort der Stunde");
