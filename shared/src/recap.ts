@@ -12,7 +12,7 @@ export interface Slide {
   a?: string;
   b?: string;
 }
-export type SlideId = "start" | "big" | "quick" | "long" | "oops" | "worst" | "fan" | "chatter" | "hacker" | "days" | "rita" | "refund" | "curios" | "sorry" | "end";
+export type SlideId = "start" | "big" | "quick" | "long" | "oops" | "worst" | "fan" | "chatter" | "hacker" | "days" | "rita" | "refund" | "trap" | "curios" | "sorry" | "end";
 type T = Record<Lang, string>;
 export const SLIDES: Record<SlideId, { emoji: string; title: T; text: T; /** Shows the sentence like a quote. */ quote?: true }> = {
   start: { emoji: "🎬", title: { de: "Eure Woche", en: "Your Week" }, text: { de: "{n} Sätze ins Telefon gesprochen, {m} davon waren sogar gelogen. Also alle.", en: "{n} sentences spoken into the phone, {m} of them lies. So, all of them." } },
@@ -27,6 +27,7 @@ export const SLIDES: Record<SlideId, { emoji: string; title: T; text: T; /** Sho
   days: { emoji: "📆", title: { de: "Aus dem Kalender", en: "From the Calendar" }, text: { de: "Diese Woche im Angebot: {t}. Bruno hat davon Schluckauf bekommen.", en: "This week's specials: {t}. It gave Bruno the hiccups." } },
   rita: { emoji: "😌", title: { de: "Das Wunder", en: "The Miracle" }, text: { de: "{p} hat Reklamations-Rita ZUFRIEDEN gemacht. Drei Zeitungen haben angerufen. Zwei davon haben sich beschwert.", en: "{p} made Complaints Rita CONTENT. Three newspapers called. Two of them complained." } },
   refund: { emoji: "😡", title: { de: "Der teuerste Anruf", en: "The Most Expensive Call" }, text: { de: "Reklamations-Rita hat sich {n} Bro-Bucks zurückgeholt. Und einen Kugelschreiber.", en: "Complaints Rita took {n} Bro-Bucks back. And a pen." } },
+  trap: { emoji: "🪤", title: { de: "Selbst hereingefallen", en: "Fell for It Ourselves" }, text: { de: "{p} hat bei «{t}» zurückgerufen. Ein Callcenter fällt auf ein Callcenter herein. Bruno hat es eingerahmt.", en: "{p} called back “{t}”. A call centre falling for a call centre. Bruno has had it framed." } },
   curios: { emoji: "🏺", title: { de: "Kunst statt Geld", en: "Art Instead of Money" }, text: { de: "{n} Kuriositäten angenommen, zuletzt «{t}». Die Buchhaltung hat gekündigt. Es gab nie eine Buchhaltung.", en: "{n} curiosities accepted, “{t}” most recently. Accounting has quit. There never was any accounting." } },
   sorry: { emoji: "📚", title: { de: "In Zahlen", en: "In Numbers" }, text: { de: "{n} Deals, {m}-mal aufgelegt. Die Telefone zählen noch nach.", en: "{n} deals, {m} hang-ups. The phones are still counting." } },
   end: { emoji: "🎉", title: { de: "Das wart ihr", en: "That Was You" }, text: { de: "Danke fürs Telefonieren. Bruno hat eine Träne im Auge. Er sagt, es sei Schweiss.", en: "Thanks for calling. Bruno has a tear in his eye. He says it's sweat." } },

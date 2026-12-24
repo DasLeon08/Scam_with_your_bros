@@ -25,6 +25,7 @@ export const BADGES: Badge[] = [
   b("phone", "bronze", "first", "🐣", 1, ["Erste Lüge", "Schliess deinen ersten Deal ab"], ["First Fib", "Close your first deal"]),
   b("phone", "silver", "wins", "📞", 25, ["Heiser", "Schliess 25 Deals ab"], ["Hoarse", "Close 25 deals"]),
   b("phone", "gold", "throat", "👑", 100, ["Goldkehle", "Schliess 100 Deals ab"], ["Golden Throat", "Close 100 deals"]),
+  b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
   b("phone", "silver", "quick", "⚡", 1, ["Kurz und schmerzlos", "Schliess einen Deal mit höchstens vier Sätzen ab"], ["Short and Sweet", "Close a deal with four sentences at most"]),
   b("phone", "bronze", "novel", "🐌", 1, ["Roman in Fortsetzungen", "Schliess einen Deal nach zwölf Sätzen oder mehr ab"], ["Serial Novel", "Close a deal after twelve sentences or more"]),
   b("phone", "gold", "abyss", "🪂", 1, ["Vom Abgrund zurück", "Rette ein Gespräch, in dem das Vertrauen bei 8 % oder tiefer war"], ["Back from the Brink", "Save a call in which trust had been at 8% or lower"]),
@@ -65,6 +66,7 @@ export const BADGES: Badge[] = [
   b("secret", "silver", "caps", "📢", 1, ["FESTSTELLTASTE", "EIN DEAL NUR IN GROSSBUCHSTABEN"], ["CAPS LOCK", "A DEAL IN CAPITAL LETTERS ONLY"], { de: "SPRICH LAUTER, ICH HÖRE SCHLECHT!", en: "SPEAK UP, I'M HARD OF HEARING!" }),
   b("secret", "bronze", "night", "🦉", 1, ["Nachteule", "Eine Schicht zwischen Mitternacht und fünf Uhr beendet"], ["Night Owl", "Finished a shift between midnight and five"], { de: "Bruno schläft längst. Und du?", en: "Bruno has been asleep for hours. And you?" }),
   b("secret", "bronze", "zero", "🕳️", 1, ["Nullrunde", "Eine ganze Schicht, null Bro-Bucks. Respekt"], ["Zero Hero", "A whole shift, zero Bro-Bucks. Respect"], { de: "Weniger geht nicht.", en: "It doesn't get any lower." }),
+  b("secret", "bronze", "trapped", "🪤", 1, ["Selbst hereingefallen", "Bei einem Schwindler zurückgerufen"], ["Fell for It", "Called a swindler back"], { de: "Wer andern eine Grube gräbt …", en: "The biter bit." }),
   b("secret", "silver", "baited", "🎣", 3, ["Dreimal angebissen", "Drei Scambaiter haben dich drangekriegt"], ["Hook, Line and Sinker", "Three scambaiters have got you"], { de: "Aller guten Dinge sind drei. Aller schlechten auch.", en: "All good things come in threes. So do the bad ones." }),
 ];
 export const badgeOf = (id: unknown): Badge | undefined => BADGES.find((x) => x.id === id);
@@ -170,6 +172,8 @@ export class BadgeWatcher {
 
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
+    if (e.kind === "tape" && e.playerId === me && e.what === "right") this.bump("tape");
+    if (e.kind === "tape" && e.playerId === me && e.what === "trap") this.bump("trapped");
     // the cabinet belongs to everybody
     if (e.kind === "curio" && !e.price) this.add("curios", e.id);
     if (e.kind === "curio" && e.price >= 600) this.bump("flea");

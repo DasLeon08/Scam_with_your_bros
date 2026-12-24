@@ -1,4 +1,6 @@
 import {
+  CALLED_BACK,
+  TAPE,
   EMOTES,
   FIVE,
   CALENDAR,
@@ -160,6 +162,7 @@ import {
 import type { Intent } from "./brain/nlu";
 import { Radio } from "./radio";
 import { WeekLog } from "./recap";
+import { lastNight, type Message } from "./tape";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -180,6 +183,8 @@ export interface EngineIO {
   happenings?: boolean;
   /** Radio Coo (default: like the happenings). */
   radio?: boolean;
+  /** The answering machine (default: like the happenings). */
+  tape?: boolean;
   /** The evenings after work (default: like the happenings). */
   evenings?: boolean;
   /** Writes down what gets played (no names). */
@@ -227,6 +232,8 @@ interface Player {
 }
 
 interface Call {
+  /** Called back: the scheme they talked about on the answering machine. */
+  want?: string;
   id: string;
   /** The caller's memory of this conversation. */
   mind: CallerMind;
@@ -381,6 +388,8 @@ export class GameEngine {
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
+  /** The answering machine. */
+  private tape: Message[] = [];
   /** What happened this week, for the slides after the finale. */
   private log = new WeekLog();
   private radio = new Radio(() => this.io.random());
@@ -795,6 +804,9 @@ export class GameEngine {
       case "five":
         this.onFive(p, msg.to);
         break;
+      case "tape":
+        this.onTape(p, msg.do, msg.id);
+        break;
       case "chair":
         if (this.phase !== "lobby" && this.phase !== "review" && this.phase !== "shop") break;
         if (msg.take === true && !this.players.get(this.chiefId)?.connected) this.chiefId = p.id;
@@ -994,6 +1006,7 @@ export class GameEngine {
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
     this.fived = false;
     this.offers5.clear();
+    this.tape = [];
     this.paulCall = null;
     this.paulWaits = 0;
     if (!this.alone || this.daily) this.paulOffer = [];
@@ -1018,6 +1031,7 @@ export class GameEngine {
     this.tellMotto();
     this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
+    this.fillTape();
     if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
     this.touch();
@@ -1283,7 +1297,8 @@ export class GameEngine {
   private spawnCaller() {
     const now = this.io.now();
     const busy = new Set([...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
-    const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id) && (p.fromDay ?? 1) <= this.day);
+    const waits = new Set(this.tape.map((m) => m.personaId)); // they are waiting for us to call
+    const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id) && !waits.has(p.id) && (p.fromDay ?? 1) <= this.day);
     const guest = this.season && !this.seasonSpawned ? this.world.personas.find((p) => p.season === this.season && !busy.has(p.id)) : undefined;
     // never the same disguise twice in a row
     const baiters = this.world.personas.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
@@ -1351,7 +1366,7 @@ export class GameEngine {
 
   /* ---------------- calls ---------------- */
 
-  private onAnswer(p: Player, callId: string) {
+  private onAnswer(p: Player, callId: string): Call | undefined {
     if (this.happening?.id === "pigeon") return; // she has the receivers
     if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
@@ -1415,6 +1430,7 @@ export class GameEngine {
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
     this.touch();
+    return call;
   }
 
   private onScheme(p: Player, callId: string, schemeId: string) {
@@ -1426,9 +1442,10 @@ export class GameEngine {
     const again = !!memory?.sold.includes(scheme.id);
     call.trust = clamp(call.trust + affinity(call.persona, scheme.id) - (again ? RULES.soldPenalty : 0), 5, 95);
     call.messages.push(this.sys(this.L(`Masche gewählt: «${scheme.title}»`, `Scheme chosen: “${scheme.title}”`)));
+    this.checkWant(p, call, scheme.id);
     const lines = REGULAR_LINES[this.lang === "en" ? "en" : this.voice(call).du ? "du" : "sie"];
     const last = this.world.scheme(again ? scheme.id : (memory?.sold.at(-1) ?? ""));
-    const greet = !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
+    const greet = call.want ? CALLED_BACK[this.lang] : !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
     if (call.pair && !call.regular) call.pair.halves.forEach((h, half) => call.messages.push({ from: "caller", half, text: this.pick(h.persona.lines.greet), at: this.io.now() }));
     else call.messages.push({ from: "caller", ...(call.pair ? { half: 0 } : {}), text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
     if (call.gimmick?.id === "navi") {
@@ -3370,6 +3387,79 @@ export class GameEngine {
     this.touch();
   }
 
+  /* the answering machine */
+  private fillTape() {
+    if (this.day < TAPE.fromDay || this.daily || this.io.tape === false || (this.io.tape === undefined && this.io.happenings === false)) return;
+    this.tape = lastNight({
+      day: this.day,
+      lang: this.lang,
+      players: this.connectedCount,
+      schemes: this.openSchemes,
+      boss: this.world.boss.name,
+      callers: (scheme) =>
+        this.world.personas.filter((p) => {
+          const k = this.known.get(p.id);
+          return !p.baiter && !p.season && !p.gimmick && !p.pair && !p.complaint && (p.fromDay ?? 1) <= this.day && k?.mood !== "angry" && !k?.sold.includes(scheme) && !this.storyOf(p.id) && affinity(p, scheme) >= 0 && !this.queue.some((q) => q.personaId === p.id);
+        }),
+      random: () => this.io.random(),
+    });
+  }
+  private onTape(p: Player, what: unknown, id: unknown) {
+    const m = this.tape.find((x) => x.id === id);
+    if (!m || this.phase !== "day" || this.finale) return;
+    const gone = () => {
+      this.tape = this.tape.filter((x) => x !== m);
+      this.touch();
+    };
+    const tell = (kind: "trap" | "smart" | "hush" | "busy", amount: number) => this.event({ kind: "tape", playerId: p.id, what: kind, name: m.name, amount });
+    if (what === "delete") {
+      gone();
+      if (m.kind === "trap") {
+        this.bucks += TAPE.smart;
+        tell("smart", TAPE.smart);
+      }
+      return;
+    }
+    if (what !== "call" || p.callId || this.isChief(p) || this.happening?.id === "pigeon") return;
+    if (m.kind === "trap") {
+      const cost = Math.min(TAPE.trap, Math.max(0, this.bucks));
+      this.bucks -= cost;
+      gone();
+      tell("trap", cost);
+      this.report("trapped", { p: p.name, t: m.name });
+      this.log.trapped({ id: p.id, name: p.name }, m.name);
+      return;
+    }
+    if (m.kind === "bruno") {
+      this.bucks += TAPE.hush;
+      gone();
+      this.setBoss(this.L("Das hat NIEMAND gehört! Hier, nehmt das, und ZURÜCK an die Telefone!", "NOBODY heard that! Here, take this, and BACK to the phones!"));
+      return tell("hush", TAPE.hush);
+    }
+    const persona = this.world.persona(m.personaId);
+    if (!persona) return gone();
+    // they may have run out of patience and called themselves
+    if (this.calls.some((c) => !c.ended && c.persona.id === persona.id) || this.queue.some((q) => q.personaId === persona.id)) return tell("busy", 0);
+    gone();
+    const now = this.io.now();
+    this.queue.push({ id: `c${++this.seq}`, personaId: persona.id, name: persona.name, tagline: persona.tagline, avatar: persona.avatar, expiresAt: now + 60_000, suspect: false, vip: false, pair: false, claim: undefined, since: now - 60_000, regular: this.known.get(persona.id)?.mood ?? null, story: false });
+    const call = this.onAnswer(p, `c${this.seq}`);
+    if (!call) return;
+    call.want = m.want;
+    call.mind.done.who = true; // they have called Bros Inc. themselves
+    // a moment for this one before the next phone rings
+    if (this.alone) this.nextSpawnAt = Math.max(this.nextSpawnAt, now + 20_000);
+  }
+  /** Was that what they talked about on the tape? */
+  private checkWant(p: Player, call: Call, schemeId: string) {
+    const right = call.want === schemeId;
+    if (!call.want || (!right && isCustom(schemeId))) return;
+    const by = right ? TAPE.right : -TAPE.wrong;
+    call.trust = clamp(call.trust + by, 5, 95);
+    call.messages.push(this.sys(right ? this.L(`📼 Genau darum ging es auf dem Band! (+${TAPE.right})`, `📼 That's exactly what the message was about! (+${TAPE.right})`) : this.L(`📼 Auf dem Band ging es um etwas anderes. (−${TAPE.wrong})`, `📼 The message was about something else. (−${TAPE.wrong})`)));
+    this.event({ kind: "tape", playerId: p.id, what: right ? "right" : "wrong", name: call.persona.name, amount: by });
+  }
+
   /* gestures: only fun, but not too much of it */
   private offers5 = new Map<string, { to: string; at: number }>();
   private fived = false;
@@ -3833,6 +3923,7 @@ export class GameEngine {
       radio: this.phase === "day" ? this.onAir : null,
       contest: this.contest && this.phase === "day" ? { emoji: this.contest.word.emoji, word: this.contest.word.word[this.lang], prize: this.contest.prize, until: this.contest.until } : null,
       omen: this.phase === "day" && !this.finale ? this.omen : null,
+      tape: this.phase === "day" && !this.finale ? this.tape.map(({ id, name, avatar, emoji, text, time, personaId }) => ({ id, name, avatar, emoji, text, time, voice: personaId || "narrator" })) : [],
       evening: this.evening && this.phase === "evening" ? {
         id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days,
         votes: this.evening.def.choices.map((_, i) => [...this.evening!.votes].filter(([, v]) => v === i).map(([id]) => id)),

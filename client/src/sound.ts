@@ -126,6 +126,10 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** "Beep", says the answering machine. */
+  beep() {
+    tone(880, 0, 0.28, "sine", 0.05);
+  },
   /** Two hands meet. */
   clap() {
     noise(0, 0.09, 1800, 0.22, 0.8);

@@ -105,6 +105,7 @@ import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
 import { mountEvening } from "./evening";
 import { showRecap } from "./recap";
+import { closeTape, playTape, tapePanel } from "./tape";
 import { bookHtml, markRead, meet, unread } from "./handbook";
 import { mountRepair } from "./repair";
 import { mountSwap } from "./swap";
@@ -578,6 +579,18 @@ function onEvent(e: GameEvent) {
     case "emote": {
       const x = EMOTES.find((y) => y.id === e.id);
       if (x && (moveBro(e.playerId, x.id, x.emoji) || mine)) sfx.tap();
+      break;
+    }
+    case "tape": {
+      const n = esc(e.name);
+      if (e.what === "trap") {
+        sfx.oops();
+        toast(`🪤 ${L(`${who} ist auf «${n}» hereingefallen. Ein Callcenter! ${e.amount ? `−${e.amount} BB` : "Zum Glück ist die Kasse leer."}`, `${who} fell for “${n}”. A call centre! ${e.amount ? `−${e.amount} BB` : "Luckily, the till is empty."}`)}`, "bad");
+      } else if (e.what === "smart") toast(`🗑️ ${L(`${n}? Durchschaut! +${e.amount} BB`, `${n}? Saw right through it! +${e.amount} BB`)}`, "good");
+      else if (e.what === "hush") {
+        sfx.cash();
+        toast(`🤫 ${L(`Bruno zahlt ${who} Schweigegeld: +${e.amount} BB`, `Bruno pays ${who} hush money: +${e.amount} BB`)}`, "good");
+      } else if (e.what === "busy" && mine) toast(L(`☎️ Besetzt: ${n} telefoniert gerade.`, `☎️ Engaged: ${n} is on the phone right now.`));
       break;
     }
     case "five": {
@@ -1489,7 +1502,7 @@ function officeView() {
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
   // who is ringing always comes first; on a small phone everything else would push them off the screen
-  const around = `${onAirStrip()}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
+  const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? mottoPanel() : ""}`;
   return `<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
@@ -2599,6 +2612,21 @@ stage.addEventListener("click", async (e) => {
       cooledAt = now();
       send({ t: "cool" });
       tickTimers();
+      break;
+    case "tape":
+      if (v) playTape(v, S?.tape ?? [], S?.lang ?? uiLang());
+      else closeTape();
+      render();
+      break;
+    case "tapecall":
+      hush();
+      closeTape();
+      send({ t: "tape", do: "call", id: v });
+      break;
+    case "tapedel":
+      hush();
+      closeTape();
+      send({ t: "tape", do: "delete", id: v });
       break;
     case "bro":
       // my own Bro makes a gesture, everybody else gets a high five

@@ -898,7 +898,7 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone { position: fixed; }
 .phone #stage { left: 0; top: 0; transform-origin: 0 0; }
 .phone .btn { min-height: 42px; }
-.phone .btn.xs { min-height: 34px; }
+.phone .btn.xs { min-height: 38px; }
 .phone .chip { padding-top: 4px; padding-bottom: 4px; }
 .phone .input { font-size: 17px; }
 .phone .toasts, .phone [data-screen="day"] .toasts { left: 10px; right: 10px; top: 10px; bottom: auto; transform: none; max-width: none; align-items: center; }
@@ -939,7 +939,7 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone .top .quota { grid-column: 1 / -1; grid-row: 2; }
 .phone .top .quota .bar { height: 22px; }
 .phone .top .quota .display { font-size: 15px !important; }
-.phone .top .btn.xs { min-height: 32px; padding: 2px 8px; }
+.phone .top .btn.xs { min-height: 37px; padding: 2px 8px; }
 .phone .day { left: 8px; right: 8px; top: 100px; bottom: 74px; display: block; }
 .phone .day > * { position: absolute; inset: 0; display: none; }
 .phone .day[data-tab="main"] > .center, .phone .day[data-tab="card"] > .col:first-child, .phone .day[data-tab="chat"] > .col:first-child { display: flex; }
@@ -1808,7 +1808,7 @@ body.phone.at-train::before { animation: none; }
 .book .at { background: var(--mustard); box-shadow: var(--shadow-s); }
 .ask { flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font: 900 13px/1 "Nunito", system-ui, sans-serif; cursor: pointer; vertical-align: middle; position: relative; }
 .ask::after { content: ""; position: absolute; inset: -8px; }
-.phone .ask { width: 32px; height: 32px; font-size: 15px; }
+.phone .ask { width: 36px; height: 36px; font-size: 15px; }
 .bookbtn { position: relative; }
 .bookbtn i { position: absolute; right: -7px; top: -8px; min-width: 18px; background: var(--pink); color: #fff; border: 2px solid var(--ink); border-radius: 99px; font: 900 11px/15px "Nunito", system-ui, sans-serif; padding: 0 3px; }
 .phone .book { grid-template-columns: 1fr; }
@@ -1888,3 +1888,29 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 .em-sleep > svg { animation: em-sleep 2.2s ease-in-out; } @keyframes em-sleep { 30%, 80% { transform: rotate(16deg) translateY(4px); } }
 .em-five > svg { animation: em-five .55s ease-out 2; } @keyframes em-five { 40% { transform: translateY(-18px) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { [class*="em-"] > svg { animation: none; } }
+
+/* the answering machine */
+.tape { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: #efe6ff; border: 3px solid var(--ink); border-radius: 16px; padding: 8px 14px; margin-bottom: 14px; box-shadow: var(--shadow-s); }
+.tape > span { line-height: 0; flex: none; }
+.tape > div:not(.tp-btns) { flex: 1; min-width: 0; }
+.tape b { font: 400 18px "Lilita", system-ui, sans-serif; display: flex; align-items: center; gap: 8px; }
+.tape b small { font: 800 12.5px "Nunito", system-ui, sans-serif; color: var(--muted); }
+.tape p { margin: 2px 0 0; font-size: 14.5px; font-weight: 700; }
+.tp-text { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 7px 11px; margin-top: 6px !important; line-height: 1.35; }
+.tp-face { line-height: 0; } .tp-em { font-size: 30px; line-height: 1; font-style: normal; }
+.tp-btns { display: flex; gap: 8px; flex-basis: 100%; justify-content: flex-end; }
+.tp-box .led { animation: led 1.2s steps(2) infinite; }
+@keyframes led { 50% { opacity: .25; } }
+.tp-box.spin .reel { animation: reel 2.4s linear infinite; }
+@keyframes reel { to { transform: rotate(360deg); } }
+.phone .tape { padding: 9px 10px; gap: 8px 10px; }
+.phone .tape .tp-box { width: 57px; height: 38px; }
+.phone .tape b { font-size: 16px; }
+.phone .tape .btn .lbl { display: none; }
+.phone .tape > .btn { min-width: 46px; }
+.phone .tape.open > div:not(.tp-btns) { flex-basis: 100%; order: 1; }
+.phone .tape.open > span { position: absolute; right: 10px; top: 8px; }
+.phone .tape.open { position: relative; }
+.phone .tape.open .tp-btns { order: 2; }
+.phone .tp-btns .btn { flex: 1; font-size: 14px; padding: 4px 6px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tp-box .led, .tp-box.spin .reel { animation: none; } }

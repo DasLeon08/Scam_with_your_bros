@@ -25,7 +25,7 @@ export const RADIO = {
 };
 
 /** Things that really happened. {p} = who, {c} = the caller, {t} = what it was about, {n} = a number. */
-export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund";
+export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund" | "trapped";
 type T = Record<Lang, string>;
 const t = (de: string, en: string): T => ({ de, en });
 
@@ -66,6 +66,10 @@ export const REPORTS: Record<Moment, T[]> = {
   busted: [t("Der Blumenladen im zweiten Stock musste schliessen. Er hatte acht Minuten geöffnet. Wir werden ihn vermissen.", "The flower shop on the second floor had to close. It was open for eight minutes. We shall miss it.")],
   hack: [t("{p} hat den Computer von {c} aufgeräumt. Unaufgefordert. So sind sie, die Bros.", "{p} tidied up {c}'s computer. Without being asked. That's the Bros for you.")],
   calmed: [t("Historischer Moment: Reklamations-Rita ist zufrieden. {p} hat es geschafft. Bitte schauen Sie nach, ob der Himmel noch oben ist.", "Historic moment: Complaints Rita is content. {p} did it. Please check whether the sky is still up.")],
+  trapped: [
+    t("Eilmeldung: Ein Callcenter ist auf ein Callcenter hereingefallen. {p} hat bei «{t}» zurückgerufen. Wir lachen nicht. Doch, wir lachen.", "Breaking news: a call centre has fallen for a call centre. {p} called back “{t}”. We aren't laughing. Yes, we are."),
+    t("{p} hat zurückgerufen. Bei «{t}». Freiwillig! Gurr. Meine Küken haben das durchschaut, und die sind noch im Ei.", "{p} called back. “{t}”, of all people. Voluntarily! Coo. My chicks saw through it, and they're still in the egg."),
+  ],
   refund: [t("Reklamations-Rita hat sich {n} Bro-Bucks zurückgeholt. Der Brüllton war bis ins Studio zu hören. Meine Eier wackeln noch.", "Complaints Rita got {n} Bro-Bucks back. We could hear the shouting in the studio. My eggs are still wobbling.")],
   won: [t("Das Wort der Stunde hat {p} geknackt! Der Preis wird in Scheinen ausgezahlt. Leider nicht in Bröseln.", "{p} got the word of the hour! The prize is paid in notes. Not in crumbs, unfortunately.")],
 };

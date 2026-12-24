@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 40 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 42 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -195,6 +195,11 @@ passiert ist. Mitgeschrieben wird in `server/src/recap.ts`, die Texte stehen in 
 **🙌 Gesten und High Five.** Wer im Büro oder in der Lobby auf den eigenen Bro tippt, lässt ihn winken, tanzen oder
 einschlafen. Ein Tipp auf einen Freund hebt die Hand: Schlägt der andere innert 10 Sekunden zurück, freuen sich beim ersten
 Mal pro Schicht alle Anrufer mit (+3 Vertrauen). Alleine schlägt Paul ein, wenn er trifft.
+
+**📼 Anrufbeantworter (ab Tag 2).** Am Morgen warten drei Nachrichten von gestern Nacht. Wer gerade nichts zu tun hat, hört
+sie ab und ruft selbst zurück. Zwei Leute brauchen Hilfe, sagen aber nur durch die Blume, wobei: Die passende Masche gibt
++12 Vertrauen, jede andere −8. Die dritte Nachricht ist ein Schwindler, der für einmal die Bros hereinlegen will (löschen!),
+oder Bruno, der sich aufs Telefon gesetzt hat (er zahlt Schweigegeld). Texte: `shared/src/tape.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -458,6 +463,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Anrufbeantworter:** Abhören, einen Schwindler löschen und mit der richtigen Masche zurückrufen, am Handy.
 - **Gesten:** Tanzen in der Lobby und ein High Five zwischen Computer und Handy.
 - **Rückblick:** Durch die Bilder der Woche blättern, am Handy.
 - **Kalender:** Zu zweit ein Blatt abreissen, und der VIP-Dienstag beginnt.

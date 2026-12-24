@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-24. **📼 Anrufbeantworter:** Am Morgen blinken Nachrichten von gestern Nacht. Wer gerade nichts zu tun hat, hört sie ab und ruft
-    selbst zurück. Füllt die Lücken, wenn man alleine spielt und nichts klingelt.
 25. **🎹 Warteschleifen-Komponist:** Ein kleines Notenraster, an dem alle gleichzeitig klicken. Die Melodie läuft danach wirklich
     in der Warteschleife, und je nach Klang warten die Anrufer länger oder kommen fröhlicher durch.
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch ein absurdes Telefonmenü.
@@ -32,7 +30,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 40 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 42 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -62,6 +60,8 @@ es, ohne etwas zu lesen?
   letzten Worten und dem Satz des Grauens. Nur echte Momente aus eurem Spiel.
 - **🙌 Gesten und High Five** · auf den eigenen Bro tippen: winken, tanzen, lachen, einschlafen. Auf einen Freund tippen: High
   Five. Das erste pro Schicht gibt allen Anrufern +3 Vertrauen. Alleine schlägt Paul ein (oder trifft die Lampe).
+- **📼 Anrufbeantworter** · ab Tag 2: drei Nachrichten von gestern Nacht abhören und selbst zurückrufen. Man muss heraushören,
+  welche Masche passt. Eine Nachricht ist ein Schwindler (löschen) oder Bruno, der versehentlich angerufen hat.
 
 ## Runden für Fehler, Tempo und Handy
 

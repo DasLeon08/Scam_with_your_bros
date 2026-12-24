@@ -433,6 +433,20 @@ export interface Ending {
   recap: Slide[];
 }
 
+/** A message on the answering machine. Nobody says whether it's a trap. */
+export interface TapeView {
+  id: string;
+  name: string;
+  /** A caller's portrait, "boss", or "" (then the emoji is shown). */
+  avatar: string;
+  emoji: string;
+  text: string;
+  /** Minutes after midnight. */
+  time: number;
+  /** Who reads it aloud. */
+  voice: string;
+}
+
 /** Today's bonus task for the team. */
 export interface Mission {
   emoji: string;
@@ -574,6 +588,8 @@ export interface RoomState {
   contest: { emoji: string; word: string; prize: number; until: number } | null;
   /** What yesterday evening means for today's shift. */
   omen: Effect | null;
+  /** What is on the answering machine. */
+  tape: TapeView[];
   /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
   cabinet: { id: string; worth: number; price: number }[];
   /** What she is looking for today. */
@@ -661,6 +677,8 @@ export type ClientMsg =
   /** A gesture; or a high five for somebody (a player id, or "paul"). */
   | { t: "emote"; id: string }
   | { t: "five"; to: string }
+  /** The answering machine: call back or throw away. */
+  | { t: "tape"; do: "call" | "delete"; id: string }
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
@@ -726,6 +744,8 @@ export type GameEvent =
   | { kind: "emote"; playerId: string; id: EmoteId }
   /** hit: both hands met; missed: Paul hit the lamp; otherwise it's only an offer. bonus: trust for all callers. */
   | { kind: "five"; playerId: string; to: string; hit: boolean; missed?: boolean; bonus: number }
+  /** The answering machine: fell for a swindler, saw through one, got hush money from Bruno, or knew (not) what it was about. */
+  | { kind: "tape"; playerId: string; what: "trap" | "smart" | "hush" | "right" | "wrong" | "busy"; name: string; amount: number }
   | { kind: "filtered" }
 
 export type ServerMsg =
