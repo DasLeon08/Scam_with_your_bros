@@ -1,4 +1,9 @@
 import {
+  mottoCheck,
+  mottoDef,
+  mottoText,
+  pickMotto,
+  type Motto,
   FURNITURE,
   TASK,
   VOLCANO,
@@ -140,6 +145,8 @@ interface Player {
   week: WeekScore | null;
   /** When they last fanned the volcano. */
   lastCool: number;
+  /** How often they followed the motto today. */
+  mottos: number;
   /** Minigames still to come before one repeats. */
   games: HackKind[];
   /** Left on purpose: whoever comes back with this name gets the seat again. */
@@ -185,6 +192,8 @@ interface Call {
   /** When it was picked up, and whether the caller already loved us once (daily task). */
   since: number;
   loved: boolean;
+  /** What already counted for the motto: rhymes, animals … */
+  mottoUsed: Set<string>;
   /** On the moon: seconds nobody has said anything. */
   quiet: number;
 }
@@ -311,6 +320,10 @@ export class GameEngine {
   private duos = 0;
   private difficulty: Difficulty = "normal";
   private dayBest: BestLine | null = null;
+  /** The motto of the day (from the second day on), and how often it was followed. */
+  private motto: Motto | null = null;
+  private lastMotto = "";
+  private mottoHits = 0;
   private startedAt = 0;
   private most = 0;
   private lastSeen = 0;
@@ -456,6 +469,7 @@ export class GameEngine {
       phone: hello.phone === true,
       week: cleanWeek(hello.week, dateOf(this.io.now())),
       lastCool: 0,
+      mottos: 0,
       games: [],
       left: false,
       goneAt: 0,
@@ -758,7 +772,9 @@ export class GameEngine {
     for (const p of this.players.values()) {
       p.stats = emptyStats();
       p.callId = null;
+      p.mottos = 0;
     }
+    this.pickMotto();
     this.duos = 0;
     this.dayBest = null;
     this.deals = 0;
@@ -769,16 +785,36 @@ export class GameEngine {
     if (this.daily) {
       this.setBoss(this.L(`Die Schicht des Tages! Alle auf der Welt haben heute dieselben Anrufer. Quote: ${this.quota}!`, `The shift of the day! Everyone in the world gets the same callers today. Quota: ${this.quota}!`));
       this.systemChat(this.L("📅 Die Schicht des Tages beginnt.", "📅 The shift of the day begins."));
+      this.tellMotto();
       if (this.alone) this.systemChat(this.world.intern.hello);
       this.pickMole(now);
       return this.touch();
     }
     this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
+    this.tellMotto();
     if (this.alone) this.systemChat(this.world.intern.hello);
     if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
     this.touch();
+  }
+
+  /** The first day has none: there is enough to learn. The shift of the day has the same one for everybody. */
+  private pickMotto() {
+    this.mottoHits = 0;
+    this.motto = null;
+    if (this.daily) {
+      const { motto, mottoPick } = this.daily;
+      this.motto = pickMotto(this.lang, () => mottoPick, "", motto);
+    } else if (this.day >= 2) {
+      this.motto = pickMotto(this.lang, () => this.io.random(), this.lastMotto);
+      this.lastMotto = this.motto.id;
+    }
+  }
+  private tellMotto() {
+    if (!this.motto) return;
+    const { emoji, name, trust } = mottoDef(this.motto.id);
+    this.systemChat(`${emoji} ${this.L("Motto des Tages", "Motto of the day")}: ${name[this.lang]}. ${mottoText(this.motto, this.lang)} (+${trust})`);
   }
 
   private endDay() {
@@ -844,6 +880,8 @@ export class GameEngine {
     give(top("hacks"), this.L("💻 Hacker-Hamster", "💻 Hacker Hamster"));
     give(top("tips"), this.L("🤫 Souffleur des Tages", "🤫 Whisperer of the Day"));
     give(top("handovers"), this.L("🔀 Vermittlungs-Ass", "🔀 Switchboard Ace"));
+    const poet = rows.filter((p) => p.mottos >= 3).sort((a, b) => b.mottos - a.mottos)[0] ?? null;
+    give(poet, this.L("🎭 Motto-Meister", "🎭 Motto Master"));
     for (const p of rows) if (p.stats.baited > 0) give(p, this.L("🐱 Katzen-Abonnent", "🐱 Cat Subscriber"));
     give(top("hangups"), this.L("😤 Meist aufgelegt", "😤 Most Hung Up On"));
 
@@ -855,6 +893,10 @@ export class GameEngine {
     const whisperer = top("tips");
     if (whisperer && notes.length < 3) notes.push(`+ ${whisperer.name}: ${this.L("Super Flüster-Tipps!", "Great whispered tips!")}`);
     if (this.mission) notes.unshift(this.mission.done ? `+ ${this.L("Tagesaufgabe geschafft", "Daily task done")}: +${this.mission.reward} Bro-Bucks` : `− ${this.L("Tagesaufgabe verpasst", "Daily task missed")}: ${this.missionTitle()}`);
+    if (this.motto && this.mottoHits) {
+      const { emoji, name } = mottoDef(this.motto.id);
+      notes.splice(1, 0, `+ ${emoji} ${name[this.lang]}: ${this.mottoHits}× ${this.L("eingehalten", "followed")}`);
+    }
     const victim = rows.find((p) => p.stats.baited > 0);
     if (victim) notes.push(`− ${victim.name}: ${this.L("Bitte keine Katzen mehr abonnieren.", "No more cat subscriptions, please.")}`);
     const hung = top("hangups");
@@ -885,7 +927,7 @@ export class GameEngine {
       daily: this.daily ? { date: this.daily.date, team: this.crewSize, calls: this.outcomes } : undefined,
     };
     if (!this.daily) this.wallet += this.bucks;
-    this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, secs: this.shiftSeconds });
+    this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, motto: this.motto?.id ?? "", mottos: this.mottoHits, secs: this.shiftSeconds });
     this.chief = null;
     this.phase = "review";
     this.handOutSave();
@@ -1082,6 +1124,7 @@ export class GameEngine {
       quiet: 0,
       since: now,
       loved: false,
+      mottoUsed: new Set(),
     });
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
@@ -1227,6 +1270,17 @@ export class GameEngine {
       if (this.owned.includes("disco")) {
         delta += FURNITURE.disco;
         extra.push(this.L("+ Discokugel 🪩", "+ disco ball 🪩"));
+      }
+    }
+    if (this.motto && !this.finale) {
+      const key = mottoCheck(this.motto, text, { lang: this.lang, caller: persona.name, used: call.mottoUsed });
+      if (key !== null) {
+        const { emoji, name, trust } = mottoDef(this.motto.id);
+        if (key) call.mottoUsed.add(key);
+        this.mottoHits++;
+        p.mottos++;
+        delta += trust;
+        extra.push(`+ ${name[this.lang]} ${emoji}`);
       }
     }
     if (this.happening?.id === "coffee") {
@@ -2291,6 +2345,7 @@ export class GameEngine {
       quiet: 0,
       since: now,
       loved: true,
+      mottoUsed: new Set(),
     };
     this.calls.push(call);
     talker.callId = call.id;
@@ -2681,6 +2736,7 @@ export class GameEngine {
       summary: c.ended ? summarize(c.mind) : undefined,
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
+      mottoUsed: [...c.mottoUsed],
       drifting: !c.ended && this.at("moon") && !this.finale && c.quiet >= (this.owned.includes("boots") ? MOON.graceBoots : MOON.grace),
       role: c.role && { id: c.role.def.id, emoji: c.role.def.emoji, title: c.role.title, fit: c.role.fit, playerId: c.role.playerId },
       offer: c.offer && { role: { id: c.offer.def.id, emoji: c.offer.def.emoji, title: c.offer.title }, byId: c.offer.byId, endsAt: c.offer.endsAt },
@@ -2743,6 +2799,7 @@ export class GameEngine {
       branch: this.daily ? "office" : this.branch,
       waveAt: this.phase === "day" && !this.finale ? this.waveAt : 0,
       eruptsAt: this.phase === "day" && !this.finale ? this.eruptsAt : 0,
+      motto: this.motto && this.phase === "day" && !this.finale ? { ...this.motto, hits: this.mottoHits } : null,
       game: this.game,
     };
   }

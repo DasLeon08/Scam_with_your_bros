@@ -1,5 +1,6 @@
 /** The shift of the day: the same callers, schemes, task and events for everyone, decided by the date alone. */
 import { MISSIONS, PERSONAS, SCHEMES, type MissionDef } from "./content";
+import { MOTTOS, type Motto } from "./mottos";
 import type { HappeningId } from "./protocol";
 import { HAPPENINGS } from "./rules";
 
@@ -14,6 +15,9 @@ export interface DailyPlan {
   vip: number;
   schemes: string[];
   mission: MissionDef["id"];
+  motto: Motto["id"];
+  /** Picks the word or the key of the motto (0–1), in whatever language the room speaks. */
+  mottoPick: number;
   /** at: share of the shift (0–1). */
   events: { at: number; id: HappeningId }[];
 }
@@ -60,7 +64,7 @@ export function dailyPlan(date: string): DailyPlan {
   let vip = 1 + Math.floor(random() * 5);
   while (PERSONAS.find((p) => p.id === callers[vip])!.baiter) vip++;
   const events = shuffle(Object.keys(HAPPENINGS) as HappeningId[]).slice(0, 2);
-  return {
+  const plan = {
     date,
     callers: callers.slice(0, DAILY.callers),
     vip,
@@ -68,4 +72,6 @@ export function dailyPlan(date: string): DailyPlan {
     mission: shuffle(MISSIONS.filter((m) => !m.team && m.id !== "vip").map((m) => m.id))[0],
     events: events.map((id, i) => ({ at: 0.25 + i * 0.35 + random() * 0.15, id })),
   };
+  // last, so that everything above stays the same for a date
+  return { ...plan, motto: MOTTOS[Math.floor(random() * MOTTOS.length)].id, mottoPick: random() };
 }

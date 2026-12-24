@@ -8,6 +8,7 @@ import type { HornId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
 import type { DuoRole } from "./duo";
+import type { Motto } from "./mottos";
 import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
@@ -136,6 +137,8 @@ export interface CallView {
   duo: DuoView | null;
   /** On the moon: too quiet, the caller is floating away. */
   drifting: boolean;
+  /** Rhymes, animals … that already counted for the motto in this call. */
+  mottoUsed: string[];
 }
 
 export interface DuoView {
@@ -463,6 +466,8 @@ export interface RoomState {
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
+  /** The motto of the day, and how often the team followed it. */
+  motto: (Motto & { hits: number }) | null;
   finale: FinaleView | null;
   ending: Ending | null;
   /** The next shift is the finale. */

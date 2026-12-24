@@ -132,6 +132,12 @@ verkaufen ist schwer (−15).
 **Tagesaufgabe:** Jeden Tag gibt es eine von 19 Zusatzaufgaben fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
 verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 
+**🗓️ Motto des Tages:** Ab Tag 2 (und in der Schicht des Tages) gilt für die ganze Schicht eine von elf Regeln, die ändert,
+*wie* man redet: reimen, nur Fragen stellen, höchstens fünf Wörter, ein Wort unterbringen, wie Piraten reden, ohne den
+Buchstaben U schreiben … Jeder Satz, der sich daran hält, bringt 3 bis 7 Vertrauen extra; derselbe Reim und dasselbe Tier
+zählen pro Gespräch nur einmal. Der runde Knopf neben dem Eingabefeld leuchtet schon beim Tippen auf, wenn es passt:
+Server und Browser benutzen dieselbe Prüfung (`shared/src/mottos.ts`).
+
 **Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 600 Bro-Bucks alleine, 1000 zu zweit
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
@@ -352,6 +358,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Motto des Tages:** Der Knopf leuchtet beim Tippen, der Satz zählt, die Bewertung erwähnt es.
 - **Vulkan und Einrichtung:** Kaufen, aufstellen, fächeln, Ausbruch; am Handy während der Fasnacht.
 - **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
   dürfen in der Statistik keine Namen stehen.

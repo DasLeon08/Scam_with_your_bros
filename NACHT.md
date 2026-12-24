@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-1. **🗓️ Tagesmotto:** Ab Tag 2 gilt für die ganze Schicht eine Regel, die ändert, *wie* man redet: Reim-Tag, Fragen-Tag,
-   Flüster-Tag, Wort des Tages … Ereignisse dauern Sekunden, das Motto prägt den ganzen Tag.
 2. **🎓 Fortbildungen:** Nach jeder Schicht eine von drei Karten wählen, gratis, aber mit Haken. So wird jedes Spiel anders.
 3. **🧰 Technischer Notdienst:** Neuer Modus ab 2 Bros. Einer sieht das kaputte Gerät eines Kunden, die anderen haben nur das
    Handbuch. Man muss miteinander reden. Alleine liest Paul das Handbuch vor.
@@ -32,7 +30,8 @@ es, ohne etwas zu lesen?
 
 ## Erledigt
 
-(noch nichts)
+- **🗓️ Motto des Tages** · ab Tag 2 eine von elf Regeln fürs Reden (reimen, nur Fragen, ohne «U» …). Der runde Knopf neben
+  dem Eingabefeld leuchtet, sobald es passt. *Ausprobieren: Tag 1 beenden, Tag 2 starten.*
 
 ## Fragen an Leon
 

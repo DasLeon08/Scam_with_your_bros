@@ -2,6 +2,9 @@ import "./style.css";
 import {
   BRANCHES,
   SHIP,
+  mottoCheck,
+  mottoDef,
+  mottoText,
   VOLCANO,
   heatAt,
   isBranch,
@@ -939,6 +942,7 @@ function mountDay(): Mounted {
         ${placePanel()}
         ${happeningPanel()}
         ${missionPanel()}
+        ${mottoPanel()}
         ${suspectPanel()}
         <div class="panel team ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
           .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${s.finale?.nextId === p.id ? "⏭️ " : ""}${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
@@ -946,7 +950,7 @@ function mountDay(): Mounted {
         ${bossTick()}`;
       // a busy day: Bruno makes room first, then the daily task, then the team list
       const side = $("#side")!;
-      if (!phone) for (const extra of [".boss-tick", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
+      if (!phone) for (const extra of [".boss-tick", ".motto", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
       phoneTabs(key, !!target);
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
@@ -1066,6 +1070,31 @@ function missionPanel() {
   const m = S!.mission;
   if (!m) return "";
   return `<div class="panel mission ${m.done ? "done" : ""}"><b>${m.done ? "✅" : m.emoji} ${L("Tagesaufgabe", "Daily task")} <span class="t">+${m.reward}</span></b><span>${esc(m.title)}</span><div class="bar"><i style="width:${(m.progress / m.goal) * 100}%"></i><span>${m.done ? L("Geschafft!", "Done!") : `${m.progress} / ${m.goal}`}</span></div></div>`;
+}
+
+/** The motto of the day: what it is, and how often you followed it. */
+function mottoPanel() {
+  const m = S!.motto;
+  if (!m) return "";
+  const def = mottoDef(m.id);
+  const example = def.example[S!.lang];
+  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}</div>`;
+}
+/** Next to the input: lights up as soon as what you type follows the motto. */
+function mottoLive() {
+  const el = $<HTMLButtonElement>("#motto-live");
+  if (!el) return;
+  const m = S?.motto;
+  const c = myCall();
+  el.hidden = !m || !c;
+  if (!m || !c) return;
+  const text = $<HTMLInputElement>("#say")?.value ?? "";
+  const ok = !!text.trim() && mottoCheck(m, text, { lang: S!.lang, caller: c.name, used: new Set(c.mottoUsed) }) !== null;
+  const def = mottoDef(m.id);
+  el.classList.toggle("ok", ok);
+  el.innerHTML = `${def.emoji}${ok ? "<i>✔</i>" : ""}`;
+  el.title = `${def.name[uiLang()]}: ${mottoText(m, uiLang())}`;
+  el.setAttribute("aria-label", `${el.title} ${ok ? L("Eingehalten!", "Followed!") : ""}`);
 }
 
 function callerCard(c: CallView) {
@@ -1244,7 +1273,7 @@ function officeView() {
   const s = S!;
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
-  return `${phone && S!.branch === "volcano" ? placePanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `${phone && S!.branch === "volcano" ? placePanel() : ""}${phone ? mottoPanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
@@ -1333,7 +1362,7 @@ function callSkeleton() {
     <div class="composer">
       <div class="typing" id="typing"></div>
       <div class="sugg" id="sugg"></div>
-      <form class="row" data-form="say" autocomplete="off"><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
+      <form class="row" data-form="say" autocomplete="off"><button type="button" class="motto-live" id="motto-live" data-act="motto" hidden></button><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
     </div>`;
 }
 
@@ -1375,6 +1404,7 @@ function updateCall(c: CallView) {
   if (pickRole && (pickRole !== c.id || c.role || c.offer)) pickRole = "";
   if (pickDuo && (pickDuo !== c.id || c.duo)) pickDuo = "";
   $("#sugg")!.innerHTML = c.offer ? holdView(c) : pickRole ? rolePicker(c) : pickDuo ? roleChoice(c.id, L("Welche Rolle spielst du?", "Which role do you play?")) : chips.join("");
+  mottoLive();
   box.scrollTop = box.scrollHeight; // only now: the suggestions decide how much room is left
   const dark = S?.happening?.id === "blackout";
   const stolen = S?.happening?.id === "pigeon";
@@ -2083,6 +2113,11 @@ stage.addEventListener("click", async (e) => {
       send({ t: "settings", difficulty: next });
       break;
     }
+    case "motto": {
+      const m = S?.motto;
+      if (m) toast(`${mottoDef(m.id).emoji} ${mottoDef(m.id).name[uiLang()]}: ${mottoText(m, uiLang())} (+${mottoDef(m.id).trust})`);
+      break;
+    }
     case "hintok":
       closeHint(v);
       showHint();
@@ -2159,6 +2194,7 @@ stage.addEventListener("click", async (e) => {
         input.value = (v.includes(" ") && v.length > 24 ? v : `${input.value.trim()} ${v}`.trim()).slice(0, 220);
         if (!phone) input.focus();
         showHint();
+        mottoLive();
       }
       break;
     }
@@ -2423,7 +2459,11 @@ window.addEventListener("keydown", (e) => {
 });
 
 // typed something: Paul points to the next button
-stage.addEventListener("input", (e) => (e.target as HTMLElement).id === "say" && showHint());
+stage.addEventListener("input", (e) => {
+  if ((e.target as HTMLElement).id !== "say") return;
+  showHint();
+  mottoLive();
+});
 
 // Toki: "Invite friends" before a room exists opens one; the Toki name fills in the name field
 onTokiHost(() => void createAndJoin());

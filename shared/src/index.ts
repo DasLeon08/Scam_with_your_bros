@@ -16,6 +16,7 @@ export * from "./branches";
 export * from "./daily";
 export * from "./difficulty";
 export * from "./duo";
+export * from "./mottos";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

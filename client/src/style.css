@@ -1251,3 +1251,17 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .desks { flex: 1 1 100%; }
 .moves b { flex: 1 1 100%; text-align: right; }
 .phone .moves b { text-align: center; }
+
+/* ---------------- the motto of the day ---------------- */
+.motto { padding: 8px 12px; display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; font-weight: 700; background: #fff0b8; }
+.motto b { font: 400 16px "Lilita", system-ui, sans-serif; display: flex; gap: 6px; }
+.motto .t { margin-left: auto; color: var(--teal); }
+.motto i { font-size: 11.5px; color: var(--muted); }
+.motto small { font-weight: 900; color: var(--teal); }
+.motto-live { position: relative; flex: none; width: 42px; height: 42px; border: 3px solid var(--ink); border-radius: 50%; background: #e9e2d2; font: 20px/1 system-ui, sans-serif; padding: 0; cursor: pointer; filter: grayscale(1); opacity: .75; }
+.motto-live[hidden] { display: none; }
+.motto-live.ok { background: var(--mint); filter: none; opacity: 1; animation: boing .4s ease-out; }
+.motto-live i { position: absolute; right: -6px; top: -6px; width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); font: 900 11px/15px system-ui, sans-serif; }
+.phone .motto { margin-bottom: 8px; box-shadow: none; }
+.phone .motto-live { width: 38px; height: 38px; }
+@media (prefers-reduced-motion: reduce) { .motto-live.ok { animation: none; } }
