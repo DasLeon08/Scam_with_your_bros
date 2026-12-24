@@ -1792,3 +1792,24 @@ body.phone.at-train::before { animation: none; }
 .around > * { margin: 0 !important; }
 .around .air-strip { display: grid; gap: 7px; justify-items: start; }
 .around .air-strip > * { margin: 0; }
+
+/* the handbook */
+.modal.handbook { text-align: left; width: 940px; max-width: 94%; max-height: 92%; overflow-y: auto; display: grid; gap: 8px; align-content: start; padding: 20px 26px; }
+.handbook h2 small { font: 800 13px "Nunito", system-ui, sans-serif; color: var(--muted); margin-left: 8px; }
+.handbook h4 { margin: 8px 0 0; font: 400 19px "Lilita", system-ui, sans-serif; }
+.book { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.book article { display: flex; gap: 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 9px 13px; }
+.book article > span { font-size: 34px; line-height: 1.1; flex: none; }
+.book b { font: 400 17px "Lilita", system-ui, sans-serif; }
+.book b i { font: 900 10.5px "Nunito", system-ui, sans-serif; background: var(--pink); color: #fff; border-radius: 99px; padding: 1px 7px; vertical-align: 2px; }
+.book p { margin: 1px 0 0; font-size: 13px; line-height: 1.32; font-weight: 700; color: #4a4260; }
+.book .new { background: #fff6d6; }
+.book .at { background: var(--mustard); box-shadow: var(--shadow-s); }
+.ask { width: 18px; height: 18px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font: 900 11px/1 "Nunito", system-ui, sans-serif; cursor: pointer; vertical-align: 2px; position: relative; }
+.ask::after { content: ""; position: absolute; inset: -11px; }
+.bookbtn { position: relative; }
+.bookbtn i { position: absolute; right: -7px; top: -8px; min-width: 18px; background: var(--pink); color: #fff; border: 2px solid var(--ink); border-radius: 99px; font: 900 11px/15px "Nunito", system-ui, sans-serif; padding: 0 3px; }
+.phone .book { grid-template-columns: 1fr; }
+.phone .modal.handbook { width: calc(100% - 18px); max-width: none; padding: 16px 12px; }
+.phone .handbook h2 { padding-right: 120px; }
+.phone .handbook h2 small { display: block; margin: 0; }

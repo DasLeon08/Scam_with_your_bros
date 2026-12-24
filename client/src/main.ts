@@ -100,6 +100,7 @@ import { lineOf, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
 import { mountEvening } from "./evening";
+import { bookHtml, markRead, meet, unread } from "./handbook";
 import { mountRepair } from "./repair";
 import { mountSwap } from "./swap";
 import { canSpeak, hush, speak, toggleVoice, voiceOn } from "./voice";
@@ -359,6 +360,7 @@ function join(code: string) {
       listen(state);
       S = state;
       celebrate(watchState(state, me));
+      meet(state, me);
       render();
     },
     onReconnecting(on) {
@@ -781,7 +783,7 @@ function paulAsks(): string {
   const p = S!.paul;
   if (!p?.offer.length) return "";
   const lang = uiLang();
-  return `<div class="paul-asks"><span>${art.intern(70)}</span><div><b>🧑‍🎓 ${esc(world().intern.name)} <small>${esc(paulTitle(p.talents.length, lang))}</small></b><p>${qu(esc(PAUL_ASKS[lang][p.ask]))}</p>
+  return `<div class="paul-asks"><span>${art.intern(70)}</span><div><b>🧑‍🎓 ${esc(world().intern.name)} <small>${esc(paulTitle(p.talents.length, lang))}</small> ${ask("paul")}</b><p>${qu(esc(PAUL_ASKS[lang][p.ask]))}</p>
     <div class="paul-two">${p.offer.map((id) => { const x = talentOf(id)!; return `<button data-act="paul" data-v="${id}"><b>${x.emoji} ${esc(x.name[lang])}</b><small>${esc(x.text[lang])}</small></button>`; }).join("")}</div></div></div>`;
 }
 /** At the office: the word of the hour, and on a phone the radio, too (there is no column beside it). */
@@ -973,7 +975,7 @@ function mountDay(): Mounted {
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
         <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38, p.hat)}</span>`).join("")}</div>
         ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">🔔 <span class="lbl">${L("Feierabend", "End shift")}</span></button>` : ""}
-        ${soundButton()}
+        ${bookButton()}${soundButton()}
         <button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
 
       // the finale: whoever isn't on the phone listens in
@@ -1193,7 +1195,7 @@ function happeningPanel() {
       : h.wished?.length
         ? `🎉 ${h.wished.map((id) => esc(player(id)?.name ?? "?")).join(", ")}`
         : "";
-  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} <span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span>${more ? `<span class="more">${more}</span>` : ""}</div>`;
+  return `<div class="panel happening h-${h.id}"><b>${h.emoji} ${esc(h.title)} ${ask(h.inspect ? "inspection" : "happening")}<span class="t" data-ends="${h.endsAt}"></span></b><span>${esc(h.text)}</span>${more ? `<span class="more">${more}</span>` : ""}</div>`;
 }
 
 function trustBar(trust: number, h = 26) {
@@ -1221,7 +1223,7 @@ function mottoPanel() {
   if (!m) return "";
   const def = mottoDef(m.id);
   const example = def.example[S!.lang];
-  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
+  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} ${ask("motto")}<span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
 }
 /** Draws the word of the hour above the input, only when something has changed. */
 function contestLive() {
@@ -1735,7 +1737,7 @@ function tradeCard(c: CallView): string {
   if (c.trade.taken) return `<div class="trade done"><span class="thing-em">${x.emoji}</span><div><b>${esc(x.name[lang])}</b><small>${L("steht jetzt in eurer Vitrine.", "is in your cabinet now.")} <i>${qu(esc(x.sign[lang]))}</i></small></div></div>`;
   const poor = S!.bucks < (c.amount ?? 0);
   return `<div class="trade"><span class="thing-em">${x.emoji}</span><div><b>${esc(x.name[lang])}</b>
-      <small>${kind.emoji} ${kind.name[lang]} ${have + 1}/${CURIO.set}${have + 1 === CURIO.set ? ` → <b>${kind.perk[lang]}!</b>` : ""}${S!.wish === x.kind ? ` · 👒 ${L("Heute doppelt gesucht!", "Wanted today, pays double!")}` : ""}</small>
+      <small>${ask("curio")} ${kind.emoji} ${kind.name[lang]} ${have + 1}/${CURIO.set}${have + 1 === CURIO.set ? ` → <b>${kind.perk[lang]}!</b>` : ""}${S!.wish === x.kind ? ` · 👒 ${L("Heute doppelt gesucht!", "Wanted today, pays double!")}` : ""}</small>
       <small class="calm">${L(`Die ${c.amount} BB zählen dann nicht für die Quote. Am Abend könnt ihr das Stück verkaufen, der Preis ist jeden Tag anders.`, `The ${c.amount} BB won't count for the quota then. In the evening you can sell the piece; the price is different every day.`)}</small></div>
     <div class="row"><button class="btn sm" data-act="trade" data-v="${c.id}" ${poor ? "disabled" : ""}>🏺 ${L("Ding nehmen", "Take the thing")}</button><button class="btn sm mint" data-act="dismiss">💸 ${L(`${c.amount} BB behalten`, `Keep the ${c.amount} BB`)} <span class="sub-t">(<span data-ends="${c.trade.until}"></span>)</span></button></div></div>`;
 }
@@ -2156,6 +2158,19 @@ function market(s: RoomState): string {
     }).join("") || `<div class="nothing">🏺<p>${L("Eure Vitrine ist leer. Manche Anrufer bieten nach dem Deal ein Kuriosum statt Geld an.", "Your cabinet is empty. After the deal, some callers offer a curiosity instead of money.")}</p></div>`}</div>`;
 }
 
+/* ---------------- handbook ---------------- */
+
+/** A small question mark that opens the handbook at the right page. */
+const ask = (page: string) => `<button type="button" class="ask" data-act="book" data-v="${page}" title="${L("Im Handbuch nachschlagen", "Look it up in the handbook")}" aria-label="${L("Im Handbuch nachschlagen", "Look it up in the handbook")}">?</button>`;
+const bookButton = () => `<button class="btn xs ghost bookbtn" data-act="book" data-v="" title="${L("Handbuch", "Handbook")}" aria-label="${L("Handbuch", "Handbook")}">📖${unread() && !firstShift() ? `<i>${unread()}</i>` : ""}</button>`;
+function showBook(page: string) {
+  const box = $("#overlay");
+  if (!box) return;
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="bookclose"></div><div class="panel modal handbook" role="dialog" aria-label="${L("Handbuch", "Handbook")}"><button class="btn xs ghost tut-skip" data-act="bookclose">${L("Schliessen ✕", "Close ✕")}</button>${bookHtml(page)}</div></div>`;
+  (document.getElementById(`book-${page}`) ?? box.querySelector(".book .new"))?.scrollIntoView({ block: "center" });
+  markRead();
+}
+
 /* ---------------- tutorial ---------------- */
 
 function showTutorial(step = 0) {
@@ -2172,6 +2187,7 @@ function showTutorial(step = 0) {
       <p>${esc(t.text)}</p>
       <div class="tut-dots">${TUTORIAL.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>
       <div class="row" style="justify-content:space-between">
+        <button class="btn ghost sm" data-act="book" data-v="" style="order:1">📖 ${L("Handbuch", "Handbook")}</button>
         ${!S && !guided() ? `<button class="btn mint sm" data-act="guideon" style="order:1">🎓 ${L("Mit Paul lernen", "Learn with Paul")}</button>` : ""}
         <button class="btn ghost sm" data-act="tutprev" ${step === 0 ? "disabled" : ""}>${L("← Zurück", "← Back")}</button>
         <button class="btn ${last ? "pink" : ""} sm" data-act="tutnext" style="order:2" autofocus>${last ? L("Los geht's! 📞", "Let's go! 📞") : L("Weiter →", "Next →")}</button>
@@ -2297,6 +2313,14 @@ stage.addEventListener("click", async (e) => {
       mottoLive();
       break;
     }
+    case "book":
+      sfx.tap();
+      showBook(v);
+      break;
+    case "bookclose":
+      $("#overlay")!.innerHTML = "";
+      render(true);
+      break;
     case "pin":
       if (pin(v)) {
         sfx.tap();

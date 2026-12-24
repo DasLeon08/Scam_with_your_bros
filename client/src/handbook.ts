@@ -1,0 +1,152 @@
+/** The handbook: two sentences about everything there is. What you have met for the first time is marked as new. */
+import type { RoomState } from "@bros/shared";
+import { L, uiLang } from "./i18n";
+
+type T = [de: string, en: string];
+export interface Page {
+  id: string;
+  emoji: string;
+  title: T;
+  text: T;
+}
+const p = (id: string, emoji: string, title: T, text: T): Page => ({ id, emoji, title, text });
+
+export const BOOK: { title: T; pages: Page[] }[] = [
+  {
+    title: ["Am Telefon", "On the phone"],
+    pages: [
+      p("steps", "📞", ["Die fünf Schritte", "The five steps"], ["Jeder Anrufer will der Reihe nach wissen: Wer bist du, was ist los, warum stimmt das, was kostet es? Dann kommt der Deal. Über dem Eingabefeld steht, was gerade fehlt.", "Every caller wants to know, one after the other: who are you, what's wrong, why is it true, what does it cost? Then comes the deal. Above the input you see what's missing."]),
+      p("trust", "💗", ["Vertrauen", "Trust"], ["Unter jedem Satz siehst du, was gut ankam. Die Schilder auf der Anruferkarte verraten, was jemand mag. Bei null wird aufgelegt.", "Below every sentence you see what went down well. The labels on the caller's card tell you what they like. At zero they hang up."]),
+      p("hack", "💻", ["PC hacken", "Hacking"], ["Wer nicht telefoniert, hackt den PC des Anrufers in einem Minispiel und findet ein Geheimnis. Wer es am Telefon erwähnt, bekommt viel Vertrauen.", "Whoever isn't on the phone hacks the caller's PC in a minigame and finds a secret. Mention it on the phone for a lot of trust."]),
+      p("story", "💬", ["Braucht Rat", "Needs advice"], ["Manche Anrufer fragen mitten im Gespräch um Rat. Eure Antwort hat Folgen: Am nächsten Tag steht sie in der Zeitung, und der Abspann erzählt, wie es ausging.", "Some callers ask for advice in the middle of the call. Your answer has consequences: it's in the paper the next day, and the credits tell how it ended."]),
+      p("vip", "💎", ["VIPs", "VIPs"], ["Ein goldenes Schild heisst: Dieser Anrufer zahlt doppelt.", "A golden label means: this caller pays double."]),
+      p("pair", "👥", ["Zwei in einer Leitung", "Two on one line"], ["Beide haben einen eigenen Vertrauensbalken, und was einer mag, nervt oft den anderen. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt.", "Both have a trust bar of their own, and what one likes often annoys the other. They only pay when both say yes, but then double."]),
+      p("gimmick", "🐾", ["Eigene Spielregeln", "Rules of their own"], ["Die Katze versteht nur Katzenwörter, Ottokar ruft aus dem Jahr 1890 an, und das Navi will seine Richtung hören. Die Leiste über dem Eingabefeld zeigt, was zählt.", "The cat only understands cat words, Octavius calls from 1890, and the satnav wants to hear her direction. The bar above the input shows what counts."]),
+      p("baiter", "🐱", ["Scambaiter", "Scambaiters"], ["Wer zu allem Ja sagt, ist verdächtig: Scambaiter machen sich einen Spass daraus und kosten Geld. Ein Geheimnis von ihrem PC enttarnt sie.", "Whoever says yes to everything is suspicious: scambaiters do it for fun and cost money. A secret from their PC exposes them."]),
+    ],
+  },
+  {
+    title: ["Zusammen", "Together"],
+    pages: [
+      p("whisper", "🤫", ["Mithören und flüstern", "Listening in"], ["Tippe bei einem Gespräch auf «Mithören» und flüstere einen Tipp. Wird er am Telefon gesagt, gibt es extra Vertrauen.", "Tap “Listen in” on a call and whisper a tip. If it's said on the phone, trust goes up."]),
+      p("transfer", "🔀", ["Weiterverbinden", "Putting through"], ["Ein Kollege übernimmt in einer Rolle, zum Beispiel als Dr. Dr. oder Gewinnshow. Passt sie zum Anrufer, ist das viel wert. Alleine verstellst du deine Stimme.", "A colleague takes over in a role, for example as a doctor or a game show. If it suits the caller, it's worth a lot. Alone, you disguise your voice."]),
+      p("duo", "👯", ["Zu zweit am Telefon", "Two on the phone"], ["Einer ist nett, einer streng. Wechselt euch ab, dann wächst die Harmonie, und der Deal zahlt mehr.", "One is kind, one is strict. Take turns and the harmony grows, and so does the deal."]),
+      p("paul", "🧑‍🎓", ["Praktikant Paul", "Paul the Intern"], ["Wer alleine spielt, bekommt Paul. An manchen Morgen fragt er im Büro, was er lernen soll. Was er kann, bleibt für das ganze Spiel.", "Whoever plays alone gets Paul. On some mornings he asks what he should learn. What he can do stays for the whole game."]),
+      p("chief", "👔", ["Ein Bro als Chef", "A Bro as the boss"], ["Setzt sich jemand in den Chefsessel, verteilt er Aufträge, Kaffee und Überstunden und schreibt am Schluss die Bewertung.", "Whoever sits down in the boss's chair hands out orders, coffee and overtime, and writes the review in the end."]),
+      p("mole", "🕳️", ["Der Maulwurf", "The mole"], ["Ab drei Bros: Einer arbeitet heimlich für die Scambaiter und stört. Nach der Schicht wird abgestimmt, wer es war.", "With three Bros or more: one secretly works for the scambaiters and causes trouble. After the shift you vote on who it was."]),
+    ],
+  },
+  {
+    title: ["Während der Schicht", "During the shift"],
+    pages: [
+      p("mission", "🎯", ["Tagesaufgabe", "Daily task"], ["Jeden Tag eine kleine Aufgabe für das ganze Team, zum Beispiel drei Witze, die ankommen. Sie bringt Bro-Bucks.", "A small task for the whole team every day, for example three jokes that work. It brings Bro-Bucks."]),
+      p("motto", "🗓️", ["Motto des Tages", "Motto of the day"], ["Ab Tag 2 gilt eine Regel fürs Reden, zum Beispiel reimen oder nur Fragen stellen. Der runde Knopf neben dem Eingabefeld leuchtet, sobald es passt.", "From day 2 there's a rule for talking, for example rhyming or only asking questions. The round button next to the input lights up as soon as it fits."]),
+      p("happening", "⚡", ["Ereignisse", "Events"], ["Stromausfall, Geldregen, Schluckauf: Zwei- bis dreimal pro Schicht passiert etwas im Büro. Manches könnt ihr wegtippen, manches ausnutzen.", "Blackout, raining money, hiccups: something happens at the office two or three times a shift. Some things you can tap away, others you can use."]),
+      p("inspection", "🕵️", ["Die Inspektion", "The inspection"], ["Herr Penibel kommt vorbei, und das Büro spielt Blumenladen. Wählt fünfmal die blumigste Ausrede. Wer telefoniert, benutzt Blumenwörter.", "Mr Meticulous drops in, and the office pretends to be a flower shop. Pick the most flowery excuse five times. On the phone, use flower words."]),
+      p("radio", "📻", ["Radio Gurr", "Radio Coo"], ["Taube Gudrun erzählt, was bei euch los ist. Zweimal pro Schicht gibt es ein Wort der Stunde: Wer es am Telefon in einen ganzen Satz einbaut, gewinnt.", "Gudrun the pigeon talks about what's going on. Twice a shift there's a word of the hour: get it into a whole sentence on the phone and win."]),
+    ],
+  },
+  {
+    title: ["Nach der Schicht", "After the shift"],
+    pages: [
+      p("courses", "🎓", ["Fortbildungen", "Training courses"], ["Nach jeder Schicht wählt das Team eine von drei Karten. Jede hilft für den Rest des Spiels, aber jede hat auch einen Haken.", "After every shift the team picks one of three cards. Each helps for the rest of the game, but each has a catch."]),
+      p("curio", "🏺", ["Vitrine und Flohmarkt", "Cabinet and flea market"], ["Manche Anrufer bieten ein Ding statt Geld an. Drei gleiche bringen einen Bonus, und abends kauft Frau Krimskrams sie, jeden Tag zu einem anderen Preis.", "Some callers offer a thing instead of money. Three of a kind bring a bonus, and in the evening Mrs Knickknack buys them, at a different price every day."]),
+      p("evening", "🌙", ["Nach Feierabend", "After work"], ["An zwei Abenden pro Woche passiert etwas Seltsames, und ihr stimmt ab, was ihr tut. Die Folgen spürt ihr in der nächsten Schicht.", "On two evenings a week something strange happens, and you vote on what to do. You feel the consequences in the next shift."]),
+      p("workshop", "🧪", ["Die Werkstatt", "The workshop"], ["Bastelt eine eigene Masche: Ding, Problem, Lösung. Passt die Lösung genau zum Problem, zahlen die Leute mehr.", "Build a scheme of your own: thing, trouble, cure. If the cure fits the trouble exactly, people pay more."]),
+      p("finale", "🎬", ["Das Finale", "The finale"], ["Nach Tag 5 ruft ein Grosskunde an. Alle telefonieren abwechselnd, und seine Laune wechselt: Achtet darauf, was er gerade mag.", "After day 5 a big client calls. Everybody takes turns on the phone, and the client's mood changes: watch what they like right now."]),
+      p("branches", "🧳", ["Neue Filialen", "New branches"], ["Wer das Finale gewinnt, zieht um: auf den Mond, aufs Schiff, in den Vulkan oder in den Nachtzug. Jeder Ort hat eine eigene Regel.", "Whoever wins the finale moves: to the moon, onto the ship, into the volcano or onto the night train. Every place has a rule of its own."]),
+    ],
+  },
+  {
+    title: ["Andere Spielarten", "Other ways to play"],
+    pages: [
+      p("daily", "📅", ["Schicht des Tages", "Shift of the day"], ["Alle auf der Welt haben heute dieselben Anrufer. Eure beste Schicht pro Tag zählt für den Bro der Woche.", "Everybody in the world has the same callers today. Your best shift of each day counts for the Bro of the week."]),
+      p("swap", "🎭", ["Rollentausch", "Role swap"], ["Ab drei Bros: Einer spielt den Anrufer mit einem geheimen Tick, die anderen reden auf ihn ein.", "With three Bros or more: one plays the caller with a secret quirk, the others try to talk them round."]),
+      p("repair", "🧰", ["Notdienst", "Emergency service"], ["Einer sieht das durchgedrehte Gerät, die anderen haben nur das Handbuch. Redet miteinander, bevor es explodiert.", "One sees the crazy appliance, the others only have the manual. Talk to each other before it explodes."]),
+      p("post", "📜", ["Stille Post", "Pass it on"], ["Jeder schreibt einen Satz und sieht nur den davor. Am Schluss hört ein Anrufer die ganze Geschichte.", "Everybody writes one sentence and only sees the one before. In the end a caller hears the whole story."]),
+      p("badges", "🏅", ["Karriere und Abzeichen", "Career and badges"], ["Hüte, Album, Geschichten und 39 Abzeichen, sieben davon geheim. Eins kannst du anstecken, dann sehen es alle.", "Hats, album, stories and 39 badges, seven of them secret. You can wear one, then everybody sees it."]),
+    ],
+  },
+];
+export const PAGES = BOOK.flatMap((x) => x.pages);
+
+/* ---------------- what I have met, and what I have read ---------------- */
+
+const KEY = "bros.book";
+let met: string[] = [];
+let read: string[] = [];
+try {
+  const x = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+  const ids = (l: unknown) => (Array.isArray(l) ? l.filter((id): id is string => PAGES.some((y) => y.id === id)) : []);
+  met = ids(x.met);
+  read = ids(x.read);
+} catch {
+  /* no storage: the marks last until the tab is closed */
+}
+const save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ met, read }));
+  } catch {
+    /* private mode */
+  }
+};
+
+/** Which pages belong to what is on the screen right now. */
+export function pagesOf(s: RoomState, me: string): string[] {
+  const mine = s.calls.find((c) => !c.ended && (c.playerId === me || c.duo?.id === me));
+  const calls = [...s.queue, ...s.calls];
+  const on: Record<string, unknown> = {
+    steps: mine,
+    trust: mine,
+    hack: s.hacks.some((h) => h.playerId === me),
+    story: mine?.story,
+    vip: calls.some((c) => c.vip),
+    pair: calls.some((c) => c.pair),
+    gimmick: mine?.gimmick,
+    baiter: calls.some((c) => c.suspect) || s.calls.some((c) => c.outcome === "baited" || c.outcome === "exposed"),
+    whisper: s.calls.some((c) => !c.ended && c.schemeId && c.playerId !== me),
+    transfer: s.calls.some((c) => c.offer || c.role),
+    duo: s.calls.some((c) => c.duo),
+    paul: s.paul?.offer.length,
+    chief: s.chief,
+    mole: s.moleActive,
+    mission: s.phase === "day" && s.mission,
+    motto: s.phase === "day" && s.motto,
+    happening: s.happening && !s.happening.inspect,
+    inspection: s.happening?.inspect,
+    radio: s.radio || s.contest,
+    courses: s.courseOffer.length,
+    curio: s.cabinet.length || s.calls.some((c) => c.trade),
+    evening: s.evening,
+    finale: s.finale || (s.phase === "review" && s.finaleNext),
+    branches: s.phase === "day" && s.branch !== "office",
+    daily: s.phase === "day" && s.mode === "daily",
+    swap: s.phase === "swap",
+    repair: s.phase === "repair",
+    post: s.phase === "post",
+  };
+  return Object.keys(on).filter((id) => on[id]);
+}
+/** Tells the book what is going on. True if something new has turned up. */
+export function meet(s: RoomState, me: string): boolean {
+  const fresh = pagesOf(s, me).filter((id) => !met.includes(id));
+  if (!fresh.length) return false;
+  met = [...met, ...fresh];
+  save();
+  return true;
+}
+/** So many new pages wait to be read. */
+export const unread = () => met.filter((id) => !read.includes(id)).length;
+export const isNew = (id: string) => met.includes(id) && !read.includes(id);
+export function markRead() {
+  read = [...new Set([...read, ...met])];
+  save();
+}
+
+/** The book, open at a page. */
+export function bookHtml(at: string): string {
+  const i = uiLang() === "de" ? 0 : 1;
+  const count = PAGES.filter((x) => met.includes(x.id)).length;
+  return `<h2>📖 ${L("Handbuch", "Handbook")} <small>${L(`${count} von ${PAGES.length} schon erlebt`, `${count} of ${PAGES.length} met so far`)}</small></h2>
+    ${BOOK.map((g) => `<h4>${g.title[i]}</h4><div class="book">${g.pages.map((x) => `<article id="book-${x.id}" class="${x.id === at ? "at" : ""} ${isNew(x.id) ? "new" : ""}"><span>${x.emoji}</span><div><b>${x.title[i]}${isNew(x.id) ? ` <i>${L("NEU", "NEW")}</i>` : ""}</b><p>${x.text[i]}</p></div></article>`).join("")}</div>`).join("")}`;
+}

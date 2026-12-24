@@ -15,8 +15,6 @@ es, ohne etwas zu lesen?
 19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
 20. **🥊 Beschwerde-Endgegner:** Einmal pro Woche ruft Reklamations-Rita an und will ihr Geld zurück. Umgekehrtes Spiel: Man
     muss sie beruhigen, bevor sie alles zurückbucht.
-21. **📖 Handbuch zum Aufschlagen:** Bei 17 neuen Sachen hilft ein kleines Lexikon mit Bildern: Was ist das Motto, was macht die
-    Vitrine? Neues ist markiert.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
 23. **🎬 Rückblick der Woche:** Nach dem Finale eine kleine Diashow mit den besten Momenten: teuerster Deal, peinlichstes
@@ -54,6 +52,8 @@ es, ohne etwas zu lesen?
   lustigste: Er nimmt selbst Anrufe an, während du sprichst.
 - **🚂 Filiale Nachtzug** · neues Ziel nach einem gewonnenen Finale. Im Tunnel kommen nur kurze Sätze ganz durch, und nach jedem
   Halt mögen die Leute etwas anderes. Zwei neue Sachen im Shop, ein neuer Hut. Gemessen: gleich schwer wie die anderen Orte.
+- **📖 Handbuch** · zwei Sätze zu allem, was es gibt. Der Knopf oben zeigt, wie viele Seiten neu sind, und kleine Fragezeichen
+  schlagen die richtige Stelle auf. Auch in der Anleitung zu finden.
 
 ## Runden für Fehler, Tempo und Handy
 

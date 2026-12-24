@@ -174,6 +174,10 @@ von zwei Talenten: Er schiebt dir Spickzettel zu, singt für die Warteschleife, 
 Hörer oder geht **selbst ans Telefon**, während du sprichst (mit wechselndem Erfolg). Was er kann, bleibt für das ganze
 Spiel. Kommen Freunde dazu, sortiert er wieder Büroklammern. Texte und Werte: `shared/src/paul.ts`.
 
+**📖 Handbuch.** Zwei Sätze zu allem, was es gibt. Der Knopf in der Leiste oben zeigt, wie viele Seiten neu sind: Eine Seite
+gilt als neu, sobald man ihr im Spiel zum ersten Mal begegnet. Die kleinen Fragezeichen an Motto, Paul, Ereignissen und
+Tauschangebot schlagen direkt die richtige Stelle auf (`client/src/handbook.ts`).
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -436,6 +440,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Handbuch:** Das Fragezeichen am Motto öffnet die richtige Seite, danach ist sie nicht mehr neu.
 - **Nachtzug:** ein langer Satz im Tunnel, ein kurzer Satz, und der nächste Halt.
 - **Pauls Laufbahn:** Er lernt Spickzettel schreiben und telefoniert selbst.
 - **Radio Gurr:** eine Meldung über das eigene Gespräch und das Wort der Stunde.
