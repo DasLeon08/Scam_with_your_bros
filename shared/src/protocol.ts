@@ -19,6 +19,7 @@ import type { QuizView } from "./quiz";
 import type { HuntView } from "./treasure";
 import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
+import type { EscRoom, EscapeView } from "./escape";
 import type { ButtonView, PrankId } from "./button";
 import type { Hit, SingView } from "./karaoke";
 import type { Decor, DecorPart } from "./decor";
@@ -37,9 +38,9 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
-export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "sing" | "evening";
+export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "sing" | "escape" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
-export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight" | "sing";
+export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight" | "sing" | "escape";
 
 export interface PlayerStats {
   calls: number;
@@ -685,6 +686,7 @@ export interface RoomState {
   paperGame: PaperView | null;
   flight: FlightView | null;
   sing: SingView | null;
+  escape: EscapeView | null;
   /** Yesterday's stories in the office paper. */
   paper: string[];
   /** The host's setting: one Bro is a mole (from 3 players). */
@@ -766,6 +768,12 @@ export type ClientMsg =
   /** Bruno's quiz: the host starts it, everybody picks one answer. */
   | { t: "quiz"; do: "start" }
   | { t: "quiz"; do: "answer"; option: number }
+  /** Locked in: go to a room, touch something, flip a switch, try a code, ring up Paul. */
+  | { t: "escape"; do: "go"; room: EscRoom }
+  | { t: "escape"; do: "touch"; id: string }
+  | { t: "escape"; do: "switch"; i: number }
+  | { t: "escape"; do: "code"; code: string }
+  | { t: "escape"; do: "hint" | "stop" | "again" | "lobby" }
   /** Karaoke: one syllable (how close it was), or what to sing. */
   | { t: "sing"; do: "hit"; i: number; q: Hit }
   | { t: "sing"; do: "song"; id: string }

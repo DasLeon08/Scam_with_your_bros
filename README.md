@@ -144,7 +144,7 @@ seinem Hofnarren oder Mutter Petra mit Teenager Pit. Jede Hälfte hat einen eige
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 60 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 61 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -259,6 +259,13 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🔐 Eingeschlossen!** Ein Escape-Room als eigener Modus. Es ist zwei Uhr nachts, Bruno hat abgeschlossen, und der Code für
+die Tür steckt in vier Farben, verteilt auf drei Räume: das Grossraumbüro, das Archiv (mit Herrn Kümmerling, Praktikant seit
+1974) und Brunos Büro. Zwanzig Dinge lassen sich antippen. Jeder Bro geht hin, wo er will, was einer findet, steht bei allen
+im Notizbuch. Ein falscher Code kostet 20 Sekunden, ein Anruf bei Paul 30. Zahlen, Muster und Verstecke sind jedes Mal neu,
+und der Browser bekommt den Code nie zu sehen, bevor die Tür offen ist. Texte: `shared/src/escape.ts`, Ablauf:
+`server/src/escape.ts`, Räume: `client/src/escape.art.ts`.
 
 **☔ Vier Ereignisse mit eigener Handbewegung (ab Tag 2).** Es regnet rein: Eimer unter die Tropfen stellen, sonst steigt das
 Wasser über das Büro. Ameisen klauen Buchstaben aus den Sätzen der Anrufer, bis alle verscheucht sind. Die Klimaanlage friert
@@ -563,6 +570,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Eingeschlossen:** Zwei Bros teilen sich auf und knacken die Tür; falscher Code, Tipp von Paul, neue Runde.
 - **Regen, Ameisen, Eis und Katze:** Eimer, verscheuchen, einander freiklopfen, streicheln, am Handy und am Computer.
 - **Der rote Knopf:** Einer drückt, bei beiden kommen die Enten; danach geht das Spiel normal weiter.
 - **Karaoke:** Zwei Bros auf der Bühne, jeder mit seinen Zeilen; Treffer, Publikum, Zugabe.

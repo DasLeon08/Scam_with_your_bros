@@ -28,7 +28,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 60 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 61 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -107,6 +107,9 @@ es, ohne etwas zu lesen?
   hinten), König Kunibert mit Hofnarr Hops, und Mutter Petra mit Teenager Pit. *Kalle fragen, wie es hinten so ist.*
 - **☔🐜🥶🐈 Vier neue Ereignisse** · Es regnet rein, Ameisen klauen Buchstaben, die Klimaanlage friert alle ein, und eine Katze
   liegt auf der Tastatur. Jedes hat eine eigene Handbewegung. *Die Katze mit der Maus streicheln.*
+- **🔐 Eingeschlossen!** · ein Escape-Room als neuer Modus: zwei Uhr nachts, drei gezeichnete Räume, zwanzig Dinge zum
+  Antippen, vier farbige Ziffern. Zahlen und Verstecke sind jedes Mal neu. Belohnung: eine Schlafmütze.
+  *Mein Favorit der Nacht. Zu zweit aufteilen, und Herrn Kümmerling die Hand geben.*
 
 ## Runden für Fehler, Tempo und Handy
 
