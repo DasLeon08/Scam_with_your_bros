@@ -1,4 +1,10 @@
 import {
+  STATIONS,
+  TRAIN,
+  countWords,
+  stationOf,
+  swallow,
+  trainAt,
   PAUL_CALLS,
   TALENT,
   TALENTS,
@@ -400,6 +406,8 @@ export class GameEngine {
   private branch: BranchId = "office";
   /** On the ship: start of the current or next wave. */
   private waveAt = 0;
+  /** On the night train: when it left, the order of the stations, and what was announced last. */
+  private train: { startedAt: number; stations: string[]; part: string; stops: number } | null = null;
   /** In the volcano: when it erupts next. */
   private eruptsAt = 0;
   /** Deals of this shift, for the lucky pig. */
@@ -948,6 +956,7 @@ export class GameEngine {
     this.dayBest = null;
     this.deals = 0;
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
+    this.train = this.at("train") ? { startedAt: now, stations: this.shuffled(STATIONS.map((x) => x.id)), part: "ride", stops: 0 } : null;
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
     this.paulCall = null;
     this.paulWaits = 0;
@@ -1426,10 +1435,14 @@ export class GameEngine {
     if (!call || !call.schemeId || call.thinking || call.offer) return;
     const now = this.io.now();
     if (now - p.lastSay < RULES.sayCooldown * 1000 - 250) return; // the client waits too; a little slack for the network
-    const { text, removed } = sanitizeText(raw, 220, this.lang);
-    if (!text) return;
+    const { text: spoken, removed } = sanitizeText(raw, 220, this.lang);
+    if (!spoken) return;
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     p.lastSay = now;
+    // the night train: long sentences don't get through a tunnel in one piece
+    const tunnel = this.inTunnel;
+    const cut = tunnel && countWords(spoken) > (this.owned.includes("tunnelradio") ? TRAIN.wordsRadio : TRAIN.words);
+    const text = cut ? swallow(spoken, () => this.io.random()) : spoken;
     const scheme = this.world.scheme(call.schemeId)!;
     const persona = call.persona;
     const history = call.messages
@@ -1637,6 +1650,18 @@ export class GameEngine {
       delta = Math.round(delta * MOON.gain);
       place.push(this.L("+ schwerelos 🌙", "+ weightless 🌙"));
     }
+    if (this.train && !this.finale) {
+      const s = this.region();
+      if (read(text, persona, scheme).intents.has(s.likes)) {
+        delta += TRAIN.taste;
+        place.push(`+ ${s.name[this.lang].split(" ").slice(0, 2).join(" ")} ${this.L("mag das", "likes that")} ${s.emoji}`);
+      }
+      if (cut) place.push(this.L("− im Tunnel verschluckt 🚇", "− swallowed by the tunnel 🚇"));
+      else if (tunnel) {
+        delta += TRAIN.short;
+        place.push(this.L("+ passt durch den Tunnel 🚇", "+ fits through the tunnel 🚇"));
+      }
+    }
     if (wave) {
       if (delta > 0 || !this.owned.includes("anchor")) delta *= SHIP.factor;
       if (this.owned.includes("parrot")) delta += SHIP.parrot;
@@ -1645,7 +1670,7 @@ export class GameEngine {
     call.quiet = 0;
     mine.delta = delta;
     mine.notes = [...extra, ...place, ...reply.notes].slice(0, duo || place.length ? 4 : 3);
-    const line: BestLine = { name: p.name, caller: persona.name, personaId: persona.id, text, delta };
+    const line: BestLine = { name: p.name, caller: persona.name, personaId: persona.id, text: spoken, delta };
     if (delta > (this.best?.delta ?? 0) && !this.daily) this.best = line;
     if (delta > (this.dayBest?.delta ?? 0)) this.dayBest = line;
     if (call.pair) {
@@ -1933,7 +1958,35 @@ export class GameEngine {
 
   /* ---------------- moon, ship and volcano ---------------- */
 
+  /** The station the train has left last: that's where the callers are from. */
+  private region(ahead = 0) {
+    const t = this.train!;
+    return stationOf(t.stations[(t.stops + ahead) % t.stations.length])!;
+  }
+  private get inTunnel() {
+    return !!this.train && !this.finale && this.phase === "day" && trainAt(this.io.now() - this.train.startedAt).part === "tunnel";
+  }
+  private tickTrain(now: number) {
+    const t = this.train;
+    if (!t || this.finale) return;
+    const { part, stops } = trainAt(now - t.startedAt);
+    if (part === t.part && stops === t.stops) return;
+    t.part = part;
+    t.stops = stops;
+    if (part === "stop") {
+      const s = this.region();
+      this.systemChat(`🚉 ${s.call[this.lang]} ${s.emoji} ${s.taste[this.lang]} (+${TRAIN.taste}).`);
+      for (const c of this.calls)
+        if (!c.ended && c.schemeId && this.owned.includes("dining")) {
+          c.trust = clamp(c.trust + TRAIN.dining, 0, 100);
+          c.messages.push(this.sys(`🍲 ${this.L("Suppe aus dem Speisewagen", "Soup from the dining car")} (+${TRAIN.dining})`));
+        }
+      if (this.queue.length < 2) this.spawnCaller(); // somebody gets on
+    }
+    this.touch();
+  }
   private tickPlace(now: number) {
+    this.tickTrain(now);
     if (this.waveAt && now >= this.waveAt + SHIP.wave * 1000) {
       this.waveAt += SHIP.every * 1000;
       this.touch();
@@ -3535,6 +3588,11 @@ export class GameEngine {
       owned: this.owned,
       cabinet: this.cabinet.map((x) => ({ ...x, price: this.phase === "shop" ? (this.prices[x.id] ?? 0) : 0 })),
       wish: this.wish,
+      train: (() => {
+        if (!this.train || this.phase !== "day" || this.finale) return null;
+        const t = trainAt(this.io.now() - this.train.startedAt);
+        return { part: t.part, until: Math.round(this.io.now() + t.left), startedAt: this.train.startedAt, region: this.region().id, next: this.region(1).id, words: this.owned.includes("tunnelradio") ? TRAIN.wordsRadio : TRAIN.words };
+      })(),
       paul: this.alone && !this.daily && this.mode === "shift" ? { talents: this.talents, offer: this.phase === "day" && !this.finale ? this.paulOffer : [], ask: this.day % 3 } : null,
       radio: this.phase === "day" ? this.onAir : null,
       contest: this.contest && this.phase === "day" ? { emoji: this.contest.word.emoji, word: this.contest.word.word[this.lang], prize: this.contest.prize, until: this.contest.until } : null,

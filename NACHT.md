@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-15. **🚂 Neue Filiale Nachtzug:** Im Tunnel ist die Leitung weg.
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch das Telefonmenü.
 17. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen.
 18. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch.
@@ -45,6 +44,8 @@ es, ohne etwas zu lesen?
   1884). Welche Geschichte beginnt, ist jetzt in jedem Spiel anders. Es sind jetzt 15 mit je drei Enden.
 - **🧑‍🎓 Pauls Laufbahn** · nur wenn man alleine spielt: Ab Tag 2 fragt Paul im Büro, was er lernen soll (8 Talente). Das
   lustigste: Er nimmt selbst Anrufe an, während du sprichst.
+- **🚂 Filiale Nachtzug** · neues Ziel nach einem gewonnenen Finale. Im Tunnel kommen nur kurze Sätze ganz durch, und nach jedem
+  Halt mögen die Leute etwas anderes. Zwei neue Sachen im Shop, ein neuer Hut. Gemessen: gleich schwer wie die anderen Orte.
 
 ## Runden für Fehler, Tempo und Handy
 

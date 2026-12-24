@@ -12,6 +12,7 @@ import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
+import type { TrainPart } from "./train";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
@@ -580,6 +581,8 @@ export interface RoomState {
   branch: BranchId;
   /** On the ship: when the current or next wave starts (0 = no waves). */
   waveAt: number;
+  /** On the night train: where it is, until when, how long the round has been going, and which region it is in. */
+  train: { part: TrainPart; until: number; startedAt: number; region: string; next: string; words: number } | null;
   /** In the volcano: when it erupts, if nobody cools it (0 = elsewhere). */
   eruptsAt: number;
   /** Which game in this room this is (1, 2, …), so that every game counts for the career. */

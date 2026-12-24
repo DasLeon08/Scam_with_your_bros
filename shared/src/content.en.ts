@@ -469,6 +469,8 @@ export const EN: English = {
     twin: { title: "Double Receiver", text: "Two receivers, one cord: every duo call starts with one heart." },
     portrait: { title: "Oil Painting of Bruno", text: "He is so touched that he lowers the daily quota by 5%." },
     files: { title: "Card Index", text: "You remember every birthday: happy regulars +6 trust, angry ones are only half as angry." },
+    tunnelradio: { title: "Tilda the Tunnel Radio", text: "Whistles through every tunnel: up to 9 words get through in one piece." },
+    dining: { title: "Dining Car", text: "Soup for everyone: at every stop, all callers trust you 5 more." },
     fan: { title: "Finn the Fan", text: "Lends a hand: every fanning cools the volcano twice as much." },
     icecream: { title: "Frosty the Ice Cream Machine", text: "Ice cream for all: in an eruption callers lose only 4 trust instead of 12." },
   },
@@ -535,6 +537,12 @@ export const EN: English = {
       "My tie is on fire! Keep calling, it looks GOOD!",
       "Hot offers! Finally I can say that and MEAN it!",
       "Whoever stops fanning gets to fetch the coffee. From the CRATER!",
+    ],
+    train: [
+      "NEXT STOP: PROFIT! All aboard, PLEASE!",
+      "Who pulled the emergency brake?! … Oh, that was me. Carry on!",
+      "Nobody can see you in the tunnel. But I can HEAR you!",
+      "My sleeping car is rattling! Make your calls more EVENLY!",
     ],
     fasnacht: [
       "Who swapped my chair for a drum?! BOOM! … Oh. That's rather nice.",

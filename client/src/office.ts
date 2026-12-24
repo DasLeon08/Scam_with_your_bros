@@ -4,8 +4,8 @@ import * as art from "./art";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
-const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
-const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
+const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
+const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
@@ -33,6 +33,8 @@ const LINES: Record<string, [de: string, en: string][]> = {
   twin: [["Ja? / Ja?", "Yes? / Yes?"], ["Leg du auf. / Nein, du!", "You hang up. / No, you!"]],
   portrait: [["Der Blick folgt dir. Auch aufs Klo.", "The eyes follow you. Even to the loo."], ["Der Schnauz ist aus echtem Öl.", "The moustache is made of real oil."], ["In echt bin ich grösser. Sagt Bruno.", "I'm taller in real life. Says Bruno."]],
   files: [["Ich weiss, wer letzte Woche Geburtstag hatte. Du hast ihn vergessen.", "I know whose birthday it was last week. You forgot it."], ["Unter K: Kaktus. Unter C: auch Kaktus.", "Under C: cactus. Under K: also cactus."]],
+  tunnelradio: [["Tschu-tschuuu. Das war kein Zug, das war ich.", "Choo-chooo. That wasn't a train, that was me."], ["Am Ende des Tunnels ist Licht. Ich habe nachgefragt.", "There's light at the end of the tunnel. I checked."]],
+  dining: [["Heute: Buchstabensuppe. Bitte nicht im Tunnel lesen.", "Today: alphabet soup. Please don't read it in the tunnel."], ["Der Koch rührt nur in Kurven.", "The cook only stirs in bends."]],
   fan: [["Bitte nicht mit Konfetti füttern.", "Please don't feed me confetti."], ["Volker sagt den ganzen Tag nur Nein. Er dreht den Kopf.", "All day long Finn just says no. He's turning his head."]],
   icecream: [["Heute im Angebot: Vanille-Lava.", "Today's special: vanilla lava."], ["Bing! Eine Kugel Mut.", "Ding! One scoop of courage."]],
   scheme_cloud: [["Ich bin gar nicht voll. Ich habe nur viel gegessen.", "I'm not full at all. I just had a big lunch."], ["Morgen regne ich über der Buchhaltung.", "Tomorrow I'll rain on accounting."]],

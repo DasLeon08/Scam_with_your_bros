@@ -1,5 +1,10 @@
 import "./style.css";
 import {
+  TRAIN,
+  TRAIN_ROUND,
+  countWords,
+  stationOf,
+  trainAt,
   PAUL_ASKS,
   TALENT,
   paulTitle,
@@ -596,7 +601,7 @@ let screen: Mounted | null = null;
 /** Draws the current screen; `again` builds it from scratch (after a change of language). */
 function render(again = false) {
   const key = !S ? "title" : S.phase;
-  for (const b of ["moon", "ship", "volcano"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
+  for (const b of ["moon", "ship", "volcano", "train"]) document.body.classList.toggle(`at-${b}`, S?.branch === b);
   Object.assign(place, { screen: key === "day" && S?.finale ? "finale" : key, day: S?.day ?? 0, players: S?.players.filter((p) => p.connected).length ?? 0 });
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
@@ -1136,6 +1141,28 @@ function phoneTabs(key: string, target: boolean) {
   $("#ptabs")!.innerHTML = tabs.map(([id, em, name, badge]) => `<button class="${phoneTab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join("");
 }
 
+/** The night train: a tunnel ahead, a tunnel right now, or a station, and what they like around here. */
+function trainPanel(): string {
+  const t = S!.train;
+  if (!t) return "";
+  const lang = uiLang();
+  const here = stationOf(t.region)!;
+  const next = stationOf(t.next)!;
+  const clock = `<span class="t" data-ends="${t.until}"></span>`;
+  const head = t.part === "tunnel" ? `🚇 ${L("TUNNEL!", "TUNNEL!")} ${clock}` : t.part === "stop" ? `🚉 ${esc(here.name[lang])} ${clock}` : `🚂 ${L("Unterwegs", "On the way")}`;
+  return `<div class="panel place train ${t.part}"><b>${head}</b><span>${t.part === "tunnel" ? L(`Höchstens ${t.words} Wörter kommen ganz durch!`, `${t.words} words at most get through!`) : `${here.emoji} ${here.taste[lang]} <i>+${TRAIN.taste}</i>`}</span>
+    <div class="rails"><i style="left:${(TRAIN.ride / TRAIN_ROUND) * 100}%; width:${(TRAIN.tunnel / TRAIN_ROUND) * 100}%"></i><em title="${esc(next.name[lang])}">🚉</em><b data-train="${t.startedAt}">🚂</b></div></div>`;
+}
+/** In a tunnel: do the words I'm typing get through? */
+function tunnelLive() {
+  const el = $("#tunnel");
+  if (!el) return;
+  const t = S?.train;
+  const on = t?.part === "tunnel" && !!myCall()?.schemeId;
+  const n = countWords($<HTMLInputElement>("#say")?.value ?? "");
+  const html = on ? `<div class="tunnel ${n > t!.words ? "bad" : "good"}">🚇 ${L("Tunnel", "Tunnel")}: <b>${n}/${t!.words}</b> ${n > t!.words ? L("Wörter, ein Teil geht verloren!", "words, some will get lost!") : L("Wörter, kommt ganz durch", "words, gets through whole")}</div>` : "";
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
 /** On the moon, on the ship and in the volcano: what's special there. */
 function placePanel() {
   const s = S!;
@@ -1144,6 +1171,7 @@ function placePanel() {
     const away = s.calls.find((c) => c.drifting && onCall(c, me));
     return `<div class="panel place moon ${away ? "alert" : ""}"><b>${away ? "🎈" : "🚀"} ${away ? L("Dein Anrufer schwebt davon!", "Your caller is floating away!") : L("Schwerelos", "Weightless")}</b><span>${away ? L("Schnell, sag etwas!", "Quick, say something!") : L("Vertrauen +25 %, aber nicht zu lange schweigen", "Trust +25%, but don't stay silent for too long")}</span></div>`;
   }
+  if (s.branch === "train") return trainPanel();
   if (s.branch === "volcano")
     return `<div class="panel place volcano"><b>🌋 ${L("Hitze", "Heat")} <span class="t" data-heat></span></b><div class="heat"><i></i></div>
       <span class="cold">${L("Je heisser, desto mehr zahlen Deals", "The hotter, the more deals pay")}</span><span class="hotter">${L("Gleich bricht er aus!", "It's about to erupt!")}</span>${coolButton()}</div>`;
@@ -1207,6 +1235,7 @@ function contestLive() {
 /** Callers with a rule of their own: what counts, and whether what you are typing does. */
 function gimmickLive() {
   contestLive();
+  tunnelLive();
   const el = $("#gimmick");
   if (!el) return;
   const c = myCall();
@@ -1424,7 +1453,7 @@ function officeView() {
   const s = S!;
   const others = s.calls.filter((c) => !c.ended && !onCall(c, me));
   const hackBusy = !!myHack();
-  return `${phone && S!.branch === "volcano" ? placePanel() : ""}${phone ? mottoPanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `${phone && (S!.branch === "volcano" || S!.branch === "train") ? placePanel() : ""}${phone ? mottoPanel() : ""}<div class="row"><span>${art.phone(44)}</span><h2>${s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2><span class="chip" style="margin-left:auto">${L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
@@ -1513,6 +1542,7 @@ function callSkeleton() {
     <div class="composer">
       <div class="typing" id="typing"></div>
       <div id="contest"></div>
+      <div id="tunnel"></div>
       <div class="gimmick" id="gimmick" hidden></div>
       <div class="sugg" id="sugg"></div>
       <form class="row" data-form="say" autocomplete="off"><button type="button" class="motto-live" id="motto-live" data-act="motto" hidden></button><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
@@ -1524,7 +1554,7 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>${c.pair ? `<div class="ph-pair">${pairBars(c)}</div>` : `<div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>`}${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>${c.pair ? `<div class="ph-pair">${pairBars(c)}</div>` : `<div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>`}${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.train ? `<div class="ph-mood railline ${S.train.part === "tunnel" ? "alert" : ""}">${S.train.part === "tunnel" ? `🚇 ${L(`TUNNEL! Höchstens ${S.train.words} Wörter`, `TUNNEL! ${S.train.words} words at most`)}` : `${stationOf(S.train.region)!.emoji} ${stationOf(S.train.region)!.taste[uiLang()]} +${TRAIN.taste}`}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
   $("#duo-bar")!.innerHTML = duoBar(c, me, nameOf);
   const box = $("#msgs")!;
   const fresh = !guided() && !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
@@ -1809,7 +1839,7 @@ function showCareer() {
   const w = pack(uiLang());
   const album = [...w.personas, ...w.pairs, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
-  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), post: L("Stille Post: die meisten Herzen", "Pass it on: most hearts"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
+  const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), post: L("Stille Post: die meisten Herzen", "Pass it on: most hearts"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), train: L("Finale im Nachtzug", "Finale on the night train"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
   const hats = () => `
       <h3>🎩 ${L("Für den Kopf", "For your head")}</h3>
       <div class="hatgrid">${HATS.map((h) => {
@@ -2653,6 +2683,7 @@ stage.addEventListener("submit", (e) => {
 /* ================================================================== */
 
 let waving = false;
+let railPart = "";
 function tickTimers() {
   const t = now();
   // the ship rolls with the waves; the panel changes at the same moment
@@ -2661,6 +2692,15 @@ function tickTimers() {
     document.body.classList.toggle("wave", waving);
     if (waving) sfx.wave();
     if (S?.phase === "day") render();
+  }
+  // the night train: where it is on the rails, dark in the tunnel, a whistle whenever something changes
+  const train = S?.phase === "day" ? S.train : null;
+  stage.querySelectorAll<HTMLElement>("[data-train]").forEach((el) => (el.style.left = `${(trainAt(Math.max(0, t - Number(el.dataset.train))).share * 100).toFixed(1)}%`));
+  if ((train?.part ?? "") !== railPart) {
+    railPart = train?.part ?? "";
+    document.body.classList.toggle("in-tunnel", railPart === "tunnel");
+    if (railPart === "tunnel" || railPart === "stop") sfx.train(railPart === "tunnel");
+    tunnelLive();
   }
   // the volcano: how hot it is, everywhere on the screen
   const heat = S?.phase === "day" ? heatAt(S.eruptsAt, t) : 0;

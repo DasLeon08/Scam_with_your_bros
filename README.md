@@ -70,6 +70,10 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
       im Guten wie im Schlechten.
     - 🌋 **Vulkan:** Es wird immer heisser. Je heisser, desto mehr zahlen Deals (bis +50 %), aber nach 100 Sekunden bricht er
       aus: Jeder Anrufer verliert 12 Vertrauen, und ein Zehntel der Quote verbrennt. Mit «💨 Fächeln» kühlt ihn jeder ab, alle paar Sekunden einmal.
+    - 🚂 **Nachtzug:** Im Tunnel verschluckt die Leitung Wörter, nur Sätze mit höchstens fünf Wörtern kommen ganz durch (und
+      bringen +3). An jedem Halt steigt jemand zu, und in der Gegend danach mögen die Leute etwas Bestimmtes: in Bad Witzbold
+      Witze, in Zahlenhausen Zahlen, in Schmeichelau Komplimente (+4). Im Shop helfen Tunnelfunk Tilda und der Speisewagen
+      (`shared/src/train.ts`).
     - Im Shop gibt es unter «Nur hier» je zwei Sachen, die dort helfen. Die Quote beginnt jede Woche wieder tiefer,
       aber höher als in der Woche davor (Tag 1: 1000, Tag 6: 1500, Tag 11: 2000 zu zweit).
 
@@ -216,7 +220,7 @@ eigenen Karte und im Spielstand. Alle Werte: `COURSE` in `shared/src/courses.ts`
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
 **Karriere:** Deals, Hacks, Tipps, Sterne und das Finale geben Erfahrung. Es gibt 10 Stufen vom «Kabelträger» bis zur
-«Telefon-Legende» und 26 Hüte für den eigenen Bro. Siebzehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
+«Telefon-Legende» und 27 Hüte für den eigenen Bro. Achtzehn davon gibt es nur für Taten, zum Beispiel einen Scambaiter
 enttarnen, das Finale gewinnen, eine perfekte Masche erfinden oder einen Rollentausch gewinnen. Im Album stehen alle überzeugten Anrufer und gefundenen Geheimnisse, dazu die
 Enden der Geschichten und die eigenen Erfindungen. Das Ganze ist nur fürs
 Aussehen und liegt im `localStorage` (`client/src/career.ts`), Toki synchronisiert es.
@@ -432,6 +436,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Nachtzug:** ein langer Satz im Tunnel, ein kurzer Satz, und der nächste Halt.
 - **Pauls Laufbahn:** Er lernt Spickzettel schreiben und telefoniert selbst.
 - **Radio Gurr:** eine Meldung über das eigene Gespräch und das Wort der Stunde.
 - **Inspektion:** Zwei Bros reden sich vor Herrn Penibel heraus, einmal falsch, viermal blumig.

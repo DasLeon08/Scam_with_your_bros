@@ -233,6 +233,12 @@ export const BOSS = {
     "Heisse Angebote! Endlich darf ich das sagen und es STIMMT!",
     "Wer nicht fächelt, holt den Kaffee. Aus dem KRATER!",
   ],
+  train: [
+    "NÄCHSTER HALT: UMSATZ! Bitte alle EINSTEIGEN!",
+    "Wer hat die Notbremse gezogen?! … Ach, das war ich. Weitermachen!",
+    "Im Tunnel sieht euch niemand. ICH HÖRE EUCH ABER!",
+    "Mein Schlafwagen ruckelt! Telefoniert GLEICHMÄSSIGER!",
+  ],
   fasnacht: [
     "Wer hat meinen Stuhl gegen eine Pauke getauscht?! BUMM! … Oh. Das ist ja schön.",
     "Ich bin nicht verkleidet! Das ist mein GESICHT!",

@@ -1761,3 +1761,25 @@ button.contest { cursor: pointer; }
 .phone .paul-asks > span svg { width: 48px; height: 48px; }
 .phone .paul-two { grid-template-columns: 1fr; }
 @media (prefers-reduced-motion: reduce) { .paul-asks { animation: none; } }
+
+/* ---------------- the night train ---------------- */
+body.at-train { background-color: #131a3a; background-image: radial-gradient(circle at 20% 30%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 80% 60%, #ffe9b0 1px, transparent 1.6px), linear-gradient(transparent 82%, #0b1026 82%); background-size: 210px 130px, 160px 110px, 100% 100%; animation: ride 7s linear infinite; transition: background-color .6s; }
+@keyframes ride { to { background-position: -210px 0, -320px 0, 0 0; } }
+body.at-train.in-tunnel { background-color: #050712; background-image: repeating-linear-gradient(90deg, #ffc63b 0 26px, transparent 26px 300px), linear-gradient(#0a0d1e, #0a0d1e); background-size: 300px 5px, 100% 100%; background-repeat: repeat-x, no-repeat; animation: tunnel .7s linear infinite; }
+@keyframes tunnel { from { background-position: 0 50%, 0 0; } to { background-position: -300px 50%, 0 0; } }
+.place.train { background: #dbe2ff; gap: 5px; }
+.place.train.stop { background: #d9f7e6; }
+.place.train.tunnel { background: #232a4d; color: #fff; animation: none; }
+.place.train i { font-style: normal; font-weight: 900; color: #0c8a63; }
+.rails { position: relative; height: 24px; margin: 2px 4px 0; border-bottom: 4px dashed currentColor; }
+.rails i { position: absolute; bottom: -2px; height: 17px; border-radius: 12px 12px 0 0; background: #5b5f7d; border: 2px solid var(--ink); border-bottom: 0; }
+.rails em { position: absolute; right: 0; bottom: 0; font-style: normal; font-size: 16px; line-height: 1; }
+.rails b { position: absolute; bottom: -1px; margin-left: -11px; font-size: 18px; line-height: 1; transform: scaleX(-1); transition: left .5s linear; }
+.tunnel:not(.place) { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; font-weight: 800; border: 2px solid var(--ink); border-radius: 99px; padding: 3px 12px; margin-bottom: 6px; }
+.tunnel.good { background: var(--mint); }
+.tunnel.bad { background: var(--red); color: #fff; }
+.room.b-train { background: linear-gradient(90deg, transparent 0 6%, #6d3b2a 6% 8%, transparent 8% 47%, #6d3b2a 47% 49%, transparent 49% 90%, #6d3b2a 90% 92%, transparent 92%) 0 0 / 100% 56% no-repeat, radial-gradient(circle at 24% 18%, #fff3b8 0 11px, transparent 12px), linear-gradient(#232a55 0 40%, #161b3a 40% 56%, #a5533a 56% 62%, #c97b55 62% 68%, #7a3b2c 68%); }
+.room.b-train .shelf { border-color: #5a2a1e; }
+.phone .railline { background: #dbe2ff; padding: 3px 9px; border-radius: 10px; font-weight: 900; }
+.phone .railline.alert { background: #232a4d; color: #fff; }
+@media (prefers-reduced-motion: reduce) { body.at-train, body.at-train.in-tunnel, .rails b { animation: none; transition: none; } }

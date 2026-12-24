@@ -1,7 +1,7 @@
 /** Where the office is. After a finale you win, Bros Inc. moves: a new week, a new place, a rule of its own. */
 import type { Lang } from "./lang";
 
-export type BranchId = "office" | "moon" | "ship" | "volcano";
+export type BranchId = "office" | "moon" | "ship" | "volcano" | "train";
 
 export interface Branch {
   id: BranchId;
@@ -41,6 +41,13 @@ export const BRANCHES: Record<BranchId, Branch> = {
     name: { de: "Filiale Vulkan", en: "Volcano branch" },
     go: { de: "In den Vulkan", en: "Into the volcano" },
     rule: { de: "Es wird immer heisser: Je heisser, desto mehr zahlen Deals. Aber fächelt rechtzeitig, sonst bricht er aus und verbrennt eure Bro-Bucks!", en: "It gets hotter and hotter: the hotter, the more deals pay. But start fanning in time or it erupts and burns your Bro-Bucks!" },
+  },
+  train: {
+    id: "train",
+    emoji: "🚂",
+    name: { de: "Filiale Nachtzug", en: "Night train branch" },
+    go: { de: "In den Nachtzug", en: "Onto the night train" },
+    rule: { de: "Im Tunnel verschluckt die Leitung Wörter: Nur kurze Sätze kommen ganz durch. Und an jedem Halt mögen die Leute etwas anderes.", en: "In tunnels the line swallows words: only short sentences get through whole. And at every stop people like something else." },
   },
 };
 export const isBranch = (x: unknown): x is BranchId => typeof x === "string" && Object.hasOwn(BRANCHES, x);

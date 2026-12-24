@@ -90,6 +90,7 @@ export const FILLERS: { id: string; text: T; place?: string }[] = [
   { id: "sport", text: t("Der Sport: Im Büroklammer-Weitwurf führt Praktikant Paul. Getroffen hat er leider Bruno.", "Sports: Paul the Intern is leading in the paper clip throw. Unfortunately he hit Bruno.") },
   { id: "moon", place: "moon", text: t("Das Wetter auf dem Mond: keins. Und das seit vier Milliarden Jahren.", "The weather on the moon: none. As it has been for four billion years.") },
   { id: "ship", place: "ship", text: t("Der Seewetterbericht: Wellen. Dann Wellen. Zum Abend hin vereinzelt Wellen.", "The shipping forecast: waves. Then waves. Scattered waves towards evening.") },
+  { id: "train", place: "train", text: t("Der Zugfunk: Wir haben zwei Minuten Verspätung. Die Verspätung hat ihrerseits auch Verspätung, also sind wir pünktlich.", "Train radio: we are two minutes late. The delay is late as well, so we are on time.") },
   { id: "volcano", place: "volcano", text: t("Das Wetter am Vulkan: 41 Grad, gefühlt Fondue. Bitte keine Brotstücke hineinhalten. Ausser für mich.", "The weather at the volcano: 41 degrees, feels like fondue. Please don't dip any bread. Unless it's for me.") },
 ];
 

@@ -722,6 +722,8 @@ export const SHOP: ShopItem[] = [
   { id: "twin", title: "Doppelhörer", text: "Zwei Hörer, eine Schnur: Jeder Duo-Anruf startet schon mit einem Herz.", price: 300, art: "twin", bg: "#ffc4de", cosy: true },
   { id: "portrait", title: "Ölgemälde von Bruno", text: "Er ist so gerührt, dass er die Tagesquote um 5 % senkt.", price: 400, art: "portrait", bg: "#f3e2a0", cosy: true },
   { id: "files", title: "Kundenkartei", text: "Ihr merkt euch jeden Geburtstag: Zufriedene Stammkunden +6 Vertrauen, saure sind nur noch halb so sauer.", price: 350, art: "files", bg: "#c9f0dc", cosy: true },
+  { id: "tunnelradio", title: "Tunnelfunk Tilda", text: "Pfeift durch jeden Tunnel: Bis zu 9 Wörter kommen ganz durch.", price: 400, art: "tunnelradio", bg: "#cfd6f5", branch: "train" },
+  { id: "dining", title: "Speisewagen", text: "Suppe für alle: An jedem Halt vertrauen euch alle Anrufer 5 mehr.", price: 500, art: "dining", bg: "#ffd9b0", branch: "train" },
   { id: "fan", title: "Ventilator Volker", text: "Pustet mit: Jedes Fächeln kühlt den Vulkan doppelt so stark.", price: 400, art: "fan", bg: "#cdeaff", branch: "volcano" },
   { id: "icecream", title: "Eisautomat Frostine", text: "Eis für alle: Bei einem Ausbruch verlieren Anrufer nur 4 statt 12 Vertrauen.", price: 500, art: "icecream", bg: "#ffe3ec", branch: "volcano" },
 ];

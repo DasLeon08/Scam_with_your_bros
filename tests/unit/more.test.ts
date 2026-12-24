@@ -232,7 +232,7 @@ describe("the volcano", () => {
   it("has its own two things in the shop, a hat and a place in the list", () => {
     expect(SHOP.filter((x) => x.branch === "volcano").map((x) => x.id)).toEqual(["fan", "icecream"]);
     expect(HATS.some((h) => h.deed === "volcano")).toBe(true);
-    expect(Object.keys(BRANCHES)).toEqual(["office", "moon", "ship", "volcano"]);
+    expect(Object.keys(BRANCHES)).toEqual(["office", "moon", "ship", "volcano", "train"]);
   });
 });
 

@@ -157,6 +157,13 @@ export const sfx = {
     noise(0, 0.28, 1400, 0.05, 0.6);
     noise(0.22, 0.3, 1100, 0.05, 0.6);
   },
+  /** The night train: a whistle and a rumble at the tunnel, a gong at the station. */
+  train(tunnel: boolean) {
+    if (!tunnel) return [659, 523, 392].forEach((f, i) => tone(f, i * 0.2, 0.5, "sine", 0.05));
+    tone(740, 0, 0.5, "triangle", 0.035);
+    tone(622, 0, 0.5, "triangle", 0.035);
+    noise(0.3, 1.6, 180, 0.12, 0.6);
+  },
   /** The volcano goes off. */
   erupt() {
     noise(0, 1.6, 180, 0.22, 0.4);

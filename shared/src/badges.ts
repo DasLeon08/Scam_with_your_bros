@@ -44,7 +44,7 @@ export const BADGES: Badge[] = [
   b("office", "bronze", "pigeon", "🐦", 25, ["Gudruns Liebling", "Stups Taube Gudrun 25 Mal an"], ["Gudrun's Favourite", "Poke Gudrun the pigeon 25 times"]),
   b("office", "silver", "mottos", "🗓️", 20, ["Prinzipientreu", "Halte dich in 20 Sätzen ans Motto des Tages"], ["Principled", "Stick to the motto of the day in 20 sentences"]),
   b("office", "silver", "courses", "🎓", 8, ["Diplom-Tapete", "Besuch acht verschiedene Fortbildungen"], ["Diploma Wallpaper", "Take eight different courses"]),
-  b("office", "gold", "branches", "🧳", 3, ["Dienstreise", "Beende je eine Schicht auf dem Mond, dem Schiff und dem Vulkan"], ["Business Trip", "Finish a shift on the moon, on the ship and on the volcano"]),
+  b("office", "gold", "branches", "🧳", 3, ["Dienstreise", "Beende Schichten in drei verschiedenen Filialen, das Hauptbüro zählt nicht"], ["Business Trip", "Finish shifts at three different branches; the main office doesn't count"]),
   b("office", "silver", "veteran", "🪑", 1, ["Inventar", "Beende Tag 7"], ["Part of the Furniture", "Finish day 7"]),
 
   b("office", "silver", "curios", "🏺", 8, ["Museumsdirektor", "Holt acht verschiedene Kuriositäten in die Vitrine"], ["Museum Director", "Get eight different curiosities into the cabinet"]),

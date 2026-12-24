@@ -26,7 +26,7 @@ export interface Hat {
   /** Unlocked at this level … */
   level?: number;
   /** … or by a deed. */
-  deed?: "expose" | "finale" | "mole" | "xmas" | "invent" | "story" | "swap" | "newyear" | "boss" | "streak" | "moon" | "ship" | "volcano" | "fasnacht" | "valentine" | "repair" | "post";
+  deed?: "expose" | "finale" | "mole" | "xmas" | "invent" | "story" | "swap" | "newyear" | "boss" | "streak" | "moon" | "ship" | "volcano" | "train" | "fasnacht" | "valentine" | "repair" | "post";
   de: string;
   en: string;
 }
@@ -52,6 +52,7 @@ export const HATS: Hat[] = [
   { id: "helmet", deed: "moon", de: "Raumhelm", en: "Space helmet" },
   { id: "captain", deed: "ship", de: "Kapitänsmütze", en: "Captain's hat" },
   { id: "lava", deed: "volcano", de: "Mini-Vulkan", en: "Tiny volcano" },
+  { id: "conductor", deed: "train", de: "Schaffnermütze", en: "Conductor's cap" },
   { id: "jester", deed: "fasnacht", de: "Narrenkappe", en: "Jester's cap" },
   { id: "hearts", deed: "valentine", de: "Herzchen-Reif", en: "Heart headband" },
   { id: "bulb", deed: "invent", de: "Geistesblitz", en: "Bright idea" },

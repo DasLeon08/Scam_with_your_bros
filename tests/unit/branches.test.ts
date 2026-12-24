@@ -237,7 +237,7 @@ describe("the statistics", () => {
   it("everything that is new exists in both languages", () => {
     for (const lang of ["de", "en"] as const) {
       const w = pack(lang);
-      expect(w.shop.filter((x) => x.branch).map((x) => x.branch)).toEqual(["moon", "moon", "ship", "ship", "volcano", "volcano"]);
+      expect(w.shop.filter((x) => x.branch).map((x) => x.branch).sort()).toEqual(["moon", "moon", "ship", "ship", "train", "train", "volcano", "volcano"]);
       for (const place of ["moon", "ship", "volcano", "fasnacht", "valentine"] as const) expect(w.boss[place].length).toBeGreaterThan(3);
     }
   });
