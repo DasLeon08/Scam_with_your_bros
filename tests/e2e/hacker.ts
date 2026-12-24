@@ -7,6 +7,8 @@ const quick = { timeout: 1500 };
 export async function hackStep(p: Page) {
   const click = (selector: string, text?: string) =>
     p.locator(selector, text ? { hasText: text } : {}).first().click(quick).catch(() => {});
+  // Gudrun has stolen the receivers and may sit right on the tile: shoo her first
+  if (await p.locator(".thief:not(.gone)").count()) return p.locator(".thief").first().click({ ...quick, force: true }).catch(() => {});
   const seen = await p.evaluate(() => {
     const text = (s: string) => document.querySelector(s)?.textContent?.trim() ?? "";
     const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)].map((x) => x.textContent!.trim());
@@ -74,7 +76,7 @@ export async function hackStep(p: Page) {
 /** Plays until the hack is over. Returns the kind of minigame. */
 export async function hackAll(p: Page): Promise<string> {
   const kind = await p.evaluate(() => (document.querySelector(".cwin") ? "cookies" : document.querySelector(".cables") ? "cables" : document.querySelector(".loading") ? "loading" : document.querySelector(".feed") ? "feed" : document.querySelector(".catdesk") ? "cats" : document.querySelector(".captcha") ? "robot" : document.querySelector(".passnotes") ? "password" : (document.querySelector(".seq")?.className.match(/k-(\w+)/)?.[1] ?? "?")));
-  for (let i = 0; i < 40 && !(await p.locator(".found").count()) && (await p.locator(".desk").count()); i++) {
+  for (let i = 0; i < 70 && !(await p.locator(".found").count()) && (await p.locator(".desk").count()); i++) {
     await hackStep(p);
     await p.waitForTimeout(60);
   }

@@ -10,6 +10,7 @@ import { COURSE, isCourse, type CourseId } from "./courses";
 import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
 import { PAIRS } from "./pairs";
+import { talentOf, type TalentId } from "./paul";
 import { isDifficulty, type Difficulty } from "./difficulty";
 import type { BestLine, PlayerStats } from "./protocol";
 import { FINALE, RULES } from "./rules";
@@ -44,6 +45,8 @@ export interface SaveGame {
   courseOffer: CourseId[];
   /** Things in the cabinet. */
   cabinet: Owned[];
+  /** What Paul has learned. */
+  paul: TalentId[];
   /** Evenings that have already happened. */
   evenings: string[];
   best: BestLine | null;
@@ -101,6 +104,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     courses: [...new Set(list(s.courses, 30).filter(isCourse))],
     courseOffer: [...new Set(list(s.courseOffer, COURSE.offer).filter(isCourse))].filter((id) => !list(s.courses, 30).includes(id)),
     cabinet: list(s.cabinet, 40).flatMap((x) => (curioOf(obj(x).id) ? [{ id: String(obj(x).id), worth: int(obj(x).worth, 10, 5000) }] : [])).filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i),
+    paul: [...new Set(list(s.paul, 20).filter((id): id is TalentId => !!talentOf(id)))],
     evenings: [...new Set(list(s.evenings, 60).filter((id): id is string => !!eveningOf(id)))],
     best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99), ...(PERSONAS.some((p) => p.id === best.personaId) ? { personaId: best.personaId as string } : {}) } : null,
     totals: list(s.totals, 16).map((x) => ({ name: sanitizeName(obj(x).name), stats: Object.fromEntries(STATS.map((k) => [k, int(obj(obj(x).stats)[k], k === "bucks" ? -99_999 : 0, 9_999_999, 0)])) as unknown as PlayerStats })),

@@ -11,6 +11,7 @@ import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
+import type { TalentId } from "./paul";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
@@ -152,6 +153,8 @@ export interface CallView {
   drifting: boolean;
   /** The caller has a rule of their own: which one, what they want now, and what has counted already. */
   gimmick?: GimmickState;
+  /** A sentence from Paul's notes. */
+  note?: string;
   /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */
   trade?: { id: string; until: number; taken: boolean };
   /** Two callers on one line: both have to say yes. */
@@ -553,6 +556,8 @@ export interface RoomState {
   priceFactor: number;
   mission: Mission | null;
   evening: EveningView | null;
+  /** The intern of a lone player: what he can do, and what he could learn today. */
+  paul: { talents: TalentId[]; offer: TalentId[]; ask: number } | null;
   /** Radio Coo is on air; and the word of the hour that wins Bro-Bucks. */
   radio: { text: string; until: number } | null;
   contest: { emoji: string; word: string; prize: number; until: number } | null;
@@ -667,6 +672,8 @@ export type ClientMsg =
   | { t: "toShop" }
   | { t: "vote"; itemId: string }
   | { t: "buy"; itemId: string }
+  /** What Paul learns. */
+  | { t: "paul"; id: string }
   | { t: "evening"; do: "vote"; choice: number }
   | { t: "evening"; do: "go" }
   /** The curiosity instead of the money; and in the shop: sell it. */
@@ -696,6 +703,8 @@ export type GameEvent =
   /** Somebody fanned some air, or the volcano erupted. */
   | { kind: "cool"; playerId: string }
   | { kind: "erupt"; burned: number }
+  /** How a call that Paul made himself went (0 = it didn't work). */
+  | { kind: "paul"; text: string; amount: number }
   /** The word of the hour has been said. */
   | { kind: "word"; playerId: string; word: string; prize: number }
   | { kind: "filtered" }

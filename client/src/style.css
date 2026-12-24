@@ -1742,3 +1742,22 @@ button.contest { cursor: pointer; }
 .air-strip .boss-tick { margin-bottom: 8px; padding: 8px 12px; }
 .air-strip .contest { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { .on-air b i, .on-air span svg { animation: none; } }
+
+/* Paul's career */
+.paul-asks { display: flex; gap: 12px; align-items: center; background: #e3f6ff; border: 3px solid var(--ink); border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow-s); animation: pop .3s ease-out; }
+.paul-asks > span { line-height: 0; flex: none; }
+.paul-asks > div { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.paul-asks > div > b { font: 400 18px "Lilita", system-ui, sans-serif; }
+.paul-asks > div > b small { font: 800 12px "Nunito", system-ui, sans-serif; color: var(--muted); }
+.paul-asks p { margin: 0; font-size: 14.5px; font-weight: 700; }
+.paul-two { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.paul-two button { font: inherit; color: var(--ink); text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 7px 11px; cursor: pointer; display: grid; gap: 1px; align-content: start; }
+.paul-two button:hover { background: var(--mustard); }
+.paul-two b { font: 400 16px "Lilita", system-ui, sans-serif; }
+.paul-two small { font-size: 12.5px; line-height: 1.25; font-weight: 700; color: var(--muted); }
+.chip.paulnote { background: #e3f6ff; }
+.chip.paulnote b { color: #0c8a63; }
+.phone .paul-asks { padding: 10px; gap: 8px; align-items: flex-start; }
+.phone .paul-asks > span svg { width: 48px; height: 48px; }
+.phone .paul-two { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) { .paul-asks { animation: none; } }

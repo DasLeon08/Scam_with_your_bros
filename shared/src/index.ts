@@ -27,6 +27,7 @@ export * from "./evenings";
 export * from "./gimmicks";
 export * from "./inspection";
 export * from "./radio";
+export * from "./paul";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

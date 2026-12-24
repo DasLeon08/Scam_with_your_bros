@@ -1,5 +1,9 @@
 import "./style.css";
 import {
+  PAUL_ASKS,
+  TALENT,
+  paulTitle,
+  talentOf,
   GIMMICK_RULE,
   WAYS,
   gimmickCheck,
@@ -532,6 +536,10 @@ function onEvent(e: GameEvent) {
       }
       break;
     }
+    case "paul":
+      (e.amount ? sfx.cash : sfx.oops)();
+      toast(`🧑‍🎓 ${e.text}`, e.amount ? "good" : "bad");
+      break;
     case "word":
       sfx.cash();
       toast(`📻 ${e.word}! ${mine ? L("Du gewinnst", "You win") : `${who} ${L("gewinnt", "wins")}`} ${e.prize} Bro-Bucks!`, "good");
@@ -763,6 +771,14 @@ function updateChat() {
 
 /** Radio Coo is on air. */
 const radioCard = () => `<div class="panel boss-tick on-air"><span>${art.dj(54)}</span><p><b>📻 ${L("RADIO GURR", "RADIO COO")} <i>● LIVE</i></b>${esc(S!.radio!.text)}</p></div>`;
+/** Paul wants to learn something: two things to choose from. */
+function paulAsks(): string {
+  const p = S!.paul;
+  if (!p?.offer.length) return "";
+  const lang = uiLang();
+  return `<div class="paul-asks"><span>${art.intern(70)}</span><div><b>🧑‍🎓 ${esc(world().intern.name)} <small>${esc(paulTitle(p.talents.length, lang))}</small></b><p>${qu(esc(PAUL_ASKS[lang][p.ask]))}</p>
+    <div class="paul-two">${p.offer.map((id) => { const x = talentOf(id)!; return `<button data-act="paul" data-v="${id}"><b>${x.emoji} ${esc(x.name[lang])}</b><small>${esc(x.text[lang])}</small></button>`; }).join("")}</div></div></div>`;
+}
 /** At the office: the word of the hour, and on a phone the radio, too (there is no column beside it). */
 const onAirStrip = () => (S!.contest || (phone && S!.radio) ? `<div class="air-strip">${phone && S!.radio && S!.radio.until > now() ? radioCard() : ""}${contestChip(false)}</div>` : "");
 /** The word of the hour; a tap puts it into the sentence. */
@@ -1017,7 +1033,7 @@ function mountDay(): Mounted {
       }
       else if (key === "chief") updateChief();
       else {
-        $("#office-list")!.innerHTML = onAirStrip() + officeView();
+        $("#office-list")!.innerHTML = onAirStrip() + paulAsks() + officeView();
         updateRoom();
       }
 
@@ -1043,7 +1059,7 @@ function mountDay(): Mounted {
         ${suspectPanel()}
         <div class="panel team ${s.players.length > 4 ? "team-mini" : ""}"><h3>🧑‍🤝‍🧑 Team</h3>${s.players
           .map((p) => `<div class="mate-row" title="${esc(p.status)}" style="${p.connected ? "" : "opacity:.5"}">${avatar(p, 30)}<div><b>${s.finale?.nextId === p.id ? "⏭️ " : ""}${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><span class="st">${esc(s.players.length > 4 ? p.status.split(" ")[0] : p.status)}</span></div></div>`)
-          .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${world().intern.name}</b><span class="st">${esc(s.intern)}</span></div></div>` : ""}</div>
+          .join("")}${s.intern ? `<div class="mate-row">${art.intern(30)}<div><b>${s.paul?.talents.length ? `${esc(world().intern.name.split(" ").at(-1)!)} <small title="${esc(s.paul.talents.map((id) => `${talentOf(id)!.name[uiLang()]}: ${talentOf(id)!.text[uiLang()]}`).join("\n"))}">${s.paul.talents.map((id) => talentOf(id)!.emoji).join("")}</small>` : world().intern.name}</b><span class="st">${s.paul?.talents.length ? `${esc(paulTitle(s.paul.talents.length, uiLang()))} · ` : ""}${esc(s.intern)}</span></div></div>` : ""}</div>
         ${bossTick()}`;
       // a busy day: Bruno makes room first, then the daily task, then the team list
       const side = $("#side")!;
@@ -1530,7 +1546,8 @@ function updateCall(c: CallView) {
   // a personal question: the advice has consequences, and it costs nothing
   if (c.story) chips.unshift(`<div class="advice"><b>${c.story.emoji} ${L("Dein Rat hat Folgen", "Your advice has consequences")}: ${qu(esc(c.story.title))}</b>${c.story.choices.map((x) => `<button class="chip story" data-act="story" data-v="${x.choice}">${esc(x.text)}</button>`).join("")}</div>`);
   for (const x of duoSentences(c, me, nameOf, S!.lang)) chips.push(`<button class="chip say duo" data-act="insert" data-v="${esc(x)}">👯 ${esc(short(x, 58))}</button>`);
-  for (const x of c.suggest) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(short(x, 58))}</button>`);
+  if (c.note && c.playerId === me) chips.push(`<button class="chip say paulnote" data-act="insert" data-v="${esc(c.note)}">📝 ${L("Zettel von Paul", "Paul's note")}: ${esc(short(c.note, 48))} <b>+${TALENT.note}</b></button>`);
+  for (const x of c.suggest) if (x !== c.note) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(short(x, 58))}</button>`);
   if (knows("duo") && alone() && !c.duo && !c.role && !c.offer) chips.push(`<button class="chip duo" data-act="duopick" data-v="${c.id}" title="${L("Paul spielt die andere Rolle. Meistens gut.", "Paul plays the other role. Usually well.")}">${L("👯 Paul dazuholen", "👯 Bring in Paul")}</button>`);
   if (knows("transfer") && !S?.finale && !c.role && !c.duo) {
     const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && p.id !== S!.chief?.playerId && !S!.calls.some((x) => !x.ended && onCall(x, p.id)));
@@ -2230,6 +2247,10 @@ stage.addEventListener("click", async (e) => {
       break;
     case "sell":
       send({ t: "sell", id: v });
+      break;
+    case "paul":
+      sfx.up();
+      send({ t: "paul", id: v });
       break;
     case "word": {
       const input = $<HTMLInputElement>("#say");
