@@ -29,6 +29,7 @@ export const BADGES: Badge[] = [
   b("phone", "silver", "places", "🍕", 4, ["Multitalent", "Spiel bei vier verschiedenen Verwählten überzeugend mit"], ["Jack of All Trades", "Play along convincingly with four different wrong numbers"]),
   b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("team", "bronze", "photo", "📸", 1, ["Bitte lächeln", "Sei auf einem Teamfoto"], ["Say Cheese", "Be in a team photo"]),
+  b("team", "silver", "quiz", "🧠", 1, ["Streber", "Beantworte in Brunos Quiz jede Frage richtig"], ["Swot", "Answer every question in Bruno's quiz right"]),
   b("office", "silver", "hatch", "🥚", 1, ["Glucke", "Lass ein Ei schlüpfen"], ["Mother Hen", "Hatch an egg"]),
   b("office", "gold", "zoo", "🐾", 4, ["Bürozoo", "Finde vier verschiedene Haustiere"], ["Office Zoo", "Find four different pets"]),
   b("office", "gold", "builder", "🏗️", 1, ["Richtfest", "Stellt ein Grossprojekt fertig"], ["Topping Out", "Finish a big project"]),
@@ -166,6 +167,7 @@ export class BadgeWatcher {
         if (next.branch !== "office") this.add("branches", next.branch);
       }
     }
+    if (next.quiz?.over && !prev.quiz?.over && (next.quiz.scores[me] ?? 0) >= next.quiz.of) this.bump("quiz");
     if (next.nest.fresh && !prev.nest?.fresh) {
       this.bump("hatch");
       this.add("zoo", next.nest.pets[next.nest.fresh.index].id);

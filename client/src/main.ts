@@ -110,6 +110,7 @@ import { photoBooth, type PhotoBooth } from "./photo";
 import { buildingSite } from "./project";
 import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
+import { drawQuiz } from "./quiz";
 import { emoteBar, lineOf, moveBro, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
 import { mountPost } from "./post";
@@ -684,6 +685,7 @@ function put(el: Element, html: string) {
   el.innerHTML = html;
 }
 let seenHatch = "";
+let quizClosed = "";
 /** Once the badges have flown past, so that nobody misses it. */
 function hatchSoon(tries: number) {
   setTimeout(() => {
@@ -708,6 +710,11 @@ function render(again = false) {
   }
   screen.update();
   if ($(".photo-modal")) booth?.update();
+  // the quiz lies on top for everybody, until they close it
+  if (S?.quiz && quizClosed !== `${S.code}:${S.day}`) {
+    if ($("#overlay") && (!$("#overlay")!.innerHTML || $(".quiz"))) drawQuiz($("#overlay")!, S, me, esc);
+    tickTimers();
+  }
   // the egg: once per hatching, and only if nothing else lies on top
   const born = S?.nest.fresh ? `${S.code}:${S.day}:${S.nest.fresh.index}` : "";
   if (born && born !== seenHatch) {
@@ -2165,6 +2172,7 @@ function mountReview(): Mounted {
         <table class="${r.rows.length > 5 ? "dense" : ""}"><tr><th>Bro</th><th>${L("Anrufe", "Calls")}</th><th>${L("Erfolge", "Deals")}</th><th>Hacks</th><th>${L("Tipps", "Tips")}</th><th>Bro-Bucks</th><th>${L("Auszeichnung", "Award")}</th></tr>
           ${r.rows.map((row) => `<tr><td>${art.bro(row.color, row.hair, 28, row.hat)}${esc(row.name)}</td><td>${row.stats.calls}</td><td>${row.stats.wins}</td><td>${row.stats.hacks}</td><td>${row.stats.tips}</td><td>${row.stats.bucks}</td><td><span class="award">${esc(row.award)}</span></td></tr>`).join("")}
         </table>
+        ${S!.quizReady ? (isHost() ? `<button class="quiz-btn" data-act="quiz"><span>🧠</span><div><b>${L("Brunos Quiz", "Bruno's quiz")}</b><small>${L("Was ist heute wirklich passiert? Jede richtige Antwort bringt Bro-Bucks.", "What really happened today? Every right answer brings Bro-Bucks.")}</small></div><span style="margin-left:auto">▶</span></button>` : `<p class="hint">🧠 ${L("Der Host kann Brunos Quiz starten.", "The host can start Bruno's quiz.")}</p>`) : ""}
         <div class="notes ${r.daily ? "three" : ""}">
           <div><b class="display" style="font-size:17px">${L(`📝 Notizen vom Chef`, `📝 The boss' notes`)}</b><br>${r.notes.map(esc).join("<br>")}${r.best ? `<div class="line-day">🏅 ${qu(esc(short(r.best.text, 70)))} <button class="btn xs ghost" data-act="card" data-v="day">🖼️ ${L("Als Bild", "As a picture")}</button></div>` : ""}</div>
           ${r.daily
@@ -2473,6 +2481,18 @@ stage.addEventListener("click", async (e) => {
       break;
     case "build":
       send({ t: "build", cheap: v === "cheap" });
+      break;
+    case "quiz":
+      quizClosed = "";
+      send({ t: "quiz", do: "start" });
+      break;
+    case "quizpick":
+      sfx.tap();
+      send({ t: "quiz", do: "answer", option: Number(v) });
+      break;
+    case "quizclose":
+      quizClosed = `${S?.code}:${S?.day}`;
+      $("#overlay")!.innerHTML = "";
       break;
     case "photo":
       openBooth();

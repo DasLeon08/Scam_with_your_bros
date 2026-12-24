@@ -40,6 +40,7 @@ export * from "./photo";
 export * from "./projects";
 export * from "./pets";
 export * from "./paper";
+export * from "./quiz";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

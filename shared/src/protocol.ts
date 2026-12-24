@@ -15,6 +15,7 @@ import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
 import type { PaperView } from "./paper";
+import type { QuizView } from "./quiz";
 import type { Pet } from "./pets";
 import type { BombId } from "./photo";
 import type { Built, ProjectId } from "./projects";
@@ -648,6 +649,9 @@ export interface RoomState {
   swap: SwapView | null;
   repair: RepairView | null;
   post: PostView | null;
+  /** Bruno's quiz after the shift; ready = there is enough to ask about. */
+  quiz: QuizView | null;
+  quizReady: boolean;
   /** The mode "The Evening Paper". */
   paperGame: PaperView | null;
   /** Yesterday's stories in the office paper. */
@@ -717,6 +721,9 @@ export type ClientMsg =
   /** After the shift of the day. */
   | { t: "daily"; do: "again" | "lobby" }
   /** Pass it on: my sentence ("" = take it back), a heart for a sentence, and the host's buttons. */
+  /** Bruno's quiz: the host starts it, everybody picks one answer. */
+  | { t: "quiz"; do: "start" }
+  | { t: "quiz"; do: "answer"; option: number }
   | { t: "paper"; do: "words"; words: string[] }
   | { t: "paper"; do: "heart"; word: number }
   | { t: "paper"; do: "edit" | "next" | "stop" | "again" | "lobby" }

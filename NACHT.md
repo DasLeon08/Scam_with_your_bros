@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-33. **🧠 Brunos Quiz:** Nach der Schicht fragt Bruno, was gerade wirklich passiert ist: Wer hat bei wem aufgelegt? Was hat
-    der Professor gekauft? Alles aus eurer eigenen Schicht.
 34. **🕯️ Geisterstunde:** Ein Kalenderblatt, bei dem das Licht ausfällt und nur noch schaurige Anrufer durchkommen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
@@ -27,7 +25,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 49 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 50 Abzeichen unter «Karriere», acht davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -75,6 +73,8 @@ es, ohne etwas zu lesen?
   (10 Artikel mit je 8 Lücken). *Zu zweit am lustigsten, drei Runden dauern etwa fünf Minuten.*
 - **📱 Handy im Querformat** · vorher sah man nur das winzige Desktop-Bild. Jetzt gibt es eine eigene Ansicht mit zwei Spalten
   und grossen Knöpfen, auf allen Bildschirmen. *Einfach das Handy drehen, auch mitten im Gespräch.*
+- **🧠 Brunos Quiz** · Knopf im Zeugnis nach der Schicht: vier Fragen zu eurer eigenen Schicht, alle antworten für sich, jede
+  richtige Antwort bringt Bro-Bucks. *Eine Schicht mit mindestens zwei Anrufen spielen.*
 
 ## Runden für Fehler, Tempo und Handy
 

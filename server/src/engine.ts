@@ -1,4 +1,6 @@
 import {
+  MOTTOS,
+  QUIZ,
   EGG,
   hatch,
   noStyles,
@@ -193,6 +195,7 @@ import type { Intent } from "./brain/nlu";
 import { Radio } from "./radio";
 import { WeekLog } from "./recap";
 import { PaperGame } from "./paper";
+import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
@@ -914,6 +917,9 @@ export class GameEngine {
           }
         } else this.swap.handle(id, msg as unknown as Record<string, unknown>, host);
         break;
+      case "quiz":
+        this.onQuiz(p, msg, host);
+        break;
       case "paper":
         if (this.phase !== "paper" || !this.gazette) break;
         if (msg.do === "lobby" || msg.do === "again") {
@@ -1102,6 +1108,10 @@ export class GameEngine {
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
     this.train = this.at("train") ? { startedAt: now, stations: this.shuffled(STATIONS.map((x) => x.id)), part: "ride", stops: 0 } : null;
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
+    this.notes = new ShiftNotes();
+    if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
+    this.asked = [];
+    this.quiz = null;
     this.fived = false;
     this.offers5.clear();
     this.misdialled = false;
@@ -1288,6 +1298,7 @@ export class GameEngine {
       this.courseVotes.clear();
     }
     this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, motto: this.motto?.id ?? "", mottos: this.mottoHits, courses: this.courses.join(), secs: this.shiftSeconds });
+    this.prepareQuiz();
     this.chief = null;
     this.phase = "review";
     this.handOutSave();
@@ -1302,6 +1313,7 @@ export class GameEngine {
     const now = this.io.now();
     for (const c of this.calls) if (c.pair && !c.ended) this.syncPair(c);
     if (this.phase === "evening") this.tickEvening(now);
+    if (this.phase === "review" && this.quiz) this.tickQuiz(now);
     if (this.phase === "swap") this.swap!.tick();
     else if (this.phase === "paper") {
       const before = this.gazette!.view().stage;
@@ -1544,6 +1556,7 @@ export class GameEngine {
       call.mind = halves[0].mind;
     }
     this.log.answered({ id: persona.id, name: shortName(persona.name) });
+    this.notes.calls.push({ id: call.id, caller: shortName(persona.name), player: p.name, scheme: "", amount: 0, outcome: "" });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
     // once per shift somebody wants something else entirely
     const wrong = this.io.wrong ?? this.io.happenings !== false;
@@ -1636,6 +1649,8 @@ export class GameEngine {
     if (!spoken) return;
     if (removed) this.io.send(p.id, { t: "event", event: { kind: "filtered" } });
     p.lastSay = now;
+    this.notes.words += countWords(spoken);
+    this.notes.lines.push({ player: p.name, caller: shortName(call.persona.name), text: spoken });
     // the night train: long sentences don't get through a tunnel in one piece
     const tunnel = this.inTunnel;
     const cut = tunnel && countWords(spoken) > (this.owned.includes("tunnelradio") ? TRAIN.wordsRadio : TRAIN.words);
@@ -2029,6 +2044,8 @@ export class GameEngine {
     call.endedAt = this.io.now();
     call.outcome = outcome;
     if (outcome !== "dropped") this.outcomes.push(outcome);
+    const noted = this.notes.calls.find((x) => x.id === call.id);
+    if (noted) Object.assign(noted, { outcome, amount: call.amount ?? 0, scheme: outcome === "paid" ? (this.world.scheme(call.schemeId ?? "")?.title ?? "") : "" });
     if (outcome === "hangup" || outcome === "timeout") this.styles.grump++;
     if (outcome === "paid" || outcome === "played") this.styles.money++;
     if (outcome === "hangup" || outcome === "timeout") {
@@ -3367,6 +3384,7 @@ export class GameEngine {
       this.nextSuspicion(now);
       this.setBoss(this.L("Das AMT! Alle machen jetzt ein Blumengesicht! Ich bin ein ZWERG!", "The INSPECTOR! Everybody look flowery! I'm a GNOME!"));
     }
+    this.notes.events.push(h.title);
     this.systemChat(`${h.emoji} ${h.title} ${h.text}`);
     if (id === "boss") this.setBoss(this.L("Ich höre jetzt mit. Enttäuscht mich nicht!", "I'm listening now. Don't disappoint me!"));
     if (id === "coffee") this.setBoss(this.L("Frischer Kaffee für alle! Jetzt aber Tempo!", "Fresh coffee for everyone! Now pick up the pace!"));
@@ -3682,6 +3700,7 @@ export class GameEngine {
       h.closeAt = now + (p.callId ? 2000 : 4000); // the caller is waiting
       if (call && intel) {
         call.intel.push({ id: intel.id, label: intel.label, by: p.name, used: false });
+        this.notes.files.push({ caller: shortName(call.persona.name), label: intel.label });
         h.found = intel.label;
         p.stats.hacks++;
         this.advance("hacks");
@@ -3921,6 +3940,7 @@ export class GameEngine {
     const intel = this.hiddenIntel(call)[0];
     if (intel) {
       call.intel.push({ id: intel.id, label: intel.label, by: this.world.intern.name, used: false });
+      this.notes.files.push({ caller: shortName(call.persona.name), label: intel.label });
       call.messages.push(this.sys(`🔓 ${this.world.intern.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
       this.event({ kind: "intel", callId: call.id, playerId: call.playerId, label: intel.label, intern: true });
     }
@@ -4084,6 +4104,45 @@ export class GameEngine {
     this.io.stat?.({ e: "curio", id, price });
     this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
     this.handOutSave();
+    this.touch();
+  }
+
+  /* Bruno's quiz */
+  private notes = new ShiftNotes();
+  private asked: Question[] = [];
+  private quiz: Quiz | null = null;
+  private prepareQuiz() {
+    const names = [...this.players.values()].filter((p) => p.connected).map((p) => p.name);
+    this.asked = this.daily ? [] : questions(this.notes, {
+      lang: this.lang,
+      // two Bros with the same name: then nobody can tell who it was
+      players: new Set(names).size === names.length ? names : [],
+      callers: this.world.personas.filter((x) => !x.baiter && !x.season).map((x) => shortName(x.name)),
+      schemes: this.world.schemes.filter((x) => !x.season).map((x) => x.title),
+      mottos: MOTTOS.map((x) => x.name[this.lang]),
+      events: Object.values(this.world.happenings).map((x) => x.title),
+      files: (caller) => this.world.personas.find((x) => shortName(x.name) === caller)?.intel.map((x) => x.label) ?? [],
+      random: () => this.io.random(),
+    });
+  }
+  private onQuiz(p: Player, msg: { do: string; option?: number }, host: boolean) {
+    if (this.phase !== "review") return;
+    if (msg.do === "start" && host && !this.quiz && this.asked.length >= QUIZ.least) {
+      this.quiz = new Quiz(this.asked, (QUIZ.prize * this.priceFactor) / Math.max(1, Math.sqrt(this.connectedCount)), this.io.now());
+      this.touch();
+    } else if (msg.do === "answer" && this.quiz?.answer(p.id, msg.option)) {
+      this.tickQuiz(this.io.now());
+      this.touch();
+    }
+  }
+  private tickQuiz(now: number) {
+    const before = this.quiz?.finished;
+    if (!this.quiz?.tick(now, [...this.players.values()].filter((p) => p.connected).map((p) => p.id))) return;
+    if (this.quiz.finished && !before) {
+      this.wallet += this.quiz.prize;
+      if (this.quiz.prize) this.systemChat(this.L(`🧠 Brunos Quiz: ${this.quiz.right} richtige Antworten, +${this.quiz.prize} Bro-Bucks.`, `🧠 Bruno's quiz: ${this.quiz.right} right answers, +${this.quiz.prize} Bro-Bucks.`));
+      this.handOutSave();
+    }
     this.touch();
   }
 
@@ -4338,6 +4397,8 @@ export class GameEngine {
       repair: this.repair?.view() ?? null,
       post: this.post?.view() ?? null,
       paperGame: this.gazette?.view() ?? null,
+      quiz: this.phase === "review" ? (this.quiz?.view() ?? null) : null,
+      quizReady: this.phase === "review" && !this.quiz && this.asked.length >= QUIZ.least,
       paper: this.paper.map((x) => newsText(x, this.lang)),
       resume: this.resumed && this.phase === "lobby" ? { day: this.day, wallet: this.wallet, names: [...this.oldTotals.keys()] } : null,
       moleMode: this.moleMode,
