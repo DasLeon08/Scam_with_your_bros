@@ -1515,3 +1515,7 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .ph-pair { display: none; }
 .phone .ph-pair .pairbars { display: contents; }
 .phone .ph-pair .pairbars > div > span svg { width: 26px; height: 26px; }
+.phone .sw-top .btn { min-height: 38px; min-width: 40px; }
+.phone .repair .sw-mid .btn { min-height: 40px; }
+/* while writing there is nobody to look at yet: the sentence goes first */
+.phone .post:has(.st-write) .sw-left { display: none; }

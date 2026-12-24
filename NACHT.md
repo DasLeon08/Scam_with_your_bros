@@ -21,6 +21,8 @@ es, ohne etwas zu lesen?
 16. **☎️ Bruno kündigt:** Solo-Rätsel. Ihr ruft selbst bei einer Hotline an und müsst durch das Telefonmenü.
 17. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen.
 18. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch.
+19. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
+    eigene Queransicht mit zwei Spalten wäre schöner.
 
 ## Erledigt
 
@@ -34,6 +36,12 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
+
+## Runden für Fehler, Tempo und Handy
+
+- **Nach 5 Features:** rund 6000 Zufallsspiele in allen Modi, bei denen Leute mittendrin gehen und wiederkommen: kein Absturz,
+  kein Hänger. Auf einem viermal gebremsten Handy brauchen alle neuen Bildschirme im Leerlauf höchstens 4 % Rechenzeit. Auf dem
+  kleinsten iPhone (320 px) sind die Knöpfe im Notdienst jetzt grösser, und bei Stille Post steht das Schreiben zuoberst.
 
 ## Fragen an Leon
 
