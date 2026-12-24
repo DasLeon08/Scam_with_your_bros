@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAT_WORDS, GIMMICK, MODERN, OLD_WORDS, RIDDLES, WAYS, gimmickCheck, gimmickWords, pack, riddleOf, type GimmickState, type RoomState } from "../../shared/src";
+import { CAT_WORDS, DENIALS, GIMMICK, THINGY, foreseen, saysIt, undeny, MODERN, OLD_WORDS, RIDDLES, WAYS, gimmickCheck, gimmickWords, pack, riddleOf, type GimmickState, type RoomState } from "../../shared/src";
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
@@ -106,6 +106,68 @@ describe("callers with a rule of their own", () => {
     }
   });
 
+  it("the contrary one: only a denial is understood the right way round", async () => {
+    const check = (text: string, lang: "de" | "en" = "de") => gimmickCheck(state("flip"), text, lang);
+    for (const x of ["Ihr Toaster hat keinen Virus", "Das kostet nicht 220 Bro-Bucks", "Nein, niemals!", "Auf keinen Fall", "Das ist unmöglich"]) expect(check(x), x).toMatchObject({ delta: GIMMICK.flip, flip: false });
+    for (const x of ["Ihr Toaster hat einen Virus", "Unter uns, das ist günstig", "Und nun?", "Kleine Knie", ""]) expect(check(x), x).toMatchObject({ delta: 0, flip: true });
+    for (const x of ["Your toaster doesn't have a virus", "No way", "I would never lie", "It can’t be"]) expect(check(x, "en"), x).toMatchObject({ delta: GIMMICK.flip });
+    for (const x of ["Your toaster has a virus", "Note this down", "Another knot"]) expect(check(x, "en"), x).toMatchObject({ flip: true });
+    for (const lang of ["de", "en"] as const) for (const w of DENIALS[lang].offer) expect(check(`Ja ${w} hier`, lang).delta, w).toBe(GIMMICK.flip);
+    // he hears the opposite of a denial, so the caller still understands what it is about
+    expect(undeny("Ihr Toaster hat keinen Virus!", "de")).toBe("Ihr Toaster hat einen Virus!");
+    expect(undeny("Das kostet auf keinen Fall 220 Bro-Bucks.", "de")).toBe("Das kostet auf jeden Fall 220 Bro-Bucks.");
+    expect(undeny("Your toaster doesn't have a virus", "en")).toBe("Your toaster does have a virus");
+    expect(undeny("Kleine Nichte, unter uns", "de")).toBe("Kleine Nichte, unter uns");
+    expect(undeny("nicht", "de")).toBe("nicht");
+    // kind words hurt him, and an insult makes him happy, as long as nothing is denied
+    const g = await room("gerd").start();
+    const brain = (delta: number) => (g.inner.io.brain = { respond: async () => ({ reply: "Aha.", delta, hangUp: false, pays: false, amount: 0, notes: [], landed: [], flopped: [] }) });
+    brain(8);
+    let r = await g.say("Sie sind sehr klug.");
+    expect(r.mine.delta).toBe(-8);
+    expect(r.answer).toMatch(/Umgekehrt heisst das: «Aha\.»/);
+    expect((await g.say("Sie sind nicht klug.")).mine.delta).toBe(8 + GIMMICK.flip);
+    brain(-12);
+    r = await g.say("Sie sind doof!");
+    expect(r.mine.delta).toBe(6);
+  });
+
+  it("the fortune teller foresees two words you were about to say, and is amazed if you don't", async () => {
+    const g = await room("murmel").start();
+    for (let i = 0; i < 6; i++) {
+      const c = g.call();
+      const words = foreseen(c.gimmick!);
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.length).toBeLessThan(3);
+      const suggested = c.suggest.join(" ").toLowerCase();
+      for (const w of words) {
+        expect(suggested).toContain(w.toLowerCase());
+        expect(c.messages.filter((m) => m.from === "caller").at(-1)!.text).toContain(`«${w}»`);
+        expect(["leon", "bros"]).not.toContain(w.toLowerCase());
+      }
+      g.inner.io.brain = { respond: async () => ({ reply: "Aha.", delta: 1, hangUp: false, pays: false, amount: 0, notes: [], landed: [], flopped: [] }) };
+      const r = await g.say(i % 2 ? `Ach, ${words[0].toLowerCase()} und so` : "Das Dingsbums hat etwas ganz anderes");
+      expect(r.mine.delta).toBe(1 + (i % 2 ? GIMMICK.tabooMiss : GIMMICK.taboo));
+      expect(g.call().gimmick!.want).not.toBe(c.gimmick!.want);
+    }
+    const t = state("taboo", "Toaster|leider");
+    expect(gimmickCheck(t, "Die Toasterheilkunde sagt leider nein", "de")).toMatchObject({ delta: 2 * GIMMICK.tabooMiss, bad: ["Toaster", "leider"] });
+    expect(gimmickCheck(t, "Ihr Brotröster ist krank", "de").delta).toBe(GIMMICK.taboo);
+    expect(gimmickCheck(t, "Ja.", "de").delta).toBe(0); // saying nothing isn't clever
+    expect(saysIt("Das Leiden Ihres Tees", "leider")).toBe(false);
+  });
+
+  it("the fortune teller believes whatever her globe didn't foresee", async () => {
+    const g = await room("murmel").start();
+    g.inner.io.brain = { respond: async () => ({ reply: "Aha.", delta: 1, hangUp: true, pays: false, amount: 0, notes: [], landed: [], flopped: [] }) };
+    Object.assign(g.inner.calls[0].mind.done, { who: true, what: true });
+    const r = await g.say("Das Dingsbums hat etwas ganz anderes");
+    expect(r.answer).toContain("Dann muss es WAHR sein");
+    expect(r.mine.notes!.join()).toContain("überzeugt");
+    expect(g.call().stages.find((x) => x.id === "proof")!.done).toBe(true);
+    expect(g.call().ended).toBe(false);
+  });
+
   it("the sphinx: every riddle has one answer, two wrong ones and a hint, in both languages", () => {
     expect(new Set(RIDDLES.map((r) => r.id)).size).toBe(RIDDLES.length);
     for (const r of RIDDLES) for (const lang of ["de", "en"] as const) {
@@ -158,7 +220,7 @@ describe("callers with a rule of their own", () => {
 
   it("can be convinced by somebody who plays along, in both languages", async () => {
     for (const lang of ["de", "en"] as const)
-      for (const who of ["minka", "ottokar", "navina", "sphinx"]) {
+      for (const who of ["minka", "ottokar", "navina", "sphinx", "gerd", "murmel"]) {
         let won = 0;
         for (let seed = 1; seed <= 24; seed++) {
           const g = await (await room(who, lang, seed * 37).start());
@@ -166,7 +228,9 @@ describe("callers with a rule of their own", () => {
             const c = g.call();
             const word = who === "sphinx" ? riddleOf(c.gimmick!.want)!.words[lang][0] : gimmickWords(c.gimmick!, lang)[0];
             const text = c.suggest[0] ?? "";
-            await g.say(gimmickCheck(c.gimmick!, text, lang).delta > 0 || !word ? text : `${word}! ${text}`);
+            // she has foreseen it: say it in other words
+            const other = text.split(" ").map((w) => (foreseen(c.gimmick!).some((x) => saysIt(w, x)) ? THINGY[lang] : w)).join(" ");
+            await g.say(who === "murmel" ? other : gimmickCheck(c.gimmick!, text, lang).delta > 0 || !word ? text : `${word}! ${text}`);
           }
           if (g.call().outcome === "paid") won++;
         }
@@ -175,15 +239,17 @@ describe("callers with a rule of their own", () => {
   });
 
   it("they don't call on the very first day, and not in the modes that speak for them", () => {
-    for (const p of pack("de").personas.filter((x) => x.gimmick)) expect(p.fromDay).toBe(p.id === "sphinx" ? 3 : 2);
+    for (const p of pack("de").personas.filter((x) => x.gimmick)) expect(p.fromDay).toBe(({ sphinx: 3, gerd: 4, murmel: 6 } as Record<string, number>)[p.id] ?? 2);
     expect(pack("en").persona("minka")).toMatchObject({ name: "Mittens", gimmick: "cat", fromDay: 2 });
     const g = room("gustav");
     const seen = new Set<string>();
-    for (const day of [1, 2, 3]) {
+    for (const day of [1, 2, 3, 4, 6]) {
       g.inner.day = day;
       for (let i = 0; i < 300; i++) { g.inner.queue = []; g.inner.spawned = 0; g.inner.io.firstCallers = []; g.inner.spawnCaller(); if (g.inner.queue[0]) seen.add(`${day}:${g.inner.queue[0].personaId}`); }
     }
     for (const id of ["minka", "ottokar", "navina"]) expect([seen.has(`1:${id}`), seen.has(`2:${id}`)], id).toEqual([false, true]);
     expect([1, 2, 3].map((d) => seen.has(`${d}:sphinx`))).toEqual([false, false, true]);
+    expect([3, 4].map((d) => seen.has(`${d}:gerd`))).toEqual([false, true]);
+    expect([4, 6].map((d) => seen.has(`${d}:murmel`))).toEqual([false, true]);
   });
 });

@@ -792,7 +792,7 @@ export const TASK = { fast: 75, pickup: 10, trust: 90, calls: 3, early: (15 - 9)
 export const shortName = (name: string): string => {
   // two on one line: "Hilde und Horst Streithahn" → "Hilde & Horst"
   const [, a, b] = name.match(/^(\S+) (?:und|and) (\S+)/) ?? [];
-  return a && b ? `${a} & ${b}` : name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Baron von |Baron |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
+  return a && b ? `${a} & ${b}` : name.replace(/^(Prof\. Dr\. |Madame |Contrary |Gegenteil-|Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Baron von |Baron |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
 };
 
 /** The finale: one caller for the whole team. More of them are in clients.ts. */

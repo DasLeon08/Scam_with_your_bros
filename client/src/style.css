@@ -1702,7 +1702,7 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .gimmick small { font-size: 11.5px; line-height: 1.15; font-weight: 800; color: var(--muted); max-width: 170px; }
 .phone .gimmick small { display: none; }
 .phone .gimmick em { order: -1; flex: 1 1 100%; }
-.phone .gimmick .gw { max-height: 68px; }
+.phone .gimmick .gw { max-height: 80px; }
 .phone .gimmick .chip { padding: 5px 10px; }
 
 /* the inspection */
@@ -2382,3 +2382,6 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .phone .sg-lyrics { padding: 9px 6px 2px; min-height: 92px; } .phone .sg-lyrics p { font-size: 25px; } .phone .sg-lyrics .next p { font-size: 16px; } .phone .sg-lyrics div { gap: 7px; } .phone .sg-track, .phone .sg-pads { margin-left: 8px; margin-right: 8px; } .phone .sg-stage::before { opacity: .35; } .phone .sg-pads button { height: 66px; } .phone .sg-songs { grid-template-columns: 1fr 1fr; } .phone .sg-rows div { grid-template-columns: 34px 92px repeat(3, 54px); gap: 5px; font-size: 14px; }
 .wide .sing-game { display: flex; } .wide .sg-lyrics { min-height: 0; flex-direction: row; justify-content: center; gap: 18px; padding: 6px 10px 0; } .wide .sg-lyrics p { font-size: 22px; } .wide .sg-lyrics .next p { font-size: 15px; } .wide .sg-crowd { display: none; } .wide .sg-track, .wide .sg-pads { margin-left: 16%; margin-right: 16%; } .wide .sg-pads button { height: 48px; } .wide .sg-pads { margin-bottom: 8px; } .wide .sg-songs { grid-template-columns: repeat(4, 1fr); } .wide .sg-stage .fl-card.end > .sg-songs { grid-column: 1 / -1; } .wide .sing-game .sw-right { display: none; }
 @keyframes shake { 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+
+/* the fortune teller: words that must not be said */
+.gimmick .chip.taboo { text-decoration: line-through; text-decoration-thickness: 2px; background: #efe4ff; } .gimmick .chip.caught { background: var(--red); color: #fff; text-decoration: none; animation: shake .3s; } .gimmick > b.caught { background: var(--red); box-shadow: 0 0 0 2px var(--ink); }

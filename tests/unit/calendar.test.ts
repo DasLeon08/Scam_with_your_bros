@@ -102,7 +102,7 @@ describe("the calendar", () => {
     expect(g.callers().vips).toBe(CALENDAR.vips);
     expect(normal.callers().vips).toBe(1);
     ({ g } = await day("odd"));
-    const odd = (ids: string[]) => ids.filter((x) => ["minka", "ottokar", "navina", "sphinx"].includes(x)).length;
+    const odd = (ids: string[]) => ids.filter((x) => ["minka", "ottokar", "navina", "sphinx", "gerd", "murmel"].includes(x)).length;
     expect(odd(g.callers().ids)).toBeGreaterThan(odd(normal.callers().ids) + 5);
     ({ g } = await day("regulars"));
     expect(g.callers().ids.filter((x) => ["gustav", "lotte", "kiki", "ronny"].includes(x)).length).toBeGreaterThan(15);

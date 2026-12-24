@@ -44,6 +44,8 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   ottokar: { pitch: 0.6, rate: 0.85 },
   navina: { pitch: 1.15, rate: 0.8 },
   sphinx: { pitch: 0.5, rate: 0.75 },
+  gerd: { pitch: 0.9, rate: 1.05 },
+  murmel: { pitch: 1.25, rate: 0.82 },
   streithahn: { pitch: 1.1, rate: 0.95 },
   hilde: { pitch: 1.3, rate: 0.95 },
   horst: { pitch: 0.65, rate: 1.05 },

@@ -1,12 +1,13 @@
 /**
  * Callers who play by a rule of their own: a cat who only understands cat words, a gentleman on a line from 1890 who has
- * never heard of anything modern, an offended satnav who wants her directions followed, and a retired sphinx who asks riddles. The server and the live hint next
+ * never heard of anything modern, an offended satnav who wants her directions followed, a retired sphinx who asks riddles, a fortune
+ * teller who foresees your next word (don't say it!), and a man who means and understands the opposite of everything. The server and the live hint next
  * to the input use the same check.
  */
 import type { Lang } from "./lang";
 
-export type GimmickId = "cat" | "old" | "navi" | "riddle";
-export const GIMMICK = { cat: 4, catMiss: -4, old: 3, modern: -6, navi: 6, naviMiss: -3, riddle: 8, riddleMiss: -4, /** So many riddles solved, and she pays more. */ riddles: 3, riddlePay: 1.3 };
+export type GimmickId = "cat" | "old" | "navi" | "riddle" | "taboo" | "flip";
+export const GIMMICK = { cat: 4, catMiss: -4, old: 3, modern: -6, navi: 6, naviMiss: -3, riddle: 8, riddleMiss: -4, /** So many riddles solved, and she pays more. */ riddles: 3, riddlePay: 1.3, taboo: 7, tabooMiss: -6, flip: 4 };
 
 type Words = Record<Lang, string[]>;
 /** Cat words: each one counts once per call, so one "miaow" isn't enough. The first six are offered as buttons. */
@@ -52,6 +53,8 @@ export interface GimmickResult {
   /** Words that count now, and words that confuse. */
   good: string[];
   bad: string[];
+  /** Understood the wrong way round: whatever would have been good is bad now, and vice versa. */
+  flip?: boolean;
 }
 
 const plain = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, " ").trim()} `;
@@ -99,6 +102,27 @@ const names = (text: string, words: string[]) => {
   return words.find((w) => said.includes(w.length > 3 ? ` ${w.toLowerCase()}` : ` ${w.toLowerCase()} `));
 };
 
+/** A sentence with one of these is a denial. Some are offered as buttons. */
+export const DENIALS: Record<Lang, { offer: string[]; test: RegExp }> = {
+  de: { offer: ["nicht", "kein", "niemals", "auf keinen Fall"], test: /(^|[^\p{L}])(nicht|nichts|kein|keine[nrms]?|nie|niemals|niemand(en|em)?|nirgends|ohne|weder|nein|unmöglich)(?![\p{L}])/iu },
+  en: { offer: ["not", "no", "never", "no way"], test: /(^|[^\p{L}])(not|no|never|nobody|nothing|nowhere|without|none|neither|cannot|impossible)(?![\p{L}])|n['’]t(?![\p{L}])/iu },
+};
+const TURNS: Record<Lang, [string, string][]> = {
+  de: [["auf keinen fall", "auf jeden Fall"], ["keine([nrms]?)", "eine$2"], ["kein", "ein"], ["nichts", "etwas"], ["nicht", ""], ["niemals|nie", "immer"], ["niemand(?:en|em)?", "jemand"], ["nirgends", "überall"], ["ohne", "mit"], ["weder", ""], ["nein", "ja"], ["unmöglich", "möglich"]],
+  en: [["no way", "sure"], ["cannot", "can"], ["never", "always"], ["nobody", "somebody"], ["nothing", "something"], ["nowhere", "everywhere"], ["without", "with"], ["none", "all"], ["neither", "either"], ["impossible", "possible"], ["not", ""], ["no", "a"]],
+};
+/** What he makes of a denial: the opposite, which is what was meant. */
+export function undeny(text: string, lang: Lang): string {
+  let out = lang === "en" ? text.replace(/n['’]t(?![\p{L}])/giu, "") : text;
+  for (const [from, to] of TURNS[lang]) out = out.replace(new RegExp(`(^|[^\\p{L}])(?:${from})(?![\\p{L}])`, "giu"), `$1${to}`);
+  return out.replace(/^[\s!.,?]+/, "").replace(/\s{2,}/g, " ").replace(/\s+([!.,?])/g, "$1").trim() || text;
+}
+/** What to say instead of a word that has been foreseen. */
+export const THINGY: Record<Lang, string> = { de: "Dingsbums", en: "thingamajig" };
+/** The words she has foreseen; "Toaster" also counts in "Toasters" and "Toasterheilkunde". */
+export const foreseen = (g: GimmickState) => g.want.split("|").filter(Boolean);
+export const saysIt = (text: string, word: string) => tokens(text).some((x) => x.startsWith(word.toLowerCase().slice(0, word.length > 6 ? word.length - 1 : word.length)));
+
 export function gimmickCheck(g: GimmickState, text: string, lang: Lang): GimmickResult {
   if (g.id === "navi") {
     const way = WAYS[g.want];
@@ -111,6 +135,16 @@ export function gimmickCheck(g: GimmickState, text: string, lang: Lang): Gimmick
     if (r && names(text, r.words[lang])) return { delta: GIMMICK.riddle, good: [r.words[lang][0]], bad: [] };
     return { delta: wrong ? GIMMICK.riddleMiss : 0, good: [], bad: wrong ? [wrong] : [] };
   }
+  if (g.id === "flip") {
+    const no = DENIALS[lang].test.test(text);
+    return { delta: no ? GIMMICK.flip : 0, good: no ? [DENIALS[lang].offer.find((x) => plain(text).includes(` ${x}`)) ?? DENIALS[lang].offer[0]] : [], bad: [], flip: !no };
+  }
+  if (g.id === "taboo") {
+    const words = foreseen(g);
+    const bad = words.filter((w) => saysIt(text, w));
+    const long = tokens(text).length >= 3;
+    return { delta: bad.length ? bad.length * GIMMICK.tabooMiss : words.length && long ? GIMMICK.taboo : 0, good: bad.length || !long ? [] : words, bad };
+  }
   const own = g.id === "cat" ? CAT_WORDS : OLD_WORDS;
   const said = plain(text);
   // "Miaaau" is fine, too; compounds count ("Fischstäbchen"), short words only at the start of a word
@@ -122,11 +156,13 @@ export function gimmickCheck(g: GimmickState, text: string, lang: Lang): Gimmick
 }
 /** The buttons: words that haven't counted yet. */
 export const gimmickWords = (g: GimmickState, lang: Lang): string[] =>
-  g.id === "riddle" ? (riddleOf(g.want) ? riddleChoices(riddleOf(g.want)!, lang) : []) : g.id === "navi" ? [WAYS[g.want]?.show?.[lang] ?? WAYS[g.want]?.words[lang][0]].filter(Boolean) : (g.id === "cat" ? CAT_WORDS : OLD_WORDS)[lang].filter((x) => !g.used.includes(x)).slice(0, 5);
+  g.id === "flip" ? DENIALS[lang].offer : g.id === "taboo" ? foreseen(g) : g.id === "riddle" ? (riddleOf(g.want) ? riddleChoices(riddleOf(g.want)!, lang) : []) : g.id === "navi" ? [WAYS[g.want]?.show?.[lang] ?? WAYS[g.want]?.words[lang][0]].filter(Boolean) : (g.id === "cat" ? CAT_WORDS : OLD_WORDS)[lang].filter((x) => !g.used.includes(x)).slice(0, 5);
 
 export const GIMMICK_RULE: Record<GimmickId, { emoji: string; text: Record<Lang, string> }> = {
   cat: { emoji: "🐾", text: { de: "Sie versteht nur Katzenwörter, jedes zählt einmal", en: "She only understands cat words, each counts once" } },
   old: { emoji: "🎩", text: { de: "1890: Alte Wörter gefallen ihm, moderne kennt er nicht", en: "1890: he likes old words and doesn't know modern ones" } },
+  taboo: { emoji: "🔮", text: { de: "Diese Wörter hat sie vorhergesehen: Sag sie NICHT", en: "She has foreseen these words: do NOT say them" } },
+  flip: { emoji: "🙃", text: { de: "Er versteht alles umgekehrt: Verneine deinen Satz", en: "He gets everything the wrong way round: make it a negative" } },
   riddle: { emoji: "🗿", text: { de: "Die Lösung muss in deinen Satz", en: "The answer has to be in your sentence" } },
   navi: { emoji: "🧭", text: { de: "Bau ihre Richtung in deinen Satz ein", en: "Work her direction into your sentence" } },
 };

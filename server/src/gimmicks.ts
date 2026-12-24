@@ -36,6 +36,25 @@ export function nextRiddle(random: Random, g: GimmickState): string {
 }
 export const sayRiddle = (id: string, lang: Lang) => (lang === "de" ? `Mein Rätsel: «${riddleOf(id)!.ask.de}»` : `My riddle: “${riddleOf(id)!.ask.en}”`);
 
+/** What you are most likely to say next: one word out of the first suggestion, one out of the others. */
+export function foresee(random: Random, suggest: string[], last: string, names: string[]): string {
+  const old = last.toLowerCase().split("|");
+  const own = names.map((x) => x.toLowerCase());
+  const words = (text = "") => [...new Set(text.split(/[^\p{L}]+/u))].filter((w) => w.length >= 5 && !old.includes(w.toLowerCase()) && !own.includes(w.toLowerCase()) && !/^bros$/i.test(w));
+  const one = words(suggest[0]);
+  const a = one.length ? pick(random, one) : "";
+  const others = suggest.slice(1).flatMap((x) => words(x)).filter((w) => w.toLowerCase().slice(0, 5) !== a.toLowerCase().slice(0, 5));
+  const b = others.length ? pick(random, others) : "";
+  return [a, b].filter(Boolean).join("|");
+}
+export function sayForeseen(random: Random, want: string, lang: Lang): string {
+  const words = want.split("|").filter(Boolean).map((w) => (lang === "de" ? `«${w}»` : `“${w}”`)).join(lang === "de" ? " oder " : " or ");
+  if (!words) return "";
+  return pick(random, lang === "de"
+    ? [`*schüttelt die Schneekugel* Gleich sagst du ${words}!`, `Ich sehe es im Schneegestöber: ${words}!`, `Dein nächstes Wort ist ${words}. Ich irre mich nie.`]
+    : [`*shakes the snow globe* You are about to say ${words}!`, `I see it in the flurry: ${words}!`, `Your next word is ${words}. I am never wrong.`]);
+}
+
 /** Changes the caller's reply. The satnav gets her next direction here, too. */
 export function gimmickReply(g: GimmickState, r: GimmickResult, reply: string, delta: number, lang: Lang, random: Random): string {
   if (g.id === "cat") {
@@ -46,6 +65,18 @@ export function gimmickReply(g: GimmickState, r: GimmickResult, reply: string, d
     return `${sound} ${m.sure(wrong ? 3 + Math.floor(random() * 9) : 71 + Math.floor(random() * 28), wrong ? pick(random, m.wrong) : reply)}`;
   }
   if (g.id === "old") return r.bad.length ? `${MODERN[lang][r.bad[0]]} ${reply}` : reply;
+  if (g.id === "taboo") {
+    const L = (de: string[], en: string[]) => pick(random, lang === "de" ? de : en);
+    const word = r.bad[0] ? (lang === "de" ? `«${r.bad[0]}»` : `“${r.bad[0]}”`) : "";
+    if (word) return `${L([`HA! ${word}! Ich WUSSTE es!`, `${word}. Vorhersehbar wie der Dienstag.`, `*gähnt* ${word}. Das habe ich letzte Woche schon gehört.`], [`HA! ${word}! I KNEW it!`, `${word}. As predictable as Tuesday.`, `*yawns* ${word}. I heard that one last week.`])} ${reply}`;
+    if (r.good.length) return `${L(["*klopft gegen die Schneekugel* Nanu?!", "Du hast es NICHT gesagt? Unerhört! Weiter!", "Das … stand nicht in der Kugel."], ["*taps the snow globe* Oh?!", "You did NOT say it? Outrageous! Go on!", "That … wasn't in the globe."])} ${reply}`;
+    return reply;
+  }
+  if (g.id === "flip") {
+    const L = (de: string[], en: string[]) => pick(random, lang === "de" ? de : en);
+    const loud = r.flip ? (delta < 0 ? L(["Oh, wie WUNDERBAR! *knirscht mit den Zähnen*", "Du bist mir ja SO sympathisch! *dreht sich weg*"], ["Oh, how WONDERFUL! *grinds his teeth*", "I like you SO much! *turns away*"]) : L(["Wie gemein von dir! *strahlt*", "Hör sofort auf damit! *klatscht*"], ["How mean of you! *beams*", "Stop that at once! *claps*"])) : L(["Pfui, wie unsympathisch! *lächelt*", "Ich höre überhaupt nicht zu! *rückt näher*", "Furchtbar! Bitte nicht weiterreden! *nickt eifrig*"], ["Yuck, how unpleasant! *smiles*", "I'm not listening at all! *moves closer*", "Dreadful! Please don't go on! *nods eagerly*"]);
+    return `${loud} (${lang === "de" ? "Umgekehrt heisst das" : "The other way round"}: ${lang === "de" ? `«${reply}»` : `“${reply}”`})`;
+  }
   if (g.id === "riddle") {
     const open = riddleOf(g.want);
     const L = (de: string[], en: string[]) => pick(random, lang === "de" ? de : en);
@@ -66,6 +97,8 @@ export function gimmickReply(g: GimmickState, r: GimmickResult, reply: string, d
 /** What the player reads about it. */
 export function gimmickNotes(g: GimmickState, r: GimmickResult, lang: Lang): string[] {
   const L = (de: string, en: string) => (lang === "de" ? de : en);
+  if (g.id === "taboo") return r.bad.length ? [`− ${L("vorhergesehen", "foreseen")}: ${r.bad.join(", ")} 🔮`] : r.good.length ? [`+ ${L("nicht vorhergesehen", "not foreseen")} 🔮`] : [];
+  if (g.id === "flip") return [r.flip ? `· ${L("umgekehrt verstanden", "understood the wrong way round")} 🙃` : `+ ${L("schön verneint", "nicely denied")} 🙃`];
   if (g.id === "riddle") return r.good.length ? [`+ ${L("Rätsel gelöst", "riddle solved")}: ${r.good[0]} 🗿`] : r.bad.length ? [`− ${L("falsch geraten", "wrong guess")}: ${r.bad[0]}`] : [];
   if (g.id === "navi") return [r.delta > 0 ? `+ ${L("Richtung stimmt", "right direction")} ${r.good[0]}` : `− ${L("Abbiegen verpasst", "missed the turn")} 🚧`];
   if (g.id === "cat") return [r.good.length ? `+ ${L("Katzisch", "Cat")}: ${r.good.slice(0, 2).join(", ")} 😺` : `− ${L("kein Katzenwort", "no cat word")} 😾`];

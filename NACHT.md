@@ -96,6 +96,8 @@ es, ohne etwas zu lesen?
   alles. Öffnen über das Schild «Euer Büro». *Schnurrbart-Tapete gibt es ab 40 Abzeichen.*
 - **🎤 Warteschleifen-Karaoke** · neuer Modus: vier eigene Lieder (Deutsch und Englisch), Silben im Takt treffen, sonst fehlt
   die Melodie. Jeder hat seine Zeilen, den Refrain singen alle. *Mit Ton spielen! «Quote! Quote! Quote!» ist das schwerste.*
+- **🙃🔮 Gegenteil-Gerd und Madame Murmel** · zwei neue Anrufer mit eigenen Regeln: Gerd (ab Tag 4) versteht alles umgekehrt,
+  Madame Murmel (ab Tag 6) sagt voraus, welche Wörter du gleich sagst. *Bei ihr «Dingsbums» ausprobieren.*
 
 ## Runden für Fehler, Tempo und Handy
 

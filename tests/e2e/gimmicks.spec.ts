@@ -87,3 +87,43 @@ test("the sphinx asks a riddle: a wrong guess, a hint, and the right answer gets
   await expect(p.locator("#msgs")).toContainText(riddle().ask.de);
   expect(errors).toEqual([]);
 });
+
+test("a fortune teller and a man who means the opposite: forbidden words and denials", async ({ browser }) => {
+  const errors: string[] = [];
+  const { defaultBrowserType: _d, ...iphone } = devices["iPhone SE"];
+  const p = await (await browser.newContext({ ...iphone, locale: "de-CH" })).newPage();
+  const engine = srv.engine(await enter(p, srv, "Leon", errors));
+  Object.assign(engine.io, { happenings: false, evenings: false, firstCallers: ["murmel", "gerd"] });
+  await p.locator("[data-act=start]").tap();
+  await p.locator(".office [data-act=answer]").first().tap();
+  await p.locator("[data-act=scheme]").first().tap();
+  const bar = p.locator("#gimmick");
+  const call = () => engine.calls.at(-1);
+  const [word] = call().gimmick.want.split("|");
+  await expect(p.locator("#msgs")).toContainText(`«${word}»`);
+  await p.fill("#say", `Guten Tag, ${word} von Bros Inc.`);
+  await expect(bar.locator(".chip.caught")).toHaveText(word);
+  await reachable(p, "the forbidden words");
+  await bar.locator(".chip.caught").tap(); // say it differently
+  await expect(p.locator("#say")).toHaveValue("Guten Tag, Dingsbums von Bros Inc.");
+  await expect(bar.locator(".chip.caught")).toHaveCount(0);
+  await expect(bar.locator("> b")).toHaveClass(/ok/);
+  await p.press("#say", "Enter");
+  await expect(p.locator("#msgs .why").first()).toContainText("nicht vorhergesehen");
+  await p.locator("[data-act=hangup]").first().tap();
+  await p.locator("[data-act=dismiss]").first().tap();
+  engine.queue = [];
+  engine.spawnCaller();
+  engine.flush();
+  await p.locator(".office [data-act=answer]").first().tap();
+  await p.locator("[data-act=scheme]").first().tap();
+  await p.fill("#say", "Hier ist Leon von Bros Inc.");
+  await expect(bar.locator("> b")).not.toHaveClass(/ok/);
+  await p.fill("#say", "Hier ist Leon von Bros Inc. und auf keinen Fall jemand anders.");
+  await expect(bar.locator("> b")).toHaveClass(/ok/);
+  await p.waitForTimeout(1200);
+  await p.press("#say", "Enter");
+  await expect(p.locator("#msgs .why").last()).toContainText("schön verneint");
+  await expect(p.locator("#msgs .bubble").last()).toContainText("Umgekehrt heisst das", { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});

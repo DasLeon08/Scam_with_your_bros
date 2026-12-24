@@ -191,6 +191,20 @@ const navina = (w: number) =>
   <ellipse cx="37" cy="42" rx="6" ry="7" fill="#fff"/><ellipse cx="63" cy="42" rx="6" ry="7" fill="#fff"/>${dot(39, 44, 2.8)}${dot(61, 44, 2.8)}<path d="M29 33 L44 38 M71 33 L56 38" stroke-width="4"/><path d="M41 63 Q50 55 59 63" fill="none" stroke-width="3.500"/>
   <path d="M74 8 a7 7 0 1 1 0.100 0Z M74 22 L70 14 H78Z" fill="#ff4d4d" stroke-width="2"/><circle cx="80" cy="74" r="2" fill="#5be3b0" stroke="none"/>`);
 
+/** Contrary Conrad hangs into the picture upside down, and is happy about it (or not). */
+const gerd = (w: number) =>
+  S(w, `<g transform="rotate(180 50 50)"><path d="M10 100 Q14 76 50 74 Q86 76 90 100Z" fill="#ff8a3b"/><path d="M40 75 L50 88 L60 75" fill="#fff"/><path d="M46 86 L54 86 L56 100 H44Z" fill="#3aa6c9" stroke-width="2"/>
+  <circle cx="50" cy="50" r="25" fill="#f2cfae"/><path d="M25 48 Q22 22 50 21 Q78 22 75 48 Q70 34 58 36 Q50 28 40 36 Q30 34 25 48Z" fill="#8a4a2a"/><path d="M41 22 Q38 10 46 12 M50 21 Q50 7 57 11 M60 23 Q66 12 70 18" fill="none" stroke-width="3"/>
+  <circle cx="41" cy="51" r="5" fill="#fff"/><circle cx="61" cy="51" r="5" fill="#fff"/>${dot(42, 50, 2.4)}${dot(60, 50, 2.4)}<path d="M35 42 L46 45 M67 42 L56 45" stroke-width="3"/><path d="M50 53 L46 60 H52" fill="none" stroke-width="2.500"/><path d="M40 68 Q51 60 62 68" fill="none" stroke-width="3"/><circle cx="33" cy="59" r="3.500" fill="#ff9db8" stroke="none"/><circle cx="68" cy="59" r="3.500" fill="#ff9db8" stroke="none"/></g>
+  <path d="M6 6 H94" stroke-width="7"/><path d="M24 6 V1 M76 6 V1" stroke-width="5"/>`);
+/** The fortune teller: a star on the hat, glasses on top of it (she is looking for them), and a snow globe. */
+const murmel = (w: number) =>
+  S(w, `<path d="M8 100 Q14 74 50 73 Q86 74 92 100Z" fill="#6a4bb0"/><path d="M20 92 l3 -5 3 5 -5 -3 h5Z M72 88 l3 -5 3 5 -5 -3 h5Z" fill="#ffe27a" stroke="#ffe27a" stroke-width="2"/>
+  <path d="M27 48 Q22 74 30 78 Q34 60 36 50Z M73 48 Q78 74 70 78 Q66 60 64 50Z" fill="#c9c2da"/><path d="M29 46 Q28 74 50 76 Q72 74 71 46 Q71 28 50 28 Q29 28 29 46Z" fill="#f7d4ba"/>
+  <path d="M24 38 Q50 22 76 38 L70 28 L52 1 L30 28Z" fill="#4a2f8f"/><path d="M50 12 l2.200 4.800 5.200 .5 -4 3.500 1.200 5.200 -4.600 -2.700 -4.600 2.700 1.200 -5.200 -4 -3.500 5.200 -.5Z" fill="#ffe27a" stroke-width="1.800"/>
+  <circle cx="40" cy="33" r="6" fill="#d6f5ff" fill-opacity=".8" stroke-width="2.500"/><circle cx="58" cy="32" r="6" fill="#d6f5ff" fill-opacity=".8" stroke-width="2.500"/><path d="M46 32.500 H52" stroke-width="2.500"/>
+  <path d="M35 49 Q40 45 45 49 M56 49 Q61 45 66 49" fill="none" stroke-width="3"/>${dot(40, 52, 2.2)}${dot(61, 52, 2.2)}<path d="M50 54 L48 60 H53" fill="none" stroke-width="2.200"/><path d="M43 67 Q51 72 59 66" fill="none" stroke-width="3"/><circle cx="35" cy="61" r="4" fill="#ff9db8" stroke="none"/><circle cx="66" cy="61" r="4" fill="#ff9db8" stroke="none"/>
+  <circle cx="50" cy="87" r="12" fill="#cfeaff"/><path d="M41 91 Q50 86 59 91 Q56 98 50 98 Q44 98 41 91Z" fill="#fff" stroke-width="1.500"/><path d="M50 81 L55 89 H45Z" fill="#3fae6a" stroke-width="1.800"/><circle cx="44" cy="82" r="1.300" fill="#fff" stroke="none"/><circle cx="57" cy="83" r="1.300" fill="#fff" stroke="none"/><path d="M39 97 H61" stroke-width="5"/>`);
 /** The retired sphinx: cat ears, a striped headscarf, a plaster where the nose was, and very patient paws. */
 const sphinx = (w: number) =>
   S(w, `<path d="M24 24 L18 2 L40 12Z M76 24 L82 2 L60 12Z" fill="#d9a95b"/><path d="M26 18 L23 8 L33 13Z M74 18 L77 8 L67 13Z" fill="#ff9db8" stroke="none"/><path d="M8 100 Q10 70 26 60 H74 Q90 70 92 100Z" fill="#d9a95b"/><path d="M22 34 Q24 8 50 8 Q76 8 78 34 L90 78 Q78 84 68 74 L66 40 H34 L32 74 Q22 84 10 78Z" fill="#3aa6c9"/>
@@ -215,7 +229,7 @@ const rita = (w: number) =>
   <path d="M39 65 Q50 57 61 65 Q58 71 50 70 Q42 71 39 65Z" fill="#7a1a2a"/><path d="M41 65 H59" stroke="#fff" stroke-width="2.500"/><circle cx="28" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/><circle cx="72" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/>
   <path d="M74 66 L92 62 L96 98 L90 94 L85 99 L80 95 L76 99Z" fill="#fff" stroke-width="2.500"/><path d="M79 72 L89 70 M80 78 L90 76 M80 84 L86 83" stroke-width="2"/><path d="M8 22 q5 -7 1 -13 M16 16 q5 -6 2 -12 M92 20 q-5 -7 -1 -13" fill="none" stroke="#8a8fa8" stroke-width="3"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { sphinx, vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { sphinx, gerd, murmel, vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

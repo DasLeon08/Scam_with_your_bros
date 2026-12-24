@@ -87,6 +87,7 @@ import {
   saysFlower,
   GIMMICK,
   gimmickCheck,
+  undeny,
   type GimmickState,
   CURIOS,
   EVENING,
@@ -221,7 +222,7 @@ import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { FlightGame } from "./flight";
 import { SingGame } from "./karaoke";
-import { gimmickNotes, gimmickReply, nextRiddle, nextWay, sayRiddle, sayWay } from "./gimmicks";
+import { foresee, gimmickNotes, gimmickReply, nextRiddle, nextWay, sayForeseen, sayRiddle, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, duify, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
 import type { Stat } from "./stats";
@@ -1705,8 +1706,18 @@ export class GameEngine {
       call.gimmick.want = nextRiddle(() => this.io.random(), call.gimmick);
       call.messages.at(-1)!.text += ` ${sayRiddle(call.gimmick.want, this.lang)}`;
     }
+    if (call.gimmick?.id === "taboo") call.messages.at(-1)!.text += ` ${this.prophesy(call)}`;
     this.syncPair(call);
     this.touch();
+  }
+  /** Madame Mumble looks into her snow globe: which word comes next? */
+  private prophesy(call: Call): string {
+    const scheme = this.world.scheme(call.schemeId ?? "");
+    if (!call.gimmick || !scheme) return "";
+    const random = () => this.io.random();
+    const view = viewOf(call.mind, call.persona, scheme, this.players.get(call.playerId)?.name ?? "");
+    call.gimmick.want = foresee(random, view.suggest, call.gimmick.want, [...this.players.values()].map((p) => p.name));
+    return sayForeseen(random, call.gimmick.want, this.lang);
   }
 
   private get week() {
@@ -1839,6 +1850,7 @@ export class GameEngine {
     this.syncPair(call);
     const before = call.trust;
     let both: number[] = [];
+    const doubting = call.mind.done.what && !call.mind.done.proof;
     try {
       if (call.pair) {
         const { replies, pays } = await this.askPair(call, { scheme, turn: call.turns, history, message: text, intelHit, playerName: p.name });
@@ -1847,7 +1859,7 @@ export class GameEngine {
         const worse = replies[0].delta <= replies[1].delta ? replies[0] : replies[1];
         const names = call.pair.halves.map((h, i) => `${replies[i].delta >= 0 ? "+" : "−"} ${h.persona.name}: ${replies[i].notes[0]?.replace(/^[+−·] /, "") ?? (replies[i].delta >= 0 ? this.L("mag das", "likes that") : this.L("mag das nicht", "doesn't like that"))}`);
         reply = { ...worse, reply: "", pays, hangUp: replies.some((r) => r.hangUp), notes: names, landed: replies.flatMap((r) => r.landed ?? []), flopped: replies.flatMap((r) => r.flopped ?? []) };
-      } else reply = await this.io.brain.respond({ persona, scheme, trust: call.trust, turn: call.turns, history, message: text, intelHit, mind: call.mind, playerName: p.name });
+      } else reply = await this.io.brain.respond({ persona, scheme, trust: call.trust, turn: call.turns, history, message: call.gimmick?.id === "flip" ? undeny(text, this.lang) : text, intelHit, mind: call.mind, playerName: p.name });
     } catch {
       reply = { reply: this.pick(persona.lines.neutral), delta: 0, hangUp: false, pays: false, amount: scheme.amount, notes: [], mood: call.mind.mood };
     }
@@ -1987,10 +1999,19 @@ export class GameEngine {
     if (call.gimmick) {
       const r = gimmickCheck(call.gimmick, text, this.lang);
       delta += r.delta;
+      if (r.flip) delta = Math.max(-9, Math.min(6, -delta));
       extra.push(...gimmickNotes(call.gimmick, r, this.lang));
       if (call.gimmick.id === "cat" || call.gimmick.id === "old") call.gimmick.used.push(...r.good);
       if (call.gimmick.id === "riddle" && r.good.length) call.gimmick.used.push(call.gimmick.want);
       if (reply.reply) reply = { ...reply, reply: gimmickReply(call.gimmick, r, reply.reply, delta, this.lang, () => this.io.random()) };
+      // what the globe didn't foresee has to be true
+      if (call.gimmick.id === "taboo" && r.good.length && doubting && !call.mind.done.proof && !reply.pays) {
+        call.mind.done.proof = true;
+        call.mind.annoy = 0;
+        extra.push(this.L("+ überzeugt: das stand nicht in der Kugel", "+ convinced: it wasn't in the globe"));
+        reply = { ...reply, hangUp: false, reply: this.L("*starrt in die Schneekugel* Das … stand da nicht drin. Dann muss es WAHR sein! Und was kostet mich das?", "*stares into the snow globe* That … wasn't in there. So it must be TRUE! And how much is it?") };
+      }
+      if (call.gimmick.id === "taboo" && reply.reply && !reply.pays && !reply.hangUp) reply = { ...reply, reply: `${reply.reply} ${this.prophesy(call)}` };
     }
     if (this.happening?.id === "coffee") {
       delta += 3;

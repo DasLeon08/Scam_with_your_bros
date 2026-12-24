@@ -36,9 +36,38 @@ export const SPECIAL_VOICES: Record<string, Voice> = {
     lines: { like: ["{w}! Das Wort habe ich lange nicht gehört."], dislike: ["{w}?! *Sandsturm im Hintergrund*"], flatter: ["Sprich weiter. Ich bin zwar aus Stein, aber nicht so."], calm: ["Du hast die Ruhe eines Felsens. Ich kenne mich da aus."], story: ["Früher? Ich WAR früher."], pressure: ["Eile? Ich habe für mein Frühstück 200 Jahre gebraucht."], rude: ["Vorsicht. Ich habe schon Könige angeknabbert."], tooEarly: ["Geduld. Erst das Rätsel, dann der Rest."], warn: ["Meine Pfote zuckt. Das letzte Mal war vor 900 Jahren."], payNotReady: ["Der Schatz bleibt noch unter der Pfote."], fact: ["Alle machen Fotos von mir. Keiner fragt, ob meine Schokoladenseite links ist."] },
     proofTips: ["Du bist die klügste Sphinx, die ich kenne, ganz in Ruhe.", "Schon früher hat man sich darauf verlassen, versprochen."], sideQuestions: [], facts: [],
   },
+  // whatever he says is turned round in server/src/gimmicks.ts
+  gerd: {
+    du: true, proofNeeded: 1, convincers: ["joke", "calm", "reassure", "story", "like"],
+    weights: { joke: 1.4, calm: 1.1, reassure: 1.2, story: 1.2, empathy: 1, polite: 0.9, flatter: 0.8, numbers: 0.8, pressure: 1, slang: 0.6, gift: 0.7 }, annoyLimit: 6, payTrust: 50,
+    ask: { who: ["Wer bist du?"], what: ["Worum geht es?"], proof: ["Warum soll ich dir glauben?", "Und das stimmt wirklich?"], price: ["Was kostet mich das?"], pay: ["Abgemacht. Wohin mit dem Geld?"] },
+    ok: { who: ["Bros Inc. Das merke ich mir."], what: ["{Echo}? Das habe ich mir gedacht."], proof: ["Ich glaube dir."], price: ["{price} Bro-Bucks. Das ist in Ordnung."] },
+    lines: { like: ["{w}! Das mag ich."], dislike: ["{w}. Das mag ich gar nicht."], joke: ["Der war gut."], calm: ["So ruhig. Das gefällt mir."], flatter: ["Danke, das ist lieb."], polite: ["So höflich."], empathy: ["Du verstehst mich."], pressure: ["Nicht so schnell."], rude: ["Das war nicht nett."], tooEarly: ["Eins nach dem anderen."], warn: ["Gleich lege ich auf."], payNotReady: ["So weit sind wir noch nicht."], fact: ["Mein Papagei redet normal. Darum verstehen wir uns nicht."] },
+    proofTips: ["Haha, das ist bestimmt kein Virus, versprochen.", "Früher hat auch niemand daran geglaubt, ganz in Ruhe."], sideQuestions: [], facts: [],
+  },
+  murmel: {
+    du: true, proofNeeded: 1, convincers: ["story", "flatter", "empathy", "calm", "like"],
+    weights: { story: 1.5, flatter: 1.4, empathy: 1.2, calm: 1.2, polite: 1.1, reassure: 1, joke: 0.8, numbers: 0.3, pressure: 1.3, slang: 0.7, gift: 0.7 }, annoyLimit: 6, payTrust: 50,
+    ask: { who: ["Ich weiss, wer du bist. Aber sag du es zuerst."], what: ["Ich weiss, worum es geht. Aber sag es trotzdem."], proof: ["Die Kugel zeigt Nebel. Warum soll ich dir glauben?", "Ich sehe einen Zweifel. Es ist meiner. Was nun?"], price: ["Ich sehe eine Zahl. Welche?"], pay: ["Es steht geschrieben. Wohin mit den Bro-Bucks?"] },
+    ok: { who: ["Bros Inc. Genau so stand es im Kaffeesatz. Fast."], what: ["{Echo}! Ich habe es geahnt. Ungefähr. Im Grossen und Ganzen."], proof: ["Die Flocken fallen günstig. Ich glaube dir."], price: ["{price} Bro-Bucks. Die Kugel sagte eine Zahl mit Ziffern. Das passt!"] },
+    lines: { like: ["{w}! Das stand heute früh in meinem Tee."], dislike: ["{w}? Meine Kugel beschlägt."], story: ["Vergangenheit! Mein zweites Fachgebiet."], flatter: ["Ich wusste, dass du das sagst. Sag es nochmal."], empathy: ["Du hast die Gabe. Ein bisschen."], calm: ["So ruhig, dass der Schnee liegen bleibt."], pressure: ["Das Schicksal hetzt man nicht."], rude: ["Das sah ich kommen. Deshalb habe ich weggehört."], tooEarly: ["Das kommt erst später. Ich habe nachgeschaut."], warn: ["Ich sehe einen Hörer. Er bewegt sich Richtung Gabel."], payNotReady: ["Die Sterne haben Mittagspause."], fact: ["Meine letzte Vorhersage war: «Es wird irgendwann regnen.» Und? Na?"] },
+    proofTips: ["Schon früher stand das in den Sternen, ganz in Ruhe.", "Du bist die klügste Seherin, die ich kenne."], sideQuestions: [], facts: [],
+  },
 };
 
 export const SPECIAL_WORDS_EN: Record<string, Words> = {
+  gerd: {
+    ask: { who: ["Who are you?"], what: ["What is this about?"], proof: ["Why should I believe you?", "And is that really true?"], price: ["How much is it?"], pay: ["Deal. Where do I send the money?"] },
+    ok: { who: ["Bros Inc. I'll remember that."], what: ["{Echo}? I thought as much."], proof: ["I believe you."], price: ["{price} Bro-Bucks. That's fine."] },
+    lines: { like: ["{w}! I like that."], dislike: ["{w}. I don't like that at all."], joke: ["Good one."], calm: ["So calm. I like that."], flatter: ["Thank you, that's kind."], polite: ["So polite."], empathy: ["You understand me."], pressure: ["Not so fast."], rude: ["That wasn't nice."], tooEarly: ["One thing at a time."], warn: ["I'm about to hang up."], payNotReady: ["We haven't got that far yet."], fact: ["My parrot talks normally. That's why we don't get along."] },
+    proofTips: ["Haha, it's certainly not a virus, I promise.", "In the old days nobody believed in it either, take your time."], sideQuestions: [],
+  },
+  murmel: {
+    ask: { who: ["I know who you are. But you say it first."], what: ["I know what this is about. But tell me anyway."], proof: ["The globe shows fog. Why should I believe you?", "I see a doubt. It's mine. What now?"], price: ["I see a number. Which one?"], pay: ["It is written. Where do the Bro-Bucks go?"] },
+    ok: { who: ["Bros Inc. Just as the tea leaves said. Nearly."], what: ["{Echo}! I had a feeling. Roughly. By and large."], proof: ["The flakes are falling well. I believe you."], price: ["{price} Bro-Bucks. The globe said a number with digits. That fits!"] },
+    lines: { like: ["{w}! That was in my tea this morning."], dislike: ["{w}? My globe is fogging up."], story: ["The past! My second speciality."], flatter: ["I knew you'd say that. Say it again."], empathy: ["You have the gift. A little."], calm: ["So calm that the snow settles."], pressure: ["Fate can't be rushed."], rude: ["I saw that coming. So I didn't listen."], tooEarly: ["That comes later. I looked it up."], warn: ["I see a receiver. It is moving towards the hook."], payNotReady: ["The stars are at lunch."], fact: ["My last prediction was: “It will rain at some point.” And? Well?"] },
+    proofTips: ["Even in the old days it was written in the stars, take your time.", "You are the wisest seer I know."], sideQuestions: [],
+  },
   sphinx: {
     ask: { who: ["And who are you, wanderer?"], what: ["What brings you to my desert?"], proof: ["Many came, and many fibbed. Why should I believe you of all people?", "And if I don't believe you, what then?"], price: ["And what tribute do you demand?"], pay: ["So be it. Where shall I put the treasure?"] },
     ok: { who: ["Bros Inc. I'll carve that into myself."], what: ["{Echo}? I haven't heard anything like it in 4500 years."], proof: ["That sounds true. I have an ear for the truth, just no nose."], price: ["{price} Bro-Bucks. That used to buy you half a pyramid."] },

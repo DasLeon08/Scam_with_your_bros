@@ -159,13 +159,16 @@ streikt: Das Team stimmt ab, was es tut. Manche Entscheidungen sind sicher, ande
 gelten für die nächste Schicht. Bei Gleichstand entscheidet Gudrun. Einige Abende gibt es nur, wenn etwas Bestimmtes in
 der Vitrine oder im Büro steht. Texte und Folgen: `shared/src/evenings.ts`.
 
-**🐾 Anrufer mit eigener Spielregel (ab Tag 2, die Sphinx ab Tag 3).** Katze Minka miaut nur (ein Übersetzer hilft, meistens) und versteht nur
+**🐾 Anrufer mit eigener Spielregel (ab Tag 2, die letzten ab Tag 6).** Katze Minka miaut nur (ein Übersetzer hilft, meistens) und versteht nur
 Katzenwörter. Ottokar von Anno ruft aus dem Jahr 1890 an, liebt Kutschen und kennt kein «Handy». Das beleidigte Navi
 Navina gibt nach jedem Satz eine Richtung an, die im nächsten Satz vorkommen muss. Eine Leiste über dem Eingabefeld zeigt
 beim Tippen, ob es passt. Regeln: `shared/src/gimmicks.ts`, Texte: `shared/src/callers.special.ts`.
 Sibylle Sphinx, Rätselstellerin im Ruhestand, stellt nach jeder Antwort ein Rätsel. Die Lösung muss in den nächsten Satz
 (drei stehen zur Auswahl). Falsch geraten kostet Vertrauen und bringt einen Tipp, und nach drei gelösten Rätseln zahlt sie
-30 % mehr.
+30 % mehr. Gegenteil-Gerd (er hängt kopfüber im Bild) versteht alles umgekehrt: Nettes verletzt ihn, Beleidigungen freuen
+ihn, und wer etwas erreichen will, verneint seinen Satz («Ihr Toaster hat keinen Virus»). Madame Murmel liest aus der
+Schneekugel, welche zwei Wörter man gleich sagen wird. Wer sie vermeidet, überzeugt sie, denn was nicht in der Kugel stand,
+muss wahr sein. Die Leiste tauscht ein verbotenes Wort auf Tippen gegen «Dingsbums».
 
 **📻 Radio Gurr.** Taube Gudrun moderiert: Alle knapp 50 Sekunden kommentiert sie, was in dieser Schicht wirklich passiert ist
 («Suchmeldung: Leon vermisst Gustav. Zuletzt gehört: *klick*»), dazwischen gibt es Wetter, Verkehr und Werbung. Zweimal pro
@@ -573,7 +576,7 @@ Playwright-Tests, unter anderem:
 - **Pauls Laufbahn:** Er lernt Spickzettel schreiben und telefoniert selbst.
 - **Radio Gurr:** eine Meldung über das eigene Gespräch und das Wort der Stunde.
 - **Inspektion:** Zwei Bros reden sich vor Herrn Penibel heraus, einmal falsch, viermal blumig.
-- **Eigene Spielregeln:** Katze, 1890, Navi und Sphinx; die Leiste zeigt beim Tippen, was zählt.
+- **Eigene Spielregeln:** Katze, 1890, Navi, Sphinx, Gerd und Madame Murmel; die Leiste zeigt beim Tippen, was zählt.
 - **Nach Feierabend:** zu zweit abstimmen, das Ergebnis lesen, die Folge am nächsten Tag sehen.
 - **Kuriositäten:** Ding statt Geld, Bonus in der Vitrine, Verkauf auf dem Flohmarkt.
 - **Abzeichen:** der erste Deal bringt eines, es lässt sich anstecken, und der Freund sieht es.
