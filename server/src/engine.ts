@@ -1,4 +1,9 @@
 import {
+  PLACES,
+  WRONG,
+  WRONG_SAYS,
+  judge,
+  type Place,
   HOTLINE,
   EMPTY_JINGLE,
   setNotes,
@@ -192,6 +197,8 @@ export interface EngineIO {
   radio?: boolean;
   /** The answering machine (default: like the happenings). */
   tape?: boolean;
+  /** Callers who have got the wrong number (default: like the happenings). */
+  wrong?: boolean;
   /** The evenings after work (default: like the happenings). */
   evenings?: boolean;
   /** Writes down what gets played (no names). */
@@ -279,6 +286,8 @@ interface Call {
   gimmick: GimmickState | null;
   /** A complaint: what she wants back, which grievances come, and what has been tried. */
   rita?: { claim: number; order: number[]; said: Set<string>; suggest: string[] };
+  /** Wrong number: who they think we are. on: we play along. */
+  play?: { place: Place; on: boolean; order: number[]; suggest: string[]; said: Set<string> };
   /** Paul blew coffee into this call already; the sentence on his note, and the ones he has written. */
   coffee?: boolean;
   note?: string;
@@ -816,6 +825,9 @@ export class GameEngine {
       case "five":
         this.onFive(p, msg.to);
         break;
+      case "pretend":
+        this.onPretend(p, msg.callId, msg.yes === true);
+        break;
       case "notes":
         // not during the shift: whoever is waiting has to hear it to the end
         if ((this.phase === "lobby" || this.phase === "review" || this.phase === "shop") && Array.isArray(msg.on) && Array.isArray(msg.off)) {
@@ -1025,6 +1037,7 @@ export class GameEngine {
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
     this.fived = false;
     this.offers5.clear();
+    this.misdialled = false;
     this.tape = [];
     this.hold = this.daily ? undefined : styleDef(styleOf(this.jingle));
     this.paulCall = null;
@@ -1393,7 +1406,7 @@ export class GameEngine {
 
   /* ---------------- calls ---------------- */
 
-  private onAnswer(p: Player, callId: string): Call | undefined {
+  private onAnswer(p: Player, callId: string, plain = false): Call | undefined {
     if (this.happening?.id === "pigeon" || this.lineDead) return; // she has the receivers
     if (this.phase !== "day" || p.callId || this.isChief(p)) return;
     const q = this.queue.find((x) => x.id === callId);
@@ -1454,6 +1467,9 @@ export class GameEngine {
     }
     this.log.answered({ id: persona.id, name: shortName(persona.name) });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
+    // once per shift somebody wants something else entirely
+    const wrong = this.io.wrong ?? this.io.happenings !== false;
+    if (wrong && !plain && !this.misdialled && !this.daily && !this.finale && this.day >= WRONG.fromDay && this.spawned > WRONG.after && !persona.baiter && !persona.pair && !persona.complaint && !persona.gimmick && !persona.season && !q.vip && !regular && this.io.random() < WRONG.chance) this.wrongNumber(call);
     call.listened = now - q.since >= 6000 && now - q.since < 60_000;
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
@@ -1551,6 +1567,7 @@ export class GameEngine {
       .filter((m) => m.from !== "system")
       .map((m) => ({ from: m.from as "caller" | "player", text: m.text }));
     if (call.rita) return this.soothe(p, call, text);
+    if (call.play?.on) return this.playAlong(p, call, text);
     const role = call.role?.playerId === p.id ? call.role : null;
     const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : text, at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
     call.messages.push(mine);
@@ -1941,7 +1958,7 @@ export class GameEngine {
       if (!p) continue;
       if (p.callId === call.id) p.callId = null;
       if (outcome !== "dropped") p.stats.calls++;
-      if (outcome === "paid") p.stats.wins++;
+      if (outcome === "paid" || outcome === "played") p.stats.wins++;
       if (outcome === "hangup" || outcome === "timeout") p.stats.hangups++;
       if (outcome === "baited") p.stats.baited++;
     }
@@ -1973,6 +1990,95 @@ export class GameEngine {
   /* ---------------- two on one call ---------------- */
 
   /* ---------------- Complaints Rita ---------------- */
+
+  /* wrong number */
+  private misdialled = false;
+  private lastPlace = "";
+  private wrongNumber(call: Call) {
+    this.misdialled = true;
+    const place = this.pick(PLACES.filter((x) => x.id !== this.lastPlace));
+    this.lastPlace = place.id;
+    call.play = { place, on: false, order: this.shuffled(place.wishes.map((_, i) => i)), suggest: [], said: new Set() };
+    call.messages.push({ from: "caller", text: this.fillPlace(this.pick(WRONG_SAYS[this.lang].hello), place), at: this.io.now() });
+  }
+  private fillPlace = (text: string, place: Place) => text.replaceAll("{n}", place.name[this.lang]).replaceAll("{m}", place.with[this.lang]);
+  private wishOf = (call: Call) => call.play!.place.wishes[call.play!.order[call.turns % call.play!.order.length]];
+  private onPretend(p: Player, callId: string, yes: boolean) {
+    const call = this.activeCallOf(p, callId);
+    if (!call?.play || call.play.on || call.schemeId) return;
+    const now = this.io.now();
+    if (!yes) {
+      call.messages.push({ from: "caller", text: this.pick(WRONG_SAYS[this.lang].honest), at: now });
+      call.play = undefined;
+      return this.touch();
+    }
+    call.play.on = true;
+    call.schemeId = this.openSchemes[0]; // nothing is sold; the rest of the game wants to know one
+    call.trust = WRONG.start;
+    call.endsAt = now + WRONG.seconds * 1000;
+    call.mind.mood = this.L("voller Hoffnung 🤞", "full of hope 🤞");
+    call.messages.push({ from: "caller", text: this.wishOf(call).ask[this.lang], at: now });
+    this.playIdeas(call);
+    this.touch();
+  }
+  /** Three sentences: one that fits, one from the trade but about something else, and one that gives it all away (or says nothing). */
+  private playIdeas(call: Call) {
+    const { place } = call.play!;
+    const now = this.wishOf(call);
+    const others = place.wishes.filter((x) => x !== now && !now.words[this.lang].test(x.good[this.lang]));
+    const words = WRONG_SAYS[this.lang];
+    call.play!.suggest = this.shuffled([now.good[this.lang], ...(others.length ? [this.pick(others).good[this.lang]] : [this.pick(words.vague)]), this.pick(this.io.random() < 0.5 ? words.slips : words.vague)]);
+  }
+  private playAlong(p: Player, call: Call, text: string) {
+    const now = this.io.now();
+    const { place, said } = call.play!;
+    const words = WRONG_SAYS[this.lang];
+    const j = judge(place, this.wishOf(call), text, this.lang);
+    const intel = call.intel.find((i) => !i.used && call.persona.intel.find((x) => x.id === i.id)?.keywords.some((k) => text.toLowerCase().includes(k)));
+    const rude = read(text, call.persona, this.world.scheme(call.schemeId!)!).intents.has("rude");
+    const again = said.has(text.trim().toLowerCase());
+    said.add(text.trim().toLowerCase());
+    let delta = rude ? WRONG.oops : again ? WRONG.nothing : j.delta;
+    const notes = rude
+      ? [this.L("− unhöflich", "− rude")]
+      : j.oops
+        ? [this.L("− aus der Rolle gefallen", "− slipped out of the role")]
+        : again
+          ? [this.L("− das hatten wir schon", "− we've had that one")]
+          : j.role || j.topic
+            ? [...(j.role ? [`+ ${this.L("klingt echt", "sounds real")} ${place.emoji}`] : []), j.topic ? this.L("+ geht auf den Wunsch ein", "+ about what they asked") : this.L("· aber das war nicht die Frage", "· but that wasn't the question")]
+            : [this.L("− klingt nach niemandem vom Fach", "− doesn't sound like the trade")];
+    if (intel) {
+      intel.used = true;
+      delta += WRONG.intel;
+      notes.unshift("+ Intel 🔓");
+    }
+    call.trust = clamp(call.trust + delta, 0, 100);
+    call.turns++;
+    call.quiet = 0;
+    call.messages.push({ from: "player", playerId: p.id, text, delta, notes, at: now });
+    call.mind.mood = call.trust >= 75 ? this.L("begeistert 🤩", "delighted 🤩") : call.trust >= 45 ? this.L("zufrieden 🙂", "content 🙂") : this.L("skeptisch 🤨", "sceptical 🤨");
+    if (call.trust <= WRONG.noticed) {
+      call.messages.push({ from: "caller", text: this.fillPlace(this.pick(words.noticed), place), at: now });
+      this.endCall(call, "hangup");
+    } else if (call.turns >= WRONG.wishes) {
+      const usual = this.openSchemes.reduce((n, id) => n + (this.world.scheme(id)?.amount ?? 0), 0) / this.openSchemes.length;
+      const amount = Math.max(10, Math.round((usual * call.persona.wallet * WRONG.pay * (call.trust / 100) * (this.omen?.pay ?? 1) * (this.hold?.pay ?? 1) * this.hard.pay) / 10) * 10);
+      this.bucks += amount;
+      p.stats.bucks += amount;
+      call.amount = amount;
+      call.messages.push({ from: "caller", text: this.pick(words.paid), at: now });
+      this.setBoss(this.L(`Wir sind jetzt auch ${place.name.de}?! … Bringt das Geld? DANN SIND WIR ES!`, `We're ${place.name.en} now, too?! … Does it pay? THEN WE ARE!`));
+      this.report("played", { p: p.name, c: shortName(call.persona.name), t: place.name[this.lang] });
+      this.log.played({ id: p.id, name: p.name }, { id: call.persona.id, name: shortName(call.persona.name) }, place.name[this.lang]);
+      this.endCall(call, "played");
+    } else {
+      const how = this.pick(j.role && j.topic && !rude && !again ? words.good : delta > 0 ? words.meh : words.bad);
+      call.messages.push({ from: "caller", text: `${this.fillPlace(how, place)} ${this.wishOf(call).ask[this.lang]}`, at: now });
+      this.playIdeas(call);
+    }
+    this.touch();
+  }
 
   private ritaCalls(call: Call, claim: number) {
     call.schemeId = [...this.known.values()].at(-1)?.sold.at(-1) ?? this.openSchemes[0];
@@ -2070,7 +2176,7 @@ export class GameEngine {
   private onDuo(p: Player, callId: string, role: unknown) {
     if (this.phase !== "day" || this.finale) return;
     const call = this.calls.find((c) => c.id === callId && !c.ended);
-    if (!call || call.rita) return;
+    if (!call || call.rita || call.play) return;
     if (role === "") {
       if (call.duo && (call.duo.id === p.id || call.playerId === p.id)) this.leaveDuo(call);
       return;
@@ -2208,7 +2314,7 @@ export class GameEngine {
     const grace = this.owned.includes("boots") ? MOON.graceBoots : MOON.grace;
     for (const c of this.calls) {
       const talker = this.players.get(c.playerId);
-      if (c.ended || c.rita || !c.schemeId || c.thinking || c.offer || !talker?.connected || this.hacks.get(c.playerId)?.result === null) continue;
+      if (c.ended || c.rita || c.play || !c.schemeId || c.thinking || c.offer || !talker?.connected || this.hacks.get(c.playerId)?.result === null) continue;
       c.quiet++;
       if (c.quiet < grace) continue;
       if (c.quiet === grace) {
@@ -2263,7 +2369,7 @@ export class GameEngine {
 
   private onTransfer(p: Player, callId: string, roleId: unknown) {
     const call = this.activeCallOf(p, callId);
-    if (!call || !call.schemeId || call.thinking || call.role || call.duo || call.rita || this.finale) return;
+    if (!call || !call.schemeId || call.thinking || call.role || call.duo || call.rita || call.play || this.finale) return;
     if (roleId === "") {
       if (call.offer) this.endOffer(call, false);
       return;
@@ -2847,9 +2953,9 @@ export class GameEngine {
 
   /** The caller won't forget this call. */
   private remember(call: Call, outcome: CallOutcome) {
-    if (call.persona.baiter || (outcome !== "paid" && outcome !== "hangup" && outcome !== "timeout")) return;
+    if (call.persona.baiter || (outcome !== "paid" && outcome !== "hangup" && outcome !== "timeout" && outcome !== "played")) return;
     const k = this.known.get(call.persona.id) ?? { mood: "happy" as Regular, sold: [] };
-    k.mood = outcome === "paid" ? "happy" : "angry";
+    k.mood = outcome === "paid" || outcome === "played" ? "happy" : "angry";
     if (outcome === "paid" && call.schemeId) k.sold = [...k.sold.filter((x) => x !== call.schemeId), call.schemeId];
     this.known.set(call.persona.id, k);
   }
@@ -3516,7 +3622,7 @@ export class GameEngine {
     gone();
     const now = this.io.now();
     this.queue.push({ id: `c${++this.seq}`, personaId: persona.id, name: persona.name, tagline: persona.tagline, avatar: persona.avatar, expiresAt: now + 60_000, suspect: false, vip: false, pair: false, claim: undefined, since: now - 60_000, regular: this.known.get(persona.id)?.mood ?? null, story: false });
-    const call = this.onAnswer(p, `c${this.seq}`);
+    const call = this.onAnswer(p, `c${this.seq}`, true);
     if (!call) return;
     call.want = m.want;
     call.mind.done.who = true; // they have called Bros Inc. themselves
@@ -3559,7 +3665,7 @@ export class GameEngine {
       return this.event({ kind: "five", playerId: p.id, to, hit: false, ...(paul ? { missed: true } : {}), bonus: 0 });
     }
     this.offers5.delete(to);
-    const calls = this.phase === "day" && !this.fived && !this.finale ? this.calls.filter((c) => !c.ended && c.schemeId && !c.rita) : [];
+    const calls = this.phase === "day" && !this.fived && !this.finale ? this.calls.filter((c) => !c.ended && c.schemeId && !c.rita && !c.play) : [];
     for (const c of calls) {
       c.trust = clamp(c.trust + FIVE.trust, 0, 100);
       c.messages.push(this.sys(`🙌 ${this.L("Im Hintergrund klatscht es. Der Anrufer findet euch sympathisch", "There's a clap in the background. The caller finds you likeable")} (+${FIVE.trust})`));
@@ -3939,6 +4045,7 @@ export class GameEngine {
       ...(() => {
         const scheme = c.schemeId ? this.world.scheme(c.schemeId) : undefined;
         if (c.rita) return { stages: [], concern: this.grievance(c).feels[this.lang], proof: [0, 1] as [number, number], suggest: c.ended ? [] : c.rita.suggest, du: false };
+        if (c.play) return { stages: [], concern: c.play.on ? this.wishOf(c).ask[this.lang] : this.L("Verwählt?", "Wrong number?"), proof: [0, 1] as [number, number], suggest: c.ended ? [] : c.play.suggest, du: false };
         if (!scheme) return { stages: [], concern: this.L("Wählt eine Masche…", "Choosing a scheme…"), proof: [0, 1] as [number, number], suggest: [], du: false };
         const view = viewOf(c.mind, c.persona, scheme, this.players.get(c.playerId)?.name ?? "");
         const tips = c.persona.pair?.tips.filter((x) => !c.messages.some((m) => m.text === x)) ?? [];
@@ -3947,11 +4054,12 @@ export class GameEngine {
         suggest.splice(c.turns % 3, 0, ...tip);
         return { stages: view.stages, concern: view.concern, proof: view.proof, suggest: c.ended || c.offer ? [] : suggest, du: view.du };
       })(),
-      summary: c.ended && !c.rita ? summarize(c.mind) : undefined,
+      summary: c.ended && !c.rita && !c.play ? summarize(c.mind) : undefined,
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
       pair: c.pair?.halves.map((h) => ({ id: h.persona.id, name: h.persona.name, avatar: h.persona.avatar, trust: c.outcome === "paid" ? 100 : clamp(h.trust + c.trust - c.pair!.shown, 0, 100), proof: h.mind.done.proof })),
       rita: c.rita ? { claim: c.rita.claim, left: Math.max(0, RITA.turns - c.turns) } : undefined,
+      place: c.play ? { id: c.play.place.id, on: c.play.on, left: Math.max(0, WRONG.wishes - c.turns) } : undefined,
       note: c.note || undefined,
       gimmick: c.gimmick ? { ...c.gimmick, used: [...c.gimmick.used] } : undefined,
       trade: c.trade ? { id: c.trade.id, until: c.trade.until, taken: c.trade.taken } : undefined,

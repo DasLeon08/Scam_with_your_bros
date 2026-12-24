@@ -25,7 +25,7 @@ export const RADIO = {
 };
 
 /** Things that really happened. {p} = who, {c} = the caller, {t} = what it was about, {n} = a number. */
-export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund" | "trapped" | "human";
+export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund" | "trapped" | "human" | "played";
 type T = Record<Lang, string>;
 const t = (de: string, en: string): T => ({ de, en });
 
@@ -69,6 +69,10 @@ export const REPORTS: Record<Moment, T[]> = {
   human: [
     t("Sensation! {p} hat bei einer Hotline einen MENSCHEN erreicht! Forscher sind unterwegs, um ihn zu zählen.", "Sensation! {p} has reached a HUMAN on a hotline! Scientists are on their way to count them."),
     t("Die Telefone gehen wieder. {p} hat das Menü besiegt. Drücken Sie die 1, wenn Sie das auch toll finden. Gurr.", "The phones are working again. {p} has beaten the menu. Press 1 if you think that's great, too. Coo."),
+  ],
+  played: [
+    t("Verwählt und trotzdem glücklich: {c} hat bei Bros Inc. «{t}» erreicht. {p} macht das jetzt offenbar auch noch.", "Wrong number, and happy anyway: {c} got “{t}” at Bros Inc. It seems {p} does that now, too."),
+    t("{p} hat für {c} einfach «{t}» gespielt. Ich spiele seit Jahren eine Nachrichtensprecherin. Es klappt.", "{p} simply played “{t}” for {c}. I've been playing a newsreader for years. It works."),
   ],
   trapped: [
     t("Eilmeldung: Ein Callcenter ist auf ein Callcenter hereingefallen. {p} hat bei «{t}» zurückgerufen. Wir lachen nicht. Doch, wir lachen.", "Breaking news: a call centre has fallen for a call centre. {p} called back “{t}”. We aren't laughing. Yes, we are."),

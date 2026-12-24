@@ -14,6 +14,7 @@ import type { Effect } from "./evenings";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
+import type { PlaceId } from "./wrong";
 import type { StyleId } from "./jingle";
 import type { Slide } from "./recap";
 import type { TrainPart } from "./train";
@@ -103,7 +104,7 @@ export interface FoundIntel {
   used: boolean;
 }
 
-export type CallOutcome = "paid" | "hangup" | "timeout" | "dropped" | "baited" | "exposed" | "calmed" | "refund";
+export type CallOutcome = "paid" | "hangup" | "timeout" | "dropped" | "baited" | "exposed" | "calmed" | "refund" | "played";
 
 export interface CallView {
   id: string;
@@ -162,6 +163,8 @@ export interface CallView {
   gimmick?: GimmickState;
   /** A complaint: what she wants back, and how many sentences are left. trust = how calm she is. */
   rita?: { claim: number; left: number };
+  /** Wrong number: who they think we are, whether we play along, and how many wishes are left. */
+  place?: { id: PlaceId; on: boolean; left: number };
   /** A sentence from Paul's notes. */
   note?: string;
   /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */
@@ -684,6 +687,8 @@ export type ClientMsg =
   /** A gesture; or a high five for somebody (a player id, or "paul"). */
   | { t: "emote"; id: string }
   | { t: "five"; to: string }
+  /** Wrong number: play along, or say so. */
+  | { t: "pretend"; callId: string; yes: boolean }
   /** Notes for the hold music, painted or rubbed out. */
   | { t: "notes"; on: number[]; off: number[] }
   /** The answering machine: call back or throw away. */

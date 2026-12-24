@@ -25,6 +25,7 @@ export const BADGES: Badge[] = [
   b("phone", "bronze", "first", "🐣", 1, ["Erste Lüge", "Schliess deinen ersten Deal ab"], ["First Fib", "Close your first deal"]),
   b("phone", "silver", "wins", "📞", 25, ["Heiser", "Schliess 25 Deals ab"], ["Hoarse", "Close 25 deals"]),
   b("phone", "gold", "throat", "👑", 100, ["Goldkehle", "Schliess 100 Deals ab"], ["Golden Throat", "Close 100 deals"]),
+  b("phone", "silver", "places", "🍕", 4, ["Multitalent", "Spiel bei vier verschiedenen Verwählten überzeugend mit"], ["Jack of All Trades", "Play along convincingly with four different wrong numbers"]),
   b("office", "silver", "human", "🙋", 1, ["Ein Mensch!", "Besiegt die Hotline ohne eine einzige falsche Taste"], ["A Human!", "Beat the hotline without a single wrong key"]),
   b("office", "silver", "styles", "🎹", 5, ["Hofkomponist", "Spiel Schichten mit fünf verschiedenen Warteschleifen"], ["Court Composer", "Play shifts with five different kinds of hold music"]),
   b("phone", "silver", "tape", "📼", 8, ["Ganz Ohr", "Ruf achtmal zurück und wisse sofort, worum es ging"], ["All Ears", "Call back eight times and know at once what it was about"]),
@@ -137,6 +138,7 @@ export class BadgeWatcher {
       if (c.outcome === "hangup" && c.playerId === me) this.bump("hangups");
       if (c.outcome === "baited" && c.playerId === me) this.bump("baited");
       if (c.outcome === "calmed") this.bump("angel");
+      if (c.outcome === "played" && c.place) this.add("places", c.place.id);
       if (c.outcome === "paid") this.sold(next, c, me);
     }
     for (const h of next.hacks) {

@@ -21,6 +21,7 @@ export class WeekLog {
   private calm: Who | null = null;
   private refunds = 0;
   private curios: string[] = [];
+  private act: { who: Who; caller: Caller; place: string } | null = null;
   private trap: { who: Who; name: string } | null = null;
 
   private count<X extends { n: number }>(map: Map<string, X>, key: string, fresh: X, by = 1) {
@@ -40,6 +41,7 @@ export class WeekLog {
   day = (name: string) => void this.days.push(name);
   calmed = (who: Who) => void (this.calm = who);
   refunded = (n: number) => void (this.refunds += n);
+  played = (who: Who, caller: Caller, place: string) => void (this.act = { who, caller, place });
   trapped = (who: Who, name: string) => void (this.trap = { who, name });
   curio = (name: string) => void this.curios.push(name);
 
@@ -66,6 +68,7 @@ export class WeekLog {
     if (this.days.length) out.push({ id: "days", t: this.days.join(" + ") });
     if (this.calm) out.push({ id: "rita", p: this.calm.name, b: this.calm.id, a: "rita" });
     else if (this.refunds) out.push({ id: "refund", a: "rita", n: this.refunds });
+    if (this.act) out.push({ id: "played", p: this.act.who.name, b: this.act.who.id, c: this.act.caller.name, a: this.act.caller.id, t: this.act.place });
     if (this.trap) out.push({ id: "trap", p: this.trap.who.name, b: this.trap.who.id, t: this.trap.name });
     if (this.curios.length) out.push({ id: "curios", n: this.curios.length, t: this.curios.at(-1) });
     if (this.deals.length + this.hangups.length > 2) out.push({ id: "sorry", n: this.deals.length, m: this.hangups.length });

@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  placeOf,
   styleDef,
   EMOTES,
   FIVE,
@@ -1047,7 +1048,7 @@ function mountDay(): Mounted {
       // center
       let key: string;
       if (!call || call.schemeId) workshop = null;
-      if (call && !call.schemeId) key = `scheme:${call.id}`;
+      if (call && !call.schemeId) key = `scheme:${call.id}${call.place ? ":wrong" : ""}`;
       else if (call && hack?.callId === call.id) key = `hack:${call.id}`; // alone, helping the intern
       else if (call) key = `call:${call.id}`;
       else if (hack) key = `hack:${hack.callId}`;
@@ -1336,7 +1337,7 @@ function callerCard(c: CallView) {
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
     ${c.pair ? pairBars(c) : ""}
     <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-    ${c.pair ? "" : `<div class="trust-l"><span>${c.rita ? L("Ruhe</span><span>", "Calm</span><span>") : L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
+    ${c.pair ? "" : `<div class="trust-l"><span>${c.place?.on ? L("Glaubt es</span><span>", "Belief</span><span>") : c.rita ? L("Ruhe</span><span>", "Calm</span><span>") : L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
     ${trustBar(c.trust)}`}
     <div class="sub">${L("Stimmung", "Mood")}: <b>${esc(c.mood)}</b>${!onCall(c, me) ? ` · ${L("am Telefon", "on the phone")}: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
     ${c.intel.map((i) => `<div class="intel ${i.used ? "used" : ""}"><b>🔓 ${L("Intel von", "Intel from")} ${esc(i.by)}${i.used ? L(" · benutzt", " · used") : ""}</b>${esc(i.label)}</div>`).join("")}
@@ -1469,7 +1470,7 @@ const bossFace = (w: number) => {
 
 /* ---------------- the shift of the day ---------------- */
 
-const CALL_EMOJI: Record<CallOutcome, string> = { paid: "💸", hangup: "📴", timeout: "📴", dropped: "", baited: "🐱", exposed: "🕵️", calmed: "😌", refund: "😡" };
+const CALL_EMOJI: Record<CallOutcome, string> = { paid: "💸", hangup: "📴", timeout: "📴", dropped: "", baited: "🐱", exposed: "🕵️", calmed: "😌", refund: "😡", played: "🎭" };
 /** The result as text for friends: no link, no code, no names. */
 function dailyText() {
   const r = S!.review!;
@@ -1570,9 +1571,20 @@ function workshopView(c: CallView) {
   </div>`;
 }
 
+/** Somebody thinks we're the pizzeria. Are we? */
+function wrongNumber(c: CallView) {
+  const x = placeOf(c.place!.id)!;
+  const name = x.name[uiLang()];
+  return `<div class="wrongno"><div class="row"><h2>☎️ ${L("Falsch verbunden!", "Wrong number!")} ${ask("wrong")}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
+    <div class="wn-say">${art.caller(c.avatar, 110)}<p>${qu(esc(c.messages.at(-1)?.text ?? ""))}</p></div>
+    <div class="wn-two"><button class="scard" data-act="pretend" data-v="yes"><span class="em">${x.emoji}</span><b>${L(`Klar, hier ist ${esc(name)}!`, `Sure, this is ${esc(name)}!`)}</b><span class="sub">${L("Spiel mit und erfüll vier Wünsche. Je echter du klingst, desto mehr zahlt der Anruf.", "Play along and grant four wishes. The more real you sound, the more the call pays.")}</span></button>
+    <button class="scard" data-act="pretend" data-v="no"><span class="em">🙅</span><b>${L("Verwählt, hier ist Bros Inc.", "Wrong number, this is Bros Inc.")}</b><span class="sub">${L("Dann eben eine ganz normale Masche.", "Then it's just a perfectly normal scheme.")}</span></button></div></div>`;
+}
+
 function schemePicker(c: CallView) {
   const s = S!;
   if (workshop) return workshopView(c);
+  if (c.place && !c.place.on) return wrongNumber(c);
   return `<div class="schemes">
     <div class="row"><h2>${L("Wähle deine Masche für", "Choose your scheme for")} ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
     <p class="hint">${esc(c.name)} ${L("ist dran und wartet. Welche absurde Geschichte erzählst du?", "is on the line, waiting. Which absurd story will you tell?")}</p>
@@ -1610,16 +1622,16 @@ function updateCall(c: CallView) {
   const sc = world().scheme(c.schemeId!)!;
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
-    .join("") + (c.rita ? `<span class="step now">💬 ${L(`Noch ${c.rita.left} Sätze`, `${c.rita.left} sentences left`)}</span><span class="step">${L("Sie nimmt", "She takes")}: ${Math.round((c.rita.claim * (1 - c.trust / 100)) / 10) * 10} BB</span>` : "") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${c.rita ? "😡" : sc.emoji}</span><div style="min-width:0"><div class="display">${c.rita ? `${L("Reklamation", "Complaint")}: ${c.rita.claim} BB` : `${L("Masche", "Scheme")}: ${qu(esc(sc.title))}`}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>${c.pair ? `<div class="ph-pair">${pairBars(c)}</div>` : `<div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>`}${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.train ? `<div class="ph-mood railline ${S.train.part === "tunnel" ? "alert" : ""}">${S.train.part === "tunnel" ? `🚇 ${L(`TUNNEL! Höchstens ${S.train.words} Wörter`, `TUNNEL! ${S.train.words} words at most`)}` : `${stationOf(S.train.region)!.emoji} ${stationOf(S.train.region)!.taste[uiLang()]} +${TRAIN.taste}`}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
+    .join("") + (c.rita ? `<span class="step now">💬 ${L(`Noch ${c.rita.left} Sätze`, `${c.rita.left} sentences left`)}</span><span class="step">${L("Sie nimmt", "She takes")}: ${Math.round((c.rita.claim * (1 - c.trust / 100)) / 10) * 10} BB</span>` : "") + (c.place ? `<span class="step now">💬 ${c.place.left === 1 ? L("Noch ein Wunsch", "One wish left") : L(`Noch ${c.place.left} Wünsche`, `${c.place.left} wishes left`)}</span>` : "") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${c.place ? placeOf(c.place.id)!.emoji : c.rita ? "😡" : sc.emoji}</span><div style="min-width:0"><div class="display">${c.place ? `${L("Du bist jetzt", "You are now")}: ${esc(placeOf(c.place.id)!.name[uiLang()])}` : c.rita ? `${L("Reklamation", "Complaint")}: ${c.rita.claim} BB` : `${L("Masche", "Scheme")}: ${qu(esc(sc.title))}`}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>${c.pair ? `<div class="ph-pair">${pairBars(c)}</div>` : `<div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>`}${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.train ? `<div class="ph-mood railline ${S.train.part === "tunnel" ? "alert" : ""}">${S.train.part === "tunnel" ? `🚇 ${L(`TUNNEL! Höchstens ${S.train.words} Wörter`, `TUNNEL! ${S.train.words} words at most`)}` : `${stationOf(S.train.region)!.emoji} ${stationOf(S.train.region)!.taste[uiLang()]} +${TRAIN.taste}`}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
   $("#duo-bar")!.innerHTML = duoBar(c, me, nameOf);
   const box = $("#msgs")!;
-  const fresh = !guided() && !c.rita && !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
+  const fresh = !guided() && !c.rita && !c.place && !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
   const coach = fresh
     ? `<div class="coach"><b>${L(`👋 So geht's`, `👋 How it works`)}</b><span>${L(`${esc(first(c.name))} will der Reihe nach wissen: <b>Wer?</b> → <b>Was?</b> → <b>Beweis</b> → <b>Preis</b> → <b>Deal</b>. Stell dich zuerst vor.`, `${esc(first(c.name))} wants to know, one after the other: <b>Who?</b> → <b>What?</b> → <b>Proof</b> → <b>Price</b> → <b>Deal</b>. Introduce yourself first.`)}</span><span>${L(`Klick einen 💬-Vorschlag oder schreib selbst. <span class="kbd">Enter</span> sendet. Unter deiner Nachricht siehst du, was ankam.`, `Click a 💬 suggestion or write your own. <span class="kbd">Enter</span> sends. Below your message you see what worked.`)}</span></div>`
     : "";
   box.innerHTML = coach + c.messages.map((m) => msgHtml(c, m)).join("");
-  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}` : `<span class="concern">${c.rita ? `💔 <b>${esc(c.concern)}</b>` : `🎯 ${esc(asker(c))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b>`}</span>`;
+  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}` : `<span class="concern">${c.place ? `🎭 <b>${L("Bleib in der Rolle und geh auf den Wunsch ein", "Stay in the role and answer the wish")}</b>` : c.rita ? `💔 <b>${esc(c.concern)}</b>` : `🎯 ${esc(asker(c))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b>`}</span>`;
   const tips = c.whispers
     .filter((w) => !w.used)
     .slice(-2)
@@ -1634,9 +1646,9 @@ function updateCall(c: CallView) {
   if (c.story) chips.unshift(`<div class="advice"><b>${c.story.emoji} ${L("Dein Rat hat Folgen", "Your advice has consequences")}: ${qu(esc(c.story.title))}</b>${c.story.choices.map((x) => `<button class="chip story" data-act="story" data-v="${x.choice}">${esc(x.text)}</button>`).join("")}</div>`);
   for (const x of duoSentences(c, me, nameOf, S!.lang)) chips.push(`<button class="chip say duo" data-act="insert" data-v="${esc(x)}">👯 ${esc(short(x, 58))}</button>`);
   if (c.note && c.playerId === me) chips.push(`<button class="chip say paulnote" data-act="insert" data-v="${esc(c.note)}">📝 ${L("Zettel von Paul", "Paul's note")}: ${esc(short(c.note, 48))} <b>+${TALENT.note}</b></button>`);
-  for (const x of c.suggest) if (x !== c.note) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(short(x, 58))}</button>`);
-  if (!c.rita && knows("duo") && alone() && !c.duo && !c.role && !c.offer) chips.push(`<button class="chip duo" data-act="duopick" data-v="${c.id}" title="${L("Paul spielt die andere Rolle. Meistens gut.", "Paul plays the other role. Usually well.")}">${L("👯 Paul dazuholen", "👯 Bring in Paul")}</button>`);
-  if (!c.rita && knows("transfer") && !S?.finale && !c.role && !c.duo) {
+  for (const x of c.suggest) if (x !== c.note) chips.push(`<button class="chip say" data-act="insert" data-v="${esc(x)}">💬 ${esc(c.place ? x : short(x, 58))}</button>`);
+  if (!c.rita && !c.place && knows("duo") && alone() && !c.duo && !c.role && !c.offer) chips.push(`<button class="chip duo" data-act="duopick" data-v="${c.id}" title="${L("Paul spielt die andere Rolle. Meistens gut.", "Paul plays the other role. Usually well.")}">${L("👯 Paul dazuholen", "👯 Bring in Paul")}</button>`);
+  if (!c.rita && !c.place && knows("transfer") && !S?.finale && !c.role && !c.duo) {
     const free = !!S?.intern || S!.players.some((p) => p.id !== me && p.connected && p.id !== S!.chief?.playerId && !S!.calls.some((x) => !x.ended && onCall(x, p.id)));
     chips.push(`<button class="chip link" data-act="pickrole" data-v="${c.id}" ${free ? "" : "disabled"} title="${free ? L("Gib den Anruf an einen Kollegen, der eine Rolle spielt", "Give the call to a colleague who plays a role") : L("Gerade telefonieren alle", "Everyone is on the phone right now")}">${L("🔀 Weiterverbinden", "🔀 Put through")}</button>`);
   }
@@ -1803,6 +1815,7 @@ function resultView(c: CallView) {
     baited: ["🐱", "Scambaiter!"],
     calmed: ["😌", `${L("Rita ist zufrieden!", "Rita is content!")} +${c.amount ?? 0}`],
     refund: ["😡", `−${c.amount ?? 0} Bro-Bucks`],
+    played: [placeOf(c.place?.id)?.emoji ?? "🎭", `${L("Mitgespielt!", "Played along!")} +${c.amount ?? 0}`],
     exposed: ["🕵️", `${L("Enttarnt!", "Exposed!")} +${c.amount ?? 0}`],
   };
   const [em, title] = map[c.outcome ?? "dropped"];
@@ -2652,6 +2665,11 @@ stage.addEventListener("click", async (e) => {
       else closeTape();
       render();
       break;
+    case "pretend": {
+      const c = myCall();
+      if (c) send({ t: "pretend", callId: c.id, yes: v === "yes" });
+      break;
+    }
     case "tapecall":
       hush();
       closeTape();

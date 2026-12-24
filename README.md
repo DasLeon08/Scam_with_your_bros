@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 44 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 45 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -210,6 +210,11 @@ jemand wartet, und die Anrufer reden darüber. Regeln und Texte: `shared/src/jin
 Hotline an: fünf absurde Menüs mit Zifferntasten («Drücken Sie die Anzahl der Enten, die Sie jetzt hören»). Jedes lässt sich
 durch Zuhören lösen, eine falsche Taste stellt einen zurück in die Warteschleife. Am Ende wartet ein Mensch, eine
 Entschädigung und zwei neue Anrufer. Alleine kommt das Ereignis erst, wenn man aufgelegt hat. Alles dazu: `shared/src/hotline.ts`.
+
+**🍕 Falsch verbunden (ab Tag 2, höchstens einmal pro Schicht).** Jemand will eigentlich die Pizzeria, den Tierarzt, die
+Wahrsagerin, den Frisör, das Fundbüro oder das Geisterhotel. Man kann ehrlich sein und ganz normal weitermachen, oder
+mitspielen: vier absurde Wünsche, beantwortet in der Rolle. Punkte gibt es für Fachwörter und dafür, dass man auf den Wunsch
+eingeht. Wer sich verplappert, fliegt auf. Orte, Wünsche und Wertung: `shared/src/wrong.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -473,6 +478,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Falsch verbunden:** Als Pizzeria vier Wünsche erfüllen, einer davon selbst getippt.
 - **Hotline:** Falsche Taste, zurück in die Warteschleife, dann zu zweit bis zum Menschen.
 - **Warteschleife:** Zu zweit am selben Raster malen, dann klingelt es zum Entenkonzert.
 - **Anrufbeantworter:** Abhören, einen Schwindler löschen und mit der richtigen Masche zurückrufen, am Handy.
