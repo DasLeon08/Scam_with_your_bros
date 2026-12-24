@@ -198,7 +198,15 @@ const penibel = (w: number) =>
   <path d="M32 43 L45 46 M68 42 L56 46" stroke-width="3.500"/>${dot(40, 51, 2.6)}<circle cx="61" cy="52" r="13" fill="#d6f5ff" fill-opacity=".75"/><ellipse cx="61" cy="52" rx="7" ry="8" fill="#fff" stroke-width="2.500"/>${dot(61, 53, 4)}<path d="M70 62 L82 78" stroke-width="6"/><path d="M70 62 L82 78" stroke="#c98a2b" stroke-width="2.500"/>
   <path d="M48 58 L45 63 L50 64" fill="none" stroke-width="2.500"/><path d="M42 70 H57" fill="none"/><path d="M44 66 h12" stroke="#5b5147" stroke-width="3.500"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel };
+/** Complaints Rita: red in the face, a receipt in her hand, and a hairdo nobody has mentioned. */
+const rita = (w: number) =>
+  S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#c2352b"/><path d="M36 76 Q50 90 64 76" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="1 7"/>
+  <path d="M22 50 Q8 20 34 14 Q40 -2 56 6 Q80 2 82 24 Q94 38 80 54Z" fill="#8f4bd6"/><path d="M34 14 Q40 24 32 32 M56 6 Q52 18 62 24 M82 24 Q72 26 74 36" fill="none" stroke="#6a2fae" stroke-width="3"/>
+  <circle cx="50" cy="50" r="23" fill="#ff8f7d"/><path d="M31 38 L46 45 M69 38 L54 45" stroke-width="4.500"/><circle cx="41" cy="50" r="7.500" fill="#fff"/><circle cx="59" cy="50" r="7.500" fill="#fff"/>${dot(42, 51, 2.7)}${dot(58, 51, 2.7)}<path d="M33 50 H27 M67 50 H73 M48.500 50 H51.500" stroke-width="2.500"/>
+  <path d="M39 65 Q50 57 61 65 Q58 71 50 70 Q42 71 39 65Z" fill="#7a1a2a"/><path d="M41 65 H59" stroke="#fff" stroke-width="2.500"/><circle cx="28" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/><circle cx="72" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/>
+  <path d="M74 66 L92 62 L96 98 L90 94 L85 99 L80 95 L76 99Z" fill="#fff" stroke-width="2.500"/><path d="M79 72 L89 70 M80 78 L90 76 M80 84 L86 83" stroke-width="2"/><path d="M8 22 q5 -7 1 -13 M16 16 q5 -6 2 -12 M92 20 q-5 -7 -1 -13" fill="none" stroke="#8a8fa8" stroke-width="3"/>`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

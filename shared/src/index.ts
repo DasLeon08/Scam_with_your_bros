@@ -29,6 +29,7 @@ export * from "./inspection";
 export * from "./radio";
 export * from "./paul";
 export * from "./train";
+export * from "./rita";
 export * from "./week";
 export * from "./hackgames";
 export * from "./office";

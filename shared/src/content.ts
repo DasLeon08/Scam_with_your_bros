@@ -52,6 +52,8 @@ export interface Persona {
   id: string;
   /** Missing means German (the original). */
   lang?: Lang;
+  /** Wants money back instead of being sold something (see rita.ts). */
+  complaint?: true;
   /** Plays by a rule of their own (see gimmicks.ts). */
   gimmick?: GimmickId;
   /** Not before this day of a game. */

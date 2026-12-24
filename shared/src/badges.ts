@@ -35,6 +35,7 @@ export const BADGES: Badge[] = [
   b("phone", "silver", "vips", "💎", 5, ["Roter Teppich", "Überzeug fünf VIPs"], ["Red Carpet", "Convince five VIPs"]),
   b("phone", "gold", "pairs", "💞", 2, ["Paartherapie", "Bring beide Paare dazu, sich einmal einig zu sein"], ["Couples Therapy", "Get both pairs to agree for once"]),
   b("phone", "silver", "schemes", "🎭", 8, ["Bauchladen", "Verkauf acht verschiedene Maschen"], ["Hawker's Tray", "Sell eight different schemes"]),
+  b("phone", "gold", "angel", "😇", 1, ["Engelsgeduld", "Bring Reklamations-Rita dazu, zufrieden zu sein"], ["Patience of a Saint", "Make Complaints Rita content"]),
   b("phone", "bronze", "hangups", "🦏", 20, ["Dickes Fell", "Zwanzig Leute haben bei dir aufgelegt. Steh wieder auf"], ["Thick Skin", "Twenty people hung up on you. Get up again"]),
   b("phone", "silver", "langs", "🌍", 2, ["Zweisprachig", "Schliess einen Deal auf Deutsch und einen auf Englisch ab"], ["Bilingual", "Close a deal in German and one in English"]),
 
@@ -131,6 +132,7 @@ export class BadgeWatcher {
       if (!c.ended || !old || old.ended || (c.playerId !== me && c.duo?.id !== me)) continue;
       if (c.outcome === "hangup" && c.playerId === me) this.bump("hangups");
       if (c.outcome === "baited" && c.playerId === me) this.bump("baited");
+      if (c.outcome === "calmed") this.bump("angel");
       if (c.outcome === "paid") this.sold(next, c, me);
     }
     for (const h of next.hacks) {

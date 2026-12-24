@@ -72,6 +72,8 @@ export interface QueueItem {
   suspect?: boolean;
   /** Two callers on one line. */
   pair?: boolean;
+  /** Wants so much money back. */
+  claim?: number;
 }
 
 export interface CallMsg {
@@ -97,7 +99,7 @@ export interface FoundIntel {
   used: boolean;
 }
 
-export type CallOutcome = "paid" | "hangup" | "timeout" | "dropped" | "baited" | "exposed";
+export type CallOutcome = "paid" | "hangup" | "timeout" | "dropped" | "baited" | "exposed" | "calmed" | "refund";
 
 export interface CallView {
   id: string;
@@ -154,6 +156,8 @@ export interface CallView {
   drifting: boolean;
   /** The caller has a rule of their own: which one, what they want now, and what has counted already. */
   gimmick?: GimmickState;
+  /** A complaint: what she wants back, and how many sentences are left. trust = how calm she is. */
+  rita?: { claim: number; left: number };
   /** A sentence from Paul's notes. */
   note?: string;
   /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */

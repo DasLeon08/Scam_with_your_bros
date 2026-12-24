@@ -143,7 +143,7 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 39 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 40 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -177,6 +177,12 @@ Spiel. Kommen Freunde dazu, sortiert er wieder Büroklammern. Texte und Werte: `
 **📖 Handbuch.** Zwei Sätze zu allem, was es gibt. Der Knopf in der Leiste oben zeigt, wie viele Seiten neu sind: Eine Seite
 gilt als neu, sobald man ihr im Spiel zum ersten Mal begegnet. Die kleinen Fragezeichen an Motto, Paul, Ereignissen und
 Tauschangebot schlagen direkt die richtige Stelle auf (`client/src/handbook.ts`).
+
+**😡 Reklamations-Rita (ab Tag 3, einmal pro Woche).** Das Spiel andersherum: Rita ruft an und will Geld zurück. Sie poltert
+einen Vorwurf nach dem anderen («Drei Stunden war ich beim Frisör! Und hat hier irgendjemand etwas GESAGT?!»), und man muss
+heraushören, was sie braucht: eine Entschuldigung, Mitgefühl, Zahlen, ein Kompliment oder etwas zu lachen. Nach acht Sätzen
+nimmt sie sich, was von ihrer Wut übrig ist. Ist sie zufrieden, lässt sie Trinkgeld da. Wer auflegt oder nicht abnimmt, zahlt
+alles zurück. Texte und Werte: `shared/src/rita.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -440,6 +446,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Reklamations-Rita:** Man hört heraus, was sie braucht, bis sie Trinkgeld gibt.
 - **Handbuch:** Das Fragezeichen am Motto öffnet die richtige Seite, danach ist sie nicht mehr neu.
 - **Nachtzug:** ein langer Satz im Tunnel, ein kurzer Satz, und der nächste Halt.
 - **Pauls Laufbahn:** Er lernt Spickzettel schreiben und telefoniert selbst.

@@ -13,8 +13,6 @@ es, ohne etwas zu lesen?
     mit VIP oder Chaos-Mittwoch mit doppeltem Geld). Jede Woche verläuft dadurch anders.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
 19. **🕺 Bros mit Gesten:** Tanzen, Winken, Kopf auf den Tisch. Die Freunde sehen es im Büro.
-20. **🥊 Beschwerde-Endgegner:** Einmal pro Woche ruft Reklamations-Rita an und will ihr Geld zurück. Umgekehrtes Spiel: Man
-    muss sie beruhigen, bevor sie alles zurückbucht.
 22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
     eigene Queransicht mit zwei Spalten wäre schöner.
 23. **🎬 Rückblick der Woche:** Nach dem Finale eine kleine Diashow mit den besten Momenten: teuerster Deal, peinlichstes
@@ -32,7 +30,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 39 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 40 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -54,6 +52,8 @@ es, ohne etwas zu lesen?
   Halt mögen die Leute etwas anderes. Zwei neue Sachen im Shop, ein neuer Hut. Gemessen: gleich schwer wie die anderen Orte.
 - **📖 Handbuch** · zwei Sätze zu allem, was es gibt. Der Knopf oben zeigt, wie viele Seiten neu sind, und kleine Fragezeichen
   schlagen die richtige Stelle auf. Auch in der Anleitung zu finden.
+- **😡 Reklamations-Rita** · einmal pro Woche ruft jemand an und will Geld zurück. Umgekehrtes Spiel: heraushören, was sie
+  braucht (Entschuldigung, Mitgefühl, ein Witz …), bis sie sich beruhigt. *Ab Tag 3, sobald genug in der Kasse ist.*
 
 ## Runden für Fehler, Tempo und Handy
 

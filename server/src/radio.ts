@@ -8,7 +8,7 @@ interface Item {
   at: number;
 }
 /** The more unusual, the sooner it is on air. */
-const NEWS: Record<Moment, number> = { won: 9, pair: 9, inspected: 8, busted: 8, big: 8, exposed: 8, baited: 7, curio: 7, quota: 7, quick: 6, vip: 6, behind: 5, pokes: 5, horns: 5, hangup: 4, missed: 4, paid: 3, hack: 2, quiet: 2 };
+const NEWS: Record<Moment, number> = { won: 9, calmed: 9, refund: 8, pair: 9, inspected: 8, busted: 8, big: 8, exposed: 8, baited: 7, curio: 7, quota: 7, quick: 6, vip: 6, behind: 5, pokes: 5, horns: 5, hangup: 4, missed: 4, paid: 3, hack: 2, quiet: 2 };
 
 export class Radio {
   private items: Item[] = [];

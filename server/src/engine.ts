@@ -1,4 +1,9 @@
 import {
+  COMPLAINTS,
+  RITA,
+  RITA_SAYS,
+  SOOTHE,
+  type Need,
   STATIONS,
   TRAIN,
   countWords,
@@ -248,6 +253,8 @@ interface Call {
   loved: boolean;
   /** A rule of their own. */
   gimmick: GimmickState | null;
+  /** A complaint: what she wants back, which grievances come, and what has been tried. */
+  rita?: { claim: number; order: number[]; said: Set<string>; suggest: string[] };
   /** Paul blew coffee into this call already; the sentence on his note, and the ones he has written. */
   coffee?: boolean;
   note?: string;
@@ -377,6 +384,8 @@ export class GameEngine {
   private tomorrow: Effect | null = null;
   private omen: Effect | null = null;
   private pairCalled = false;
+  /** The last week in which Rita has called (counted from 1). */
+  private ritaWeek = 0;
   private cabinet: Owned[] = [];
   /** What Mrs Knickknack is looking for, and tonight's prices. */
   private wish: CurioKind = "loud";
@@ -1171,6 +1180,7 @@ export class GameEngine {
         } else if (now >= q.expiresAt) {
           this.queue = this.queue.filter((x) => x !== q);
           this.event({ kind: "missed", name: q.name });
+          if (q.claim) this.refund(q.claim, RITA_SAYS[this.lang].missed);
           this.report("missed", { c: q.name });
           this.setBoss(this.pick(this.world.boss.missed));
           this.touch();
@@ -1258,6 +1268,10 @@ export class GameEngine {
     // two on one line, once per shift
     const pairs = this.world.pairs.filter((p) => !busy.has(p.id) && p.id !== this.lastPair);
     if (this.day >= PAIR.fromDay && !this.pairCalled && !persona?.baiter && this.spawned >= 3 && pairs.length && (this.spawned >= 6 || this.io.random() < 0.35)) persona = this.pick(pairs);
+    // once a week somebody wants money back, when there is some
+    const claim = Math.round((this.quota * RITA.claim) / 10) * 10;
+    const complaint = !this.daily && this.day >= RITA.fromDay && this.ritaWeek < this.week && this.spawned >= RITA.after && this.bucks >= claim && !persona?.baiter;
+    if (complaint) persona = this.world.persona("rita");
     if (this.daily) {
       // the list of the day; somebody who is still on the phone calls a little later
       const next = this.daily.callers.findIndex((id) => !busy.has(id));
@@ -1273,13 +1287,14 @@ export class GameEngine {
       this.baiters++;
       this.lastBaiter = persona.id;
     }
+    if (persona.complaint) this.ritaWeek = this.week;
     if (persona.season) this.seasonSpawned = true;
     if (persona.pair) {
       this.pairCalled = true;
       this.lastPair = persona.id;
     }
     this.spawned++;
-    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !persona.pair && this.vips < (this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= 3 + this.vips * 2;
+    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !persona.pair && !persona.complaint && this.vips < (this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= 3 + this.vips * 2;
     if (vip) this.vips++;
     this.queue.push({
       id: `c${++this.seq}`,
@@ -1291,6 +1306,7 @@ export class GameEngine {
       suspect: (this.has("detective") || this.knows("nose")) && !!persona.baiter,
       vip,
       pair: !!persona.pair,
+      claim: persona.complaint ? claim : undefined,
       since: now,
       regular: this.known.get(persona.id)?.mood ?? null,
       story: !!this.storyOf(persona.id),
@@ -1359,6 +1375,7 @@ export class GameEngine {
       call.pair = { halves, shown: call.trust };
       call.mind = halves[0].mind;
     }
+    if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
     this.touch();
@@ -1386,6 +1403,9 @@ export class GameEngine {
     this.touch();
   }
 
+  private get week() {
+    return Math.floor((this.day - 1) / FINALE.day) + 1;
+  }
   private voice(call: Call) {
     return voiceOf(call.pair?.halves[0].persona.id ?? call.persona.id);
   }
@@ -1448,6 +1468,7 @@ export class GameEngine {
     const history = call.messages
       .filter((m) => m.from !== "system")
       .map((m) => ({ from: m.from as "caller" | "player", text: m.text }));
+    if (call.rita) return this.soothe(p, call, text);
     const role = call.role?.playerId === p.id ? call.role : null;
     const mine: CallMsg = { from: "player", playerId: p.id, text: this.happening?.id === "hiccup" ? hiccup(text, this.io.random(), this.L("*hicks*", "*hic*")) : text, at: now, ...(role ? { as: `${role.def.emoji} ${role.title}` } : {}) };
     call.messages.push(mine);
@@ -1803,6 +1824,14 @@ export class GameEngine {
   }
 
   private endCall(call: Call, outcome: CallOutcome, quiet = false) {
+    // whoever hangs up on Rita pays everything; when time is up, she takes what is left of her anger
+    if (call.rita && !call.ended && (outcome === "dropped" || outcome === "timeout" || outcome === "hangup")) {
+      const amount = this.refund(outcome === "dropped" ? call.rita.claim : this.ritaTakes(call));
+      call.amount = amount;
+      call.messages.push(this.sys(`💸 ${this.L("Rita holt sich zurück", "Rita takes back")}: ${amount} Bro-Bucks`));
+      this.report("refund", { n: String(amount) });
+      outcome = "refund";
+    }
     call.ended = true;
     call.thinking = false;
     call.offer = null;
@@ -1856,10 +1885,104 @@ export class GameEngine {
   /** Free to take a call over: here and not on the phone. */
   /* ---------------- two on one call ---------------- */
 
+  /* ---------------- Complaints Rita ---------------- */
+
+  private ritaCalls(call: Call, claim: number) {
+    call.schemeId = [...this.known.values()].at(-1)?.sold.at(-1) ?? this.openSchemes[0];
+    call.trust = RITA.start;
+    call.endsAt = this.io.now() + RITA.seconds * 1000;
+    call.rita = { claim, order: this.shuffled(COMPLAINTS.map((_, i) => i)), said: new Set(), suggest: [] };
+    call.mind.mood = this.L("fuchsteufelswild 🤬", "absolutely furious 🤬");
+    const at = this.io.now();
+    call.messages.push({ from: "caller", text: `${call.persona.lines.greet[0]} ${this.grievance(call).text[this.lang]}`, at });
+    this.ritaIdeas(call);
+  }
+  private grievance = (call: Call) => COMPLAINTS[call.rita!.order[call.turns % call.rita!.order.length]];
+  /** Three sentences: what she needs, and two that would suit another grievance. */
+  private ritaIdeas(call: Call) {
+    const needs = this.grievance(call).needs;
+    const other = this.shuffled((Object.keys(SOOTHE) as Need[]).filter((n) => !needs.includes(n))).slice(0, 2);
+    const line = (n: Need) => {
+      const all = SOOTHE[n].map((x) => x[this.lang]);
+      return all.find((x) => !call.messages.some((m) => m.text === x)) ?? all[0];
+    };
+    call.rita!.suggest = this.shuffled([line(this.pick(needs)), ...other.map(line)]);
+  }
+  /** What she takes with her: the calmer she is, the less. */
+  private ritaTakes = (call: Call) => Math.round((call.rita!.claim * (1 - call.trust / 100)) / 10) * 10;
+  private refund(amount: number, why = ""): number {
+    const real = Math.max(0, Math.min(this.bucks, amount));
+    this.bucks -= real;
+    if (why) this.systemChat(`😡 ${why}: −${real} Bro-Bucks.`);
+    this.touch();
+    return real;
+  }
+
+  /** The other way round: not convincing, but hearing what somebody needs. */
+  private soothe(p: Player, call: Call, text: string) {
+    const now = this.io.now();
+    const r = call.rita!;
+    const words = RITA_SAYS[this.lang];
+    const { intents } = read(text, call.persona, this.world.scheme(call.schemeId!)!);
+    const needs = this.grievance(call).needs;
+    const kind = (Object.keys(SOOTHE) as Need[]).filter((n) => intents.has(n));
+    const right = kind.some((n) => needs.includes(n));
+    const intel = call.intel.find((i) => !i.used && call.persona.intel.find((x) => x.id === i.id)?.keywords.some((k) => text.toLowerCase().includes(k)));
+    const notes: string[] = [];
+    let delta = 0;
+    if (intents.has("rude")) {
+      delta += RITA.rude;
+      notes.push(this.L("− unhöflich", "− rude"));
+    } else if (intents.has("pressure") && !right) {
+      delta += RITA.push;
+      notes.push(this.L("− drängeln hilft nicht", "− pushing doesn't help"));
+    } else if (right) {
+      delta += RITA.right;
+      notes.push(this.L("+ genau das hat sie gebraucht 💐", "+ exactly what she needed 💐"));
+    } else if (kind.length) {
+      const fresh = kind.some((n) => !r.said.has(n));
+      delta += fresh ? RITA.nice : RITA.again;
+      notes.push(this.L("· nett, aber nicht das, was sie braucht", "· nice, but not what she needs"));
+    } else {
+      delta += RITA.nothing;
+      notes.push(this.L("− geht nicht auf sie ein", "− doesn't respond to her"));
+    }
+    for (const n of kind) r.said.add(n);
+    if (intel) {
+      intel.used = true;
+      delta += RITA.intel;
+      notes.unshift("+ Intel 🔓");
+    }
+    call.trust = clamp(call.trust + delta, 0, 100);
+    call.turns++;
+    call.quiet = 0;
+    call.messages.push({ from: "player", playerId: p.id, text, delta, notes, at: now });
+    const happy = call.trust >= RITA.happy;
+    call.mind.mood = happy ? this.L("zufrieden 😌", "content 😌") : call.trust >= 60 ? this.L("beinahe nett 🙂", "almost nice 🙂") : call.trust >= 35 ? this.L("mürrisch 😒", "grumpy 😒") : this.L("fuchsteufelswild 🤬", "absolutely furious 🤬");
+    if (happy) {
+      const tip = Math.max(20, Math.round((r.claim * RITA.tip) / 10) * 10);
+      this.bucks += tip;
+      p.stats.bucks += tip;
+      call.amount = tip;
+      call.trust = 100;
+      call.messages.push({ from: "caller", text: this.pick(words.happy), at: now });
+      this.setBoss(this.L("RITA ist ZUFRIEDEN?! Rahmt dieses Telefon ein!", "RITA is CONTENT?! Frame this telephone!"));
+      this.report("calmed", { p: p.name });
+      this.endCall(call, "calmed");
+    } else if (call.turns >= RITA.turns) {
+      call.messages.push({ from: "caller", text: this.pick(words.leaves), at: now });
+      this.endCall(call, "timeout");
+    } else {
+      call.messages.push({ from: "caller", text: `${this.pick(delta >= RITA.right ? words.good : delta < 0 ? words.bad : words.meh)} ${this.grievance(call).text[this.lang]}`, at: now });
+      this.ritaIdeas(call);
+    }
+    this.touch();
+  }
+
   private onDuo(p: Player, callId: string, role: unknown) {
     if (this.phase !== "day" || this.finale) return;
     const call = this.calls.find((c) => c.id === callId && !c.ended);
-    if (!call) return;
+    if (!call || call.rita) return;
     if (role === "") {
       if (call.duo && (call.duo.id === p.id || call.playerId === p.id)) this.leaveDuo(call);
       return;
@@ -1997,7 +2120,7 @@ export class GameEngine {
     const grace = this.owned.includes("boots") ? MOON.graceBoots : MOON.grace;
     for (const c of this.calls) {
       const talker = this.players.get(c.playerId);
-      if (c.ended || !c.schemeId || c.thinking || c.offer || !talker?.connected || this.hacks.get(c.playerId)?.result === null) continue;
+      if (c.ended || c.rita || !c.schemeId || c.thinking || c.offer || !talker?.connected || this.hacks.get(c.playerId)?.result === null) continue;
       c.quiet++;
       if (c.quiet < grace) continue;
       if (c.quiet === grace) {
@@ -2052,7 +2175,7 @@ export class GameEngine {
 
   private onTransfer(p: Player, callId: string, roleId: unknown) {
     const call = this.activeCallOf(p, callId);
-    if (!call || !call.schemeId || call.thinking || call.role || call.duo || this.finale) return;
+    if (!call || !call.schemeId || call.thinking || call.role || call.duo || call.rita || this.finale) return;
     if (roleId === "") {
       if (call.offer) this.endOffer(call, false);
       return;
@@ -2201,6 +2324,7 @@ export class GameEngine {
       cabinet: this.cabinet,
       evenings: this.evenings,
       paul: this.talents,
+      rita: this.ritaWeek,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -2230,6 +2354,7 @@ export class GameEngine {
     this.cabinet = s.cabinet;
     this.evenings = s.evenings;
     this.talents = s.paul;
+    this.ritaWeek = s.rita;
     this.paulOffer = [];
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
@@ -2276,6 +2401,7 @@ export class GameEngine {
     this.evenings = [];
     this.talents = [];
     this.paulOffer = [];
+    this.ritaWeek = 0;
     this.evening = this.tomorrow = this.omen = null;
     this.prices = {};
     this.votes = {};
@@ -3246,7 +3372,7 @@ export class GameEngine {
       this.systemChat(`🧑‍🎓 ${text}`);
       return this.touch();
     }
-    const next = this.queue.find((q) => !q.vip && !q.pair);
+    const next = this.queue.find((q) => !q.vip && !q.pair && !q.claim);
     if (!this.knows("seller") || this.dead || !next || !this.calls.some((c) => !c.ended && c.schemeId)) return void (this.paulWaits = now);
     if (now - this.paulWaits < TALENT.wait * 1000) return;
     const persona = this.world.persona(next.personaId)!;
@@ -3541,6 +3667,7 @@ export class GameEngine {
       patience: c.persona.patience,
       ...(() => {
         const scheme = c.schemeId ? this.world.scheme(c.schemeId) : undefined;
+        if (c.rita) return { stages: [], concern: this.grievance(c).feels[this.lang], proof: [0, 1] as [number, number], suggest: c.ended ? [] : c.rita.suggest, du: false };
         if (!scheme) return { stages: [], concern: this.L("Wählt eine Masche…", "Choosing a scheme…"), proof: [0, 1] as [number, number], suggest: [], du: false };
         const view = viewOf(c.mind, c.persona, scheme, this.players.get(c.playerId)?.name ?? "");
         const tips = c.persona.pair?.tips.filter((x) => !c.messages.some((m) => m.text === x)) ?? [];
@@ -3549,10 +3676,11 @@ export class GameEngine {
         suggest.splice(c.turns % 3, 0, ...tip);
         return { stages: view.stages, concern: view.concern, proof: view.proof, suggest: c.ended || c.offer ? [] : suggest, du: view.du };
       })(),
-      summary: c.ended ? summarize(c.mind) : undefined,
+      summary: c.ended && !c.rita ? summarize(c.mind) : undefined,
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
       pair: c.pair?.halves.map((h) => ({ id: h.persona.id, name: h.persona.name, avatar: h.persona.avatar, trust: c.outcome === "paid" ? 100 : clamp(h.trust + c.trust - c.pair!.shown, 0, 100), proof: h.mind.done.proof })),
+      rita: c.rita ? { claim: c.rita.claim, left: Math.max(0, RITA.turns - c.turns) } : undefined,
       note: c.note || undefined,
       gimmick: c.gimmick ? { ...c.gimmick, used: [...c.gimmick.used] } : undefined,
       trade: c.trade ? { id: c.trade.id, until: c.trade.until, taken: c.trade.taken } : undefined,

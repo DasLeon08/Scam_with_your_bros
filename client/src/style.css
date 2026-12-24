@@ -1813,3 +1813,6 @@ body.phone.at-train::before { animation: none; }
 .phone .modal.handbook { width: calc(100% - 18px); max-width: none; padding: 16px 12px; }
 .phone .handbook h2 { padding-right: 120px; }
 .phone .handbook h2 small { display: block; margin: 0; }
+
+/* Complaints Rita */
+.chip.claim { background: var(--red); color: #fff; }

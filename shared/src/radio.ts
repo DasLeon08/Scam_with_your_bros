@@ -25,7 +25,7 @@ export const RADIO = {
 };
 
 /** Things that really happened. {p} = who, {c} = the caller, {t} = what it was about, {n} = a number. */
-export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won";
+export type Moment = "paid" | "big" | "quick" | "hangup" | "baited" | "exposed" | "curio" | "missed" | "horns" | "pokes" | "quiet" | "quota" | "behind" | "pair" | "vip" | "inspected" | "busted" | "hack" | "won" | "calmed" | "refund";
 type T = Record<Lang, string>;
 const t = (de: string, en: string): T => ({ de, en });
 
@@ -65,6 +65,8 @@ export const REPORTS: Record<Moment, T[]> = {
   inspected: [t("Grosse Eröffnung: Der Blumenladen im zweiten Stock hat keinen einzigen Strauss, aber beste Bewertungen vom Amt.", "Grand opening: the flower shop on the second floor doesn't have a single bouquet but top marks from the inspector.")],
   busted: [t("Der Blumenladen im zweiten Stock musste schliessen. Er hatte acht Minuten geöffnet. Wir werden ihn vermissen.", "The flower shop on the second floor had to close. It was open for eight minutes. We shall miss it.")],
   hack: [t("{p} hat den Computer von {c} aufgeräumt. Unaufgefordert. So sind sie, die Bros.", "{p} tidied up {c}'s computer. Without being asked. That's the Bros for you.")],
+  calmed: [t("Historischer Moment: Reklamations-Rita ist zufrieden. {p} hat es geschafft. Bitte schauen Sie nach, ob der Himmel noch oben ist.", "Historic moment: Complaints Rita is content. {p} did it. Please check whether the sky is still up.")],
+  refund: [t("Reklamations-Rita hat sich {n} Bro-Bucks zurückgeholt. Der Brüllton war bis ins Studio zu hören. Meine Eier wackeln noch.", "Complaints Rita got {n} Bro-Bucks back. We could hear the shouting in the studio. My eggs are still wobbling.")],
   won: [t("Das Wort der Stunde hat {p} geknackt! Der Preis wird in Scheinen ausgezahlt. Leider nicht in Bröseln.", "{p} got the word of the hour! The prize is paid in notes. Not in crumbs, unfortunately.")],
 };
 

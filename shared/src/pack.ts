@@ -3,6 +3,7 @@ import { BIG_CLIENTS, BIG_SCHEMES, INTERN, MISSIONS, PERSONAS, SCHEMES, SHOP, ty
 import { EN } from "./content.en";
 import type { Lang } from "./lang";
 import { PAIRS } from "./pairs";
+import { RITAS } from "./rita";
 import { ROLES, type Role } from "./roles";
 import { BOSS, HAPPENINGS } from "./rules";
 import { customScheme } from "./workshop";
@@ -38,7 +39,7 @@ type Texts = Omit<Pack, "persona" | "scheme" | "item">;
 
 const make = (t: Texts): Pack => ({
   ...t,
-  persona: (id) => t.personas.find((p) => p.id === id) ?? t.clients.find((p) => p.id === id) ?? t.pairs.find((p) => p.id === id),
+  persona: (id) => t.personas.find((p) => p.id === id) ?? t.clients.find((p) => p.id === id) ?? t.pairs.find((p) => p.id === id) ?? (id === "rita" ? RITAS[t.lang] : undefined),
   scheme: (id) => t.schemes.find((s) => s.id === id) ?? t.bigSchemes.find((s) => s.id === id) ?? customScheme(id, t.lang),
   item: (id) => t.shop.find((s) => s.id === id),
 });
