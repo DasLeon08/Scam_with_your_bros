@@ -135,7 +135,7 @@ const RESULT_SECONDS = 12;
 let resultTimer = 0;
 let hexTyped = "";
 /** For sounds and voices: what the last state looked like. */
-let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0, offers: "" };
+let heard = { queue: 0, msgs: 0, callId: "", lastAt: 0, whisper: 0, happening: 0, radio: 0, offers: "" };
 let nameTouched = false;
 let scored = "";
 const invited = normalizeCode(linkCode());
@@ -464,6 +464,12 @@ function listen(next: RoomState) {
   if (offers && offers !== heard.offers) sfx.ring();
   heard.offers = offers;
 
+  // Radio Coo: the jingle for everybody, the voice only for whoever isn't on the phone
+  if (next.radio && next.radio.until !== heard.radio) {
+    heard.radio = next.radio.until;
+    sfx.jingle();
+    if (!next.calls.some((c) => !c.ended && (c.playerId === me || c.duo?.id === me))) speak("gudrun", next.radio.text, next.lang);
+  }
   // something happens in the office
   const h = next.happening;
   if (h && h.startedAt !== heard.happening) {
@@ -526,6 +532,10 @@ function onEvent(e: GameEvent) {
       }
       break;
     }
+    case "word":
+      sfx.cash();
+      toast(`📻 ${e.word}! ${mine ? L("Du gewinnst", "You win") : `${who} ${L("gewinnt", "wins")}`} ${e.prize} Bro-Bucks!`, "good");
+      break;
     case "bought":
       toast(`🛒 ${L("Gekauft", "Bought")}: ${world().item(e.itemId)?.title ?? e.itemId}`, "good");
       break;
@@ -751,8 +761,16 @@ function updateChat() {
   if (stick) box.scrollTop = box.scrollHeight;
 }
 
+/** Radio Coo is on air. */
+const radioCard = () => `<div class="panel boss-tick on-air"><span>${art.dj(54)}</span><p><b>📻 ${L("RADIO GURR", "RADIO COO")} <i>● LIVE</i></b>${esc(S!.radio!.text)}</p></div>`;
+/** At the office: the word of the hour, and on a phone the radio, too (there is no column beside it). */
+const onAirStrip = () => (S!.contest || (phone && S!.radio) ? `<div class="air-strip">${phone && S!.radio && S!.radio.until > now() ? radioCard() : ""}${contestChip(false)}</div>` : "");
+/** The word of the hour; a tap puts it into the sentence. */
+const contestChip = (inCall: boolean) => (S!.contest && S!.contest.until > now() ? `<${inCall ? `button type="button" data-act="word" data-v="${esc(S!.contest.word)}"` : "div"} class="contest">📻 ${L("Wort der Stunde", "Word of the hour")}: <b>${S!.contest.emoji} ${esc(S!.contest.word)}</b> <em>+${S!.contest.prize} BB</em> <span data-ends="${S!.contest.until}"></span></${inCall ? "button" : "div"}>` : "");
+
 function bossTick() {
   const boss = S!.chief && player(S!.chief.playerId);
+  if (S!.radio && S!.radio.until > now()) return radioCard();
   return `<div class="panel boss-tick"><span>${boss ? bossFace(54) : art.boss(54)}</span><p><b>${boss ? `${L("CHEF", "BOSS")} ${esc(boss.name.toUpperCase())}` : L("CHEF BRUNO", "BOSS BRUNO")}</b>${qu(esc(S!.bossLine))}</p></div>`;
 }
 
@@ -999,7 +1017,7 @@ function mountDay(): Mounted {
       }
       else if (key === "chief") updateChief();
       else {
-        $("#office-list")!.innerHTML = officeView();
+        $("#office-list")!.innerHTML = onAirStrip() + officeView();
         updateRoom();
       }
 
@@ -1029,7 +1047,7 @@ function mountDay(): Mounted {
         ${bossTick()}`;
       // a busy day: Bruno makes room first, then the daily task, then the team list
       const side = $("#side")!;
-      if (!phone) for (const extra of [".boss-tick", ".motto", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
+      if (!phone) for (const extra of [".boss-tick:not(.on-air)", ".motto", ".mission", ".team"]) if (side.scrollHeight > side.clientHeight + 2) side.querySelector(extra)?.remove();
       phoneTabs(key, !!target);
       const dark = s.happening?.id === "blackout";
       const bo = $("#blackout")!;
@@ -1161,8 +1179,18 @@ function mottoPanel() {
   const example = def.example[S!.lang];
   return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} <span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
 }
+/** Draws the word of the hour above the input, only when something has changed. */
+function contestLive() {
+  const el = $("#contest");
+  if (!el || !S) return;
+  const key = S.contest && myCall()?.schemeId ? `${S.contest.word}${S.contest.until}` : "";
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = key ? contestChip(true) : "";
+}
 /** Callers with a rule of their own: what counts, and whether what you are typing does. */
 function gimmickLive() {
+  contestLive();
   const el = $("#gimmick");
   if (!el) return;
   const c = myCall();
@@ -1468,6 +1496,7 @@ function callSkeleton() {
     <div class="msgs scroll" id="msgs"></div>
     <div class="composer">
       <div class="typing" id="typing"></div>
+      <div id="contest"></div>
       <div class="gimmick" id="gimmick" hidden></div>
       <div class="sugg" id="sugg"></div>
       <form class="row" data-form="say" autocomplete="off"><button type="button" class="motto-live" id="motto-live" data-act="motto" hidden></button><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>

@@ -1,4 +1,9 @@
 import {
+  RADIO,
+  contestText,
+  saysWord,
+  type Moment,
+  type WORDS,
   INSPECTION,
   INSPECTOR,
   SUSPICIONS,
@@ -130,6 +135,7 @@ import {
   type Whisper,
 } from "@bros/shared";
 import type { Intent } from "./brain/nlu";
+import { Radio } from "./radio";
 import { gimmickNotes, gimmickReply, nextWay, sayWay } from "./gimmicks";
 import { SmartBrain, createMind, type BrainContext, read, summarize, viewOf, voiceOf, type BrainReply, type CallerBrain, type CallerMind } from "./brain";
 import { missSeconds, newGame, tapGame } from "./hacks";
@@ -148,6 +154,8 @@ export interface EngineIO {
   daySecondsOverride?: number;
   /** false: no random office events (tests that need a calm day). */
   happenings?: boolean;
+  /** Radio Coo (default: like the happenings). */
+  radio?: boolean;
   /** The evenings after work (default: like the happenings). */
   evenings?: boolean;
   /** Writes down what gets played (no names). */
@@ -341,6 +349,11 @@ export class GameEngine {
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
+  private radio = new Radio(() => this.io.random());
+  private onAir: { text: string; until: number } | null = null;
+  private contest: { word: (typeof WORDS)[number]; prize: number; until: number } | null = null;
+  /** When the next programme starts, when the words of the hour come, and what has been counted for the news. */
+  private air = { next: 0, contests: [] as number[], horns: 0, pokes: 0, quietSince: 0, half: 0, quota: false };
   private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string } | null = null;
   private evenings: string[] = [];
   /** What the evening means for the next shift, and for the one that is running. */
@@ -905,6 +918,9 @@ export class GameEngine {
     this.deals = 0;
     this.waveAt = this.at("ship") ? now + SHIP.first * 1000 : 0;
     this.eruptsAt = this.at("volcano") ? now + (1 - VOLCANO.start) * VOLCANO.seconds * 1000 : 0;
+    this.radio.clear();
+    this.onAir = this.contest = null;
+    this.air = { next: now + RADIO.first * 1000, contests: this.daily ? [] : RADIO.contests.map((x) => now + x * seconds * 1000), horns: 0, pokes: 0, quietSince: now, half: now + seconds * 500, quota: false };
     this.spawnCaller();
     this.nextSpawnAt = now + (this.alone ? 10_000 : 3000);
     if (this.daily) {
@@ -1105,6 +1121,7 @@ export class GameEngine {
         if (now >= q.expiresAt) {
           this.queue = this.queue.filter((x) => x !== q);
           this.event({ kind: "missed", name: q.name });
+          this.report("missed", { c: q.name });
           this.setBoss(this.pick(this.world.boss.missed));
           this.touch();
         }
@@ -1143,6 +1160,7 @@ export class GameEngine {
       this.tickMole(now);
       this.tickChief(now);
       this.tickInspection(now);
+      this.tickRadio(now);
       if (this.happening && now >= this.happening.endsAt) {
         this.afterHappening(this.happening);
         this.happening = null;
@@ -1405,6 +1423,7 @@ export class GameEngine {
       this.bucks += bonus;
       p.stats.bucks += bonus;
       this.event({ kind: "exposed", callId: call.id, playerId: p.id, bonus });
+      this.report("exposed", { p: p.name });
       this.advance("expose");
       this.setBoss(this.pick(this.world.boss.exposed));
       this.endCall(call, "exposed");
@@ -1540,6 +1559,18 @@ export class GameEngine {
         extra.push(`+ ${name[this.lang]} ${emoji}`);
       } else if (this.has("rhetoric")) delta -= COURSE.rhetoricMiss;
     }
+    if (this.contest && now < this.contest.until && saysWord(text, this.contest.word, this.lang) && text.split(/\s+/).length < RADIO.sentence) extra.push(this.L("· das Radio will einen ganzen Satz 📻", "· the radio wants a whole sentence 📻"));
+    else if (this.contest && now < this.contest.until && saysWord(text, this.contest.word, this.lang)) {
+      const { word, prize } = this.contest;
+      this.contest = this.onAir = null;
+      this.air.next = now + 4000; // Gudrun can hardly wait to tell
+      this.bucks += prize;
+      p.stats.bucks += prize;
+      extra.push(`+ ${word.word[this.lang]} ${word.emoji}`);
+      this.event({ kind: "word", playerId: p.id, word: `${word.emoji} ${word.word[this.lang]}`, prize });
+      this.systemChat(`📻 ${this.L("Wort der Stunde", "Word of the hour")}: ${p.name} ${this.L("gewinnt", "wins")} ${prize} Bro-Bucks!`);
+      this.report("won", { p: p.name });
+    }
     if (this.happening?.inspect && !this.happening.inspect.end && saysFlower(text, this.lang)) {
       delta += INSPECTION.flower;
       extra.push(this.L("+ blumig getarnt 🌷", "+ flowery cover 🌷"));
@@ -1601,6 +1632,7 @@ export class GameEngine {
       this.bucks -= penalty;
       p.stats.bucks -= penalty;
       this.event({ kind: "baited", callId: call.id, playerId: p.id, penalty: wants, name: persona.baiter.realName });
+      this.report("baited", { p: p.name, c: persona.baiter.realName });
       this.setBoss(this.pick(this.world.boss.baited));
       this.endCall(call, "baited");
     } else if (reply.pays) {
@@ -1643,11 +1675,17 @@ export class GameEngine {
       if (this.mission?.def.id === "variety") this.advance("variety", this.soldToday.size - this.mission.progress);
       if (call.vip) this.advance("vip");
       if (amount >= BIG_DEAL) this.advance("bigdeal");
+      this.report(call.pair ? "pair" : amount >= BIG_DEAL ? "big" : call.vip ? "vip" : call.turns <= 4 ? "quick" : "paid", { p: p.name, c: shortName(persona.name), t: scheme.goal, n: String(amount) });
+      if (!this.air.quota && this.bucks >= this.quota) {
+        this.air.quota = true;
+        this.report("quota");
+      }
       this.offerCurio(call, amount, second ? { [p.id]: Math.ceil(amount / 2), [second.id]: Math.floor(amount / 2) } : { [p.id]: amount });
     } else if (call.trust <= 0 || reply.hangUp) {
       const angry = call.pair ? (call.pair.halves[0].trust <= call.pair.halves[1].trust ? 0 : 1) : -1;
       call.messages.push({ from: "caller", ...(angry >= 0 ? { half: angry } : {}), text: this.pick(angry >= 0 ? call.pair!.halves[angry].persona.lines.hangup : persona.lines.hangup), at });
       this.setBoss(this.pick(this.world.boss.lost));
+      this.report("hangup", { p: p.name, c: shortName(persona.name) });
       this.endCall(call, "hangup");
     } else if (call.turns >= persona.patience + (duo ? DUO.patience : 0)) {
       call.messages.push({ from: "caller", text: this.pick(persona.lines.timeout), at });
@@ -2589,6 +2627,53 @@ export class GameEngine {
     }
   }
 
+  /* ---------------- Radio Coo ---------------- */
+
+  private get radioOn() {
+    return (this.io.radio ?? this.io.happenings !== false) && this.phase === "day" && !this.finale;
+  }
+  /** Something worth telling on the radio. */
+  private report(kind: Moment, data: Record<string, string> = {}) {
+    if (this.radioOn) this.radio.note(kind, this.io.now(), data);
+  }
+  private tickRadio(now: number) {
+    if (!this.radioOn) return;
+    const a = this.air;
+    if (this.contest && now >= this.contest.until) {
+      this.contest = null;
+      this.touch();
+    }
+    if (this.onAir && now >= this.onAir.until) {
+      this.onAir = null;
+      this.touch();
+    }
+    if (this.calls.some((c) => !c.ended) || !this.queue.length) a.quietSince = now;
+    else if (now - a.quietSince > RADIO.quiet * 1000) {
+      a.quietSince = now;
+      this.report("quiet");
+    }
+    if (a.half && now >= a.half) {
+      a.half = 0;
+      if (this.bucks < this.quota * 0.4) this.report("behind");
+    }
+    if (this.onAir || this.blackout || this.happening?.inspect) return; // no power, or no nerves
+    if (a.contests.length && now >= a.contests[0]) {
+      a.contests.shift();
+      const word = this.radio.word();
+      const prize = Math.max(10, Math.round((RADIO.prize * this.priceFactor) / 10) * 10);
+      this.contest = { word, prize, until: now + RADIO.contest * 1000 };
+      this.air.next = now + RADIO.every * 1000;
+      const text = contestText(word, prize, this.lang);
+      this.onAir = { text, until: now + RADIO.show * 1000 };
+      this.systemChat(`📻 ${text}`);
+      this.touch();
+    } else if (now >= a.next) {
+      a.next = now + RADIO.every * 1000;
+      this.onAir = { text: this.radio.next(this.lang, this.branch, [...this.players.values()].filter((x) => x.connected).map((x) => x.name)), until: now + RADIO.show * 1000 };
+      this.touch();
+    }
+  }
+
   /* the inspection */
   private suspicions: string[] = [];
   private shuffled<X>(xs: X[]): X[] {
@@ -2636,6 +2721,7 @@ export class GameEngine {
           c.trust = clamp(c.trust + INSPECTION.trust, 0, 100);
           c.messages.push(this.sys(`🌷 ${this.L("Der Anrufer hat alles mitgehört und will jetzt auch Tulpen", "The caller heard everything and wants tulips now, too")} (+${INSPECTION.trust})`));
         }
+    this.report(end === "busted" ? "busted" : "inspected");
     this.systemChat(`🕵️ ${words.name}: ${this.L("«", "“")}${words[end]}${this.L("»", "”")} (${amount < 0 ? "−" : "+"}${Math.abs(amount)} Bro-Bucks)`);
     this.setBoss(end === "busted" ? this.L("Ihr habt gesagt, ich sei ein FEUERMELDER?!", "You said I was a SMOKE DETECTOR?!") : this.L("Darf ich jetzt aufhören, ein Zwerg zu sein? … Ich mag die Mütze.", "Can I stop being a gnome now? … I like the hat."));
   }
@@ -2993,6 +3079,7 @@ export class GameEngine {
         this.advance("hacks");
         call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
         this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
+        this.report("hack", { p: p.name, c: shortName(call.persona.name) });
       }
     }
     this.touch();
@@ -3006,9 +3093,11 @@ export class GameEngine {
       const horn = HORNS.find((x) => x.id === event.id);
       if (!horn) return;
       this.event({ kind: "horn", playerId: p.id, id: horn.id });
+      if (++this.air.horns === RADIO.loud) this.report("horns");
     } else {
       if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id))) return;
       this.advance("pet");
+      if (event.id === "pigeon" && ++this.air.pokes === RADIO.pokes) this.report("pokes");
       this.event({ kind: "poke", playerId: p.id, id: event.id, line: Math.floor(this.io.random() * 1000) });
     }
     p.lastFun = this.lastFun = now;
@@ -3164,6 +3253,7 @@ export class GameEngine {
     this.cabinet.push({ id: trade.id, worth: amount });
     const curio = curioOf(trade.id)!;
     this.event({ kind: "curio", id: trade.id, playerId: p.id, price: 0 });
+    this.report("curio", { p: p.name, t: curio.name[this.lang] });
     this.io.stat?.({ e: "curio", id: trade.id, price: 0 });
     this.systemChat(`🏺 ${this.L("Statt Geld in der Vitrine", "In the cabinet instead of money")}: ${curio.emoji} ${curio.name[this.lang]}`);
     if (this.cabinet.filter((x) => curioOf(x.id)!.kind === curio.kind).length === CURIO.set) this.systemChat(`${CURIO_KINDS[curio.kind].emoji} ${CURIO_KINDS[curio.kind].perk[this.lang]}! ${CURIO_KINDS[curio.kind].text[this.lang]}.`);
@@ -3337,6 +3427,8 @@ export class GameEngine {
       owned: this.owned,
       cabinet: this.cabinet.map((x) => ({ ...x, price: this.phase === "shop" ? (this.prices[x.id] ?? 0) : 0 })),
       wish: this.wish,
+      radio: this.phase === "day" ? this.onAir : null,
+      contest: this.contest && this.phase === "day" ? { emoji: this.contest.word.emoji, word: this.contest.word.word[this.lang], prize: this.contest.prize, until: this.contest.until } : null,
       omen: this.phase === "day" && !this.finale ? this.omen : null,
       evening: this.evening && this.phase === "evening" ? {
         id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio,

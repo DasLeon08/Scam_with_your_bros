@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-12. **📻 Radio Gurr:** Taube Gudrun moderiert und kommentiert, was in eurer Schicht wirklich passiert ist.
 13. **💬 Neue Geschichten,** in denen sich Anrufer untereinander kennenlernen.
 14. **🧑‍🎓 Pauls Laufbahn:** Praktikant Paul lernt dazu und bekommt eine Spezialität. Das hilft allen, die alleine spielen.
 15. **🚂 Neue Filiale Nachtzug:** Im Tunnel ist die Leitung weg.
@@ -42,6 +41,8 @@ es, ohne etwas zu lesen?
   kennt nichts Modernes, Navi Navina will ihre Richtung im nächsten Satz hören. Ab Tag 2.
 - **🕵️ Die Inspektion** · neues Ereignis in der Schicht. Herr Penibel kommt vorbei, das Büro spielt Blumenladen, und ihr müsst
   fünfmal die blumigste Ausrede finden (14 Fragen). Am Telefon helfen Blumenwörter.
+- **📻 Radio Gurr** · Taube Gudrun kommentiert, was in eurer Schicht wirklich passiert ist, dazu Wetter, Verkehr und Werbung.
+  Zweimal pro Schicht gewinnt das «Wort der Stunde» Bro-Bucks, wenn es jemand am Telefon in einen Satz einbaut.
 
 ## Runden für Fehler, Tempo und Handy
 

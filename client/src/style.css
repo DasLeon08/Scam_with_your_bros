@@ -1728,3 +1728,17 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .in-head svg { width: 54px; height: 54px; }
 .phone .in-say { font-size: 15px; padding: 6px 10px; }
 @media (prefers-reduced-motion: reduce) { .inspector { animation: none; } }
+
+/* Radio Coo */
+.boss-tick.on-air { background: #efe6ff !important; color: var(--ink); }
+.on-air p { color: var(--ink); font-size: 13.5px; line-height: 1.3; }
+.on-air b { color: #6a3fd6; }
+.on-air b i { font-style: normal; font-size: 10px; color: #d11f3a; animation: twinkle 1.4s ease-in-out infinite; }
+.on-air span svg { animation: bob .6s ease-in-out infinite; }
+.contest { display: inline-flex; align-items: center; gap: 6px; font: 800 13.5px "Nunito", system-ui, sans-serif; color: var(--ink); background: #efe6ff; border: 2px solid var(--ink); border-radius: 99px; padding: 3px 12px; margin-bottom: 6px; }
+button.contest { cursor: pointer; }
+.contest em { font-style: normal; font-weight: 900; background: var(--mint); border-radius: 99px; padding: 0 7px; }
+.contest span { color: var(--muted); }
+.air-strip .boss-tick { margin-bottom: 8px; padding: 8px 12px; }
+.air-strip .contest { margin-bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { .on-air b i, .on-air span svg { animation: none; } }

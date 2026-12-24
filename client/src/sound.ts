@@ -126,6 +126,12 @@ export const sfx = {
     tone(480, 0, 0.12, "square", 0.04);
     tone(360, 0.14, 0.2, "square", 0.04);
   },
+  /** The jingle of Radio Coo: two coos and a ping. */
+  jingle() {
+    tone(420, 0, 0.16, "sine", 0.05, 330);
+    tone(420, 0.2, 0.22, "sine", 0.05, 300);
+    [784, 1047].forEach((f, i) => tone(f, 0.5 + i * 0.09, 0.14, "triangle", 0.04));
+  },
   /** A new badge: a small fanfare. */
   badge() {
     [523, 523, 659, 784].forEach((f, i) => tone(f, [0, 0.11, 0.22, 0.38][i], i === 3 ? 0.4 : 0.1, "triangle", 0.06));

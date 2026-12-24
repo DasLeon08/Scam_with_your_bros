@@ -553,6 +553,9 @@ export interface RoomState {
   priceFactor: number;
   mission: Mission | null;
   evening: EveningView | null;
+  /** Radio Coo is on air; and the word of the hour that wins Bro-Bucks. */
+  radio: { text: string; until: number } | null;
+  contest: { emoji: string; word: string; prize: number; until: number } | null;
   /** What yesterday evening means for today's shift. */
   omen: Effect | null;
   /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
@@ -693,6 +696,8 @@ export type GameEvent =
   /** Somebody fanned some air, or the volcano erupted. */
   | { kind: "cool"; playerId: string }
   | { kind: "erupt"; burned: number }
+  /** The word of the hour has been said. */
+  | { kind: "word"; playerId: string; word: string; prize: number }
   | { kind: "filtered" }
 
 export type ServerMsg =

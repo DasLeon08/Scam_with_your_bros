@@ -160,6 +160,11 @@ Katzenwörter. Ottokar von Anno ruft aus dem Jahr 1890 an, liebt Kutschen und ke
 Navina gibt nach jedem Satz eine Richtung an, die im nächsten Satz vorkommen muss. Eine Leiste über dem Eingabefeld zeigt
 beim Tippen, ob es passt. Regeln: `shared/src/gimmicks.ts`, Texte: `shared/src/callers.special.ts`.
 
+**📻 Radio Gurr.** Taube Gudrun moderiert: Alle knapp 50 Sekunden kommentiert sie, was in dieser Schicht wirklich passiert ist
+(«Suchmeldung: Leon vermisst Gustav. Zuletzt gehört: *klick*»), dazwischen gibt es Wetter, Verkehr und Werbung. Zweimal pro
+Schicht kommt das **Wort der Stunde**: Wer «Pfannkuchen» am Telefon in einen ganzen Satz einbaut, gewinnt Bro-Bucks.
+Texte: `shared/src/radio.ts`, Programm: `server/src/radio.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -422,6 +427,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Radio Gurr:** eine Meldung über das eigene Gespräch und das Wort der Stunde.
 - **Inspektion:** Zwei Bros reden sich vor Herrn Penibel heraus, einmal falsch, viermal blumig.
 - **Eigene Spielregeln:** Katze, 1890 und Navi; die Leiste zeigt beim Tippen, was zählt.
 - **Nach Feierabend:** zu zweit abstimmen, das Ergebnis lesen, die Folge am nächsten Tag sehen.
