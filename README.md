@@ -134,10 +134,16 @@ zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbal
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 36 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 38 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, beide Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
+
+**🏺 Kuriositäten-Kabinett (ab Tag 2).** Manche Anrufer zahlen nach dem Deal lieber mit einer Posaune, einem warmen Ei oder
+dem Schlüssel zu Tür 88 ihres Schlosses mit 87 Türen. Wer das Ding nimmt, verzichtet auf das Geld für die Quote. Drei
+Stücke derselben Sorte bringen einen Bonus, solange sie in der Vitrine stehen. Am Abend kauft Frau Krimskrams vom
+Flohmarkt sie zu Preisen, die jeden Tag anders sind, und eine Sorte sucht sie gerade besonders. Texte und Werte:
+`shared/src/curios.ts`.
 
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
@@ -401,6 +407,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Kuriositäten:** Ding statt Geld, Bonus in der Vitrine, Verkauf auf dem Flohmarkt.
 - **Abzeichen:** der erste Deal bringt eines, es lässt sich anstecken, und der Freund sieht es.
 - **Doppelanruf:** zwei Vertrauensbalken, zwei Meinungen, doppeltes Geld.
 - **Stille Post:** Computer und Handy schreiben zwei Geschichten blind, hören zu, verteilen Herzen.

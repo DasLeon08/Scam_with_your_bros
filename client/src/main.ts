@@ -1,5 +1,11 @@
 import "./style.css";
 import {
+  CURIO,
+  CURIO_KINDS,
+  KRIMS,
+  curioOf,
+  curioPerks,
+  type CurioKind,
   BADGES,
   badgeCount,
   badgeOf,
@@ -501,6 +507,19 @@ function onEvent(e: GameEvent) {
     case "baited":
       showBaiter(e.name, e.penalty, who);
       break;
+    case "curio": {
+      const x = curioOf(e.id);
+      if (!x) break;
+      if (e.price) {
+        sfx.cash();
+        krimsSays = KRIMS[uiLang()].sold[Math.floor(Math.random() * 3)];
+        toast(`👒 ${x.emoji} ${x.name[uiLang()]}: +${e.price} Bro-Bucks`, "good");
+      } else {
+        sfx.intel();
+        toast(`🏺 ${mine ? L("Du hast", "You have") : `${who} ${L("hat", "has")}`} ${L("ein Stück für die Vitrine", "a piece for the cabinet")}: ${x.emoji} ${x.name[uiLang()]}`, "good");
+      }
+      break;
+    }
     case "bought":
       toast(`🛒 ${L("Gekauft", "Bought")}: ${world().item(e.itemId)?.title ?? e.itemId}`, "good");
       break;
@@ -898,6 +917,7 @@ function mountDay(): Mounted {
         lastCallId = null;
       }
       if (hack) resultCall = null;
+      if (resultCall) resultCall = s.calls.find((c) => c.id === resultCall!.id) ?? resultCall;
 
       // top bar
       $("#top")!.innerHTML = `
@@ -963,7 +983,7 @@ function mountDay(): Mounted {
         center.innerHTML = resultView(resultCall!);
         const shown = resultCall!;
         clearTimeout(resultTimer);
-        const left = (shown.endedAt ?? now()) + RESULT_SECONDS * 1000 - now();
+        const left = resultUntil(shown) - now();
         resultTimer = window.setTimeout(() => {
           if (resultCall?.id !== shown.id) return;
           resultCall = null;
@@ -1594,6 +1614,25 @@ function hackView() {
   </div>`;
 }
 
+/** Until when the result stays; an offer needs a moment to think. */
+const resultUntil = (c: CallView) => (c.trade && !c.trade.taken && mayTrade(c) ? c.trade.until : (c.endedAt ?? now()) + RESULT_SECONDS * 1000);
+const mayTrade = (c: CallView) => c.playerId === me || c.duo?.id === me;
+
+/** "I'd rather give you my trombone": the thing next to the money. */
+function tradeCard(c: CallView): string {
+  const x = curioOf(c.trade?.id);
+  if (!x || !c.trade || !mayTrade(c)) return "";
+  const lang = uiLang();
+  const kind = CURIO_KINDS[x.kind];
+  const have = S!.cabinet.filter((y) => curioOf(y.id)?.kind === x.kind).length;
+  if (c.trade.taken) return `<div class="trade done"><span class="thing-em">${x.emoji}</span><div><b>${esc(x.name[lang])}</b><small>${L("steht jetzt in eurer Vitrine.", "is in your cabinet now.")} <i>${qu(esc(x.sign[lang]))}</i></small></div></div>`;
+  const poor = S!.bucks < (c.amount ?? 0);
+  return `<div class="trade"><span class="thing-em">${x.emoji}</span><div><b>${esc(x.name[lang])}</b>
+      <small>${kind.emoji} ${kind.name[lang]} ${have + 1}/${CURIO.set}${have + 1 === CURIO.set ? ` → <b>${kind.perk[lang]}!</b>` : ""}${S!.wish === x.kind ? ` · 👒 ${L("Heute doppelt gesucht!", "Wanted today, pays double!")}` : ""}</small>
+      <small class="calm">${L(`Die ${c.amount} BB zählen dann nicht für die Quote. Am Abend könnt ihr das Stück verkaufen, der Preis ist jeden Tag anders.`, `The ${c.amount} BB won't count for the quota then. In the evening you can sell the piece; the price is different every day.`)}</small></div>
+    <div class="row"><button class="btn sm" data-act="trade" data-v="${c.id}" ${poor ? "disabled" : ""}>🏺 ${L("Ding nehmen", "Take the thing")}</button><button class="btn sm mint" data-act="dismiss">💸 ${L(`${c.amount} BB behalten`, `Keep the ${c.amount} BB`)} <span class="sub-t">(<span data-ends="${c.trade.until}"></span>)</span></button></div></div>`;
+}
+
 function resultView(c: CallView) {
   const map: Record<string, [string, string]> = {
     paid: ["💸", `+${c.amount ?? 0} Bro-Bucks!`],
@@ -1605,14 +1644,16 @@ function resultView(c: CallView) {
   };
   const [em, title] = map[c.outcome ?? "dropped"];
   const lastCaller = [...c.messages].reverse().find((m) => m.from === "caller");
+  const swapped = !!c.trade?.taken;
   return `<div class="result"><div>
-    <div style="font-size:80px">${em}</div>
-    <h1>${esc(title)}</h1>
+    <div style="font-size:${c.trade ? 48 : 80}px">${swapped ? "🏺" : em}</div>
+    <h1>${swapped ? L("Tauschgeschäft!", "Fair trade!") : esc(title)}</h1>
     ${lastCaller ? `<p style="font-size:17px; margin:14px auto; max-width:460px">${qu(esc(lastCaller.text))}<br><span class="sub">– ${esc(c.name)}</span></p>` : ""}
-    ${c.summary && (c.summary.good.length || c.summary.bad.length)
+    ${tradeCard(c)}
+    ${tradeCard(c) ? "" : c.summary && (c.summary.good.length || c.summary.bad.length)
       ? `<div class="debrief"><div><b>${L("👍 Kam gut an", "👍 Went down well")}</b>${c.summary.good.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div><div><b>${L(`👎 Kam schlecht an`, `👎 Didn't work`)}</b>${c.summary.bad.map((g) => `<span>${esc(g)}</span>`).join("") || "<span>–</span>"}</div></div>`
       : ""}
-    ${S?.finale ? "" : `<button class="btn pink" data-act="dismiss" style="margin-top:10px">${L("Zurück ins Büro <span", "Back to the office <span")} class="sub-t">(<span data-ends="${(c.endedAt ?? now()) + RESULT_SECONDS * 1000}"></span>)</span></button>`}
+    ${S?.finale || (c.trade && !c.trade.taken && mayTrade(c)) ? "" : `<button class="btn pink" data-act="dismiss" style="margin-top:10px">${L("Zurück ins Büro <span", "Back to the office <span")} class="sub-t">(<span data-ends="${resultUntil(c)}"></span>)</span></button>`}
   </div></div>`;
 }
 
@@ -1934,10 +1975,12 @@ function showCourses() {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "cosy" | "schemes" | "here" = "upgrades";
+let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" = "upgrades";
+let krimsSays = "";
 
 function mountShop(): Mounted {
   shopTab = "upgrades";
+  krimsSays = KRIMS[uiLang()].hello[S!.day % 3];
   stage.innerHTML = `<section class="screen shop">
     <div class="panel shop-h" id="shop-h"></div>
     <div class="tabs" id="shop-tabs"></div>
@@ -1954,13 +1997,20 @@ function mountShop(): Mounted {
       const inTab = (tab: typeof shopTab) => world().shop.filter((it) => (tab === "here" ? it.branch === s.branch : !it.branch && (it.scheme ? "schemes" : it.cosy ? "cosy" : "upgrades") === tab));
       if (shopTab === "here" && s.branch === "office") shopTab = "upgrades";
       const tabs = [["upgrades", "🛠️ Upgrades"], ["cosy", L("🪴 Einrichtung", "🪴 Furniture")], ["schemes", L("🎭 Neue Maschen", "🎭 New schemes")], ...(s.branch === "office" ? [] : [["here", `${BRANCHES[s.branch].emoji} ${L("Nur hier", "Only here")}`]])] as [typeof shopTab, string][];
+      const cabinetTab = s.day >= CURIO.fromDay || s.cabinet.length > 0;
       $("#shop-tabs")!.innerHTML = tabs
         .map(([id, label]) => {
           const list = inTab(id);
           const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
-        .join("") + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
+        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
+      $("#items")!.classList.toggle("market", shopTab === "cabinet");
+      if (shopTab === "cabinet") {
+        $("#items")!.classList.remove("many");
+        $("#items")!.innerHTML = market(s);
+        return;
+      }
       $("#items")!.classList.toggle("many", inTab(shopTab).length > 8);
       $("#items")!.innerHTML = inTab(shopTab).map((it) => {
         const owned = s.owned.includes(it.id);
@@ -1980,6 +2030,23 @@ function mountShop(): Mounted {
       }).join("");
     },
   };
+}
+
+/** Mrs Knickknack, everything in the cabinet with tonight's price, and what three of a kind bring. */
+function market(s: RoomState): string {
+  const lang = uiLang();
+  const lit = curioPerks(s.cabinet);
+  const k = KRIMS[lang];
+  return `<div class="panel krims">${art.caller("krims", 100)}<h3>${k.name}</h3><div class="bubble">${qu(esc(s.cabinet.length ? krimsSays : k.empty))}</div>
+      <p>👒 ${k.wish} <b>${CURIO_KINDS[s.wish].some[lang]}</b> ${CURIO_KINDS[s.wish].emoji} <span class="chip">×${CURIO.wish}</span></p>
+      <ul>${(Object.keys(CURIO_KINDS) as CurioKind[]).map((id) => { const x = CURIO_KINDS[id]; const n = s.cabinet.filter((y) => curioOf(y.id)?.kind === id).length; return `<li class="${lit.includes(id) ? "lit" : ""}" title="${esc(x.text[lang])}">${x.emoji} <b>${x.perk[lang]}</b> <span>${n}/${CURIO.set}</span><small>${esc(x.text[lang])}</small></li>`; }).join("")}</ul></div>
+    <div class="stall">${s.cabinet.map((y) => {
+      const x = curioOf(y.id)!;
+      const up = y.price >= y.worth;
+      const breaks = lit.includes(x.kind) && s.cabinet.filter((z) => curioOf(z.id)?.kind === x.kind).length === CURIO.set;
+      return `<div class="panel piece"><span class="thing-em">${x.emoji}</span><b>${esc(x.name[lang])}</b><i>${qu(esc(x.sign[lang]))}</i><small>${CURIO_KINDS[x.kind].emoji} ${CURIO_KINDS[x.kind].name[lang]}${breaks ? ` · ⚠️ ${L("beendet", "ends")} ${CURIO_KINDS[x.kind].perk[lang]}` : ""}</small>
+        <div class="row"><span class="price ${up ? "up" : "down"}" title="${L("Statt", "Instead of")} ${y.worth} BB">${up ? "📈" : "📉"} ${y.price} BB</span>${isHost() ? `<button class="btn xs pink" data-act="sell" data-v="${y.id}">${L("Verkaufen", "Sell")}</button>` : ""}</div></div>`;
+    }).join("") || `<div class="nothing">🏺<p>${L("Eure Vitrine ist leer. Manche Anrufer bieten nach dem Deal ein Kuriosum statt Geld an.", "Your cabinet is empty. After the deal, some callers offer a curiosity instead of money.")}</p></div>`}</div>`;
 }
 
 /* ---------------- tutorial ---------------- */
@@ -2099,6 +2166,13 @@ stage.addEventListener("click", async (e) => {
         if (S) send({ t: "look", ...look() });
         showCareer();
       }
+      break;
+    case "trade":
+      sfx.tap();
+      send({ t: "trade", callId: v });
+      break;
+    case "sell":
+      send({ t: "sell", id: v });
       break;
     case "pin":
       if (pin(v)) {
@@ -2382,7 +2456,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" || v === "here" || v === "cosy" ? v : "upgrades";
+      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" ? v : "upgrades";
       render();
       break;
     case "vote":

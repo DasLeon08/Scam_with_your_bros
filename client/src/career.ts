@@ -246,7 +246,7 @@ export function watchState(s: RoomState, me: string): Badge[] {
   const won = watcher.state(s, me, new Date().getHours());
   return keep(won, before !== JSON.stringify(career.badges));
 }
-export const watchEvent = (e: GameEvent, me: string): Badge[] => (e.kind === "horn" || e.kind === "poke" ? keep(watcher.event(e, me), true) : []);
+export const watchEvent = (e: GameEvent, me: string): Badge[] => (e.kind === "horn" || e.kind === "poke" || e.kind === "curio" ? keep(watcher.event(e, me), true) : []);
 export const watchNothing = () => watcher.reset();
 export const wornPin = () => (career.badges.won[career.pin] ? career.pin : "");
 /** Puts a badge on, or takes it off again. */

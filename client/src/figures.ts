@@ -165,7 +165,15 @@ const drache = (w: number) =>
   <path d="M22 78 Q16 60 26 48 L40 52 Q36 66 42 80Z" fill="#5bc9a0"/><path d="M78 78 Q84 60 74 48 L60 52 Q64 66 58 80Z" fill="#ff7a4d"/>
   <g transform="translate(-4,6) scale(.56)">${dragonHead("#5bc9a0", "#d6f5e6", false)}</g><g transform="translate(48,2) scale(.56)">${dragonHead("#ff7a4d", "#ffe0b8", true)}</g>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache };
+/** Mrs Knickknack: half of her flea market sits on her hat. */
+const krims = (w: number) =>
+  S(w, `<path d="M8 100 Q12 74 50 72 Q88 74 92 100Z" fill="#9b7bff"/><path d="M34 74 Q50 92 66 74" fill="none" stroke="#ffc63b" stroke-width="4"/><circle cx="50" cy="86" r="5" fill="#ff5d8f"/>
+  <path d="M26 50 Q20 74 30 78 M74 50 Q80 74 70 78" fill="none" stroke="#d9603b" stroke-width="9"/><circle cx="50" cy="52" r="24" fill="#f3c19a"/><circle cx="40" cy="51" r="8.500" fill="#d6f5ff" fill-opacity=".8"/><path d="M48.500 51 H53"/>${dot(40, 52, 2.6)}${dot(60, 52, 2.6)}<path d="M54 44 Q60 40 66 45" fill="none" stroke-width="3"/>
+  <path d="M40 64 Q50 72 60 64" fill="none"/><circle cx="33" cy="61" r="4" fill="#ff9a86" stroke="none"/><circle cx="67" cy="61" r="4" fill="#ff9a86" stroke="none"/>
+  <ellipse cx="50" cy="32" rx="38" ry="8" fill="#5be3b0"/><path d="M28 31 Q30 14 50 14 Q70 14 72 31Z" fill="#5be3b0"/><path d="M29 28 H71" stroke="#ff5d8f" stroke-width="5"/>
+  <path d="M34 16 L34 4 L44 6 L42 15Z" fill="#ffc63b" stroke-width="2.500"/><path d="M50 13 V4 M46 5 H54" stroke-width="3"/><circle cx="62" cy="11" r="6" fill="#ff7a4d" stroke-width="2.500"/><path d="M62 5 q4 -5 7 -2" fill="none" stroke-width="2.500"/>`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

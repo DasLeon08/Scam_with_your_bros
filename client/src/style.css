@@ -1548,3 +1548,55 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .bwall { grid-template-columns: 1fr; }
 .phone .career-top { padding-top: 24px; }
 .phone .bwall { padding: 7px; }
+
+/* the cabinet of curiosities */
+.thing-em { font-size: 46px; line-height: 1; filter: drop-shadow(0 3px 0 rgba(33,24,48,.25)); }
+.vitrine { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 18px; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: #7a4a26; gap: 3px; }
+.vitrine > div { background: linear-gradient(115deg, rgba(255,255,255,.55) 0 18%, transparent 19% 30%, rgba(255,255,255,.35) 31% 36%, transparent 37%), #cfe6ee; padding: 3px 5px 5px; min-width: 0; }
+.vitrine > div.lit { background: linear-gradient(115deg, rgba(255,255,255,.7) 0 18%, transparent 19% 30%, rgba(255,255,255,.5) 31% 36%, transparent 37%), #ffe48a; }
+.vitrine small { display: block; font-size: 11px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vitrine > div { position: relative; }
+.vitrine i { position: absolute; right: 2px; top: 1px; font-style: normal; font-size: 13px; line-height: 1; }
+.vitrine span { display: flex; justify-content: center; align-items: center; gap: 2px; min-height: 25px; }
+.vitrine b { font-size: 20px; line-height: 1; font-weight: 400; }
+.vitrine em { width: 15px; height: 15px; border: 2px dashed rgba(33,24,48,.35); border-radius: 50%; }
+.trade { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; text-align: left; max-width: 500px; margin: 10px auto 0; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 10px 16px; box-shadow: var(--shadow-s); animation: pop .3s ease-out; }
+.trade > div:not(.row) { display: grid; gap: 2px; }
+.trade > div > b { font: 400 20px/1.1 "Lilita", system-ui, sans-serif; }
+.trade small { font-size: 13px; font-weight: 800; }
+.trade .calm { color: var(--muted); font-weight: 700; font-size: 12px; }
+.trade .row { grid-column: 1 / -1; justify-content: center; gap: 10px; }
+.trade.done { background: #fff0b8; }
+.items.market { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+.krims { padding: 8px 14px 12px; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.krims > svg { margin-bottom: -4px; }
+.krims .bubble { font-size: 14px; }
+.krims p { margin: 0; font-size: 14px; font-weight: 700; }
+.krims ul { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; width: 100%; text-align: left; font-size: 13px; }
+.krims li { border: 2px dashed #c9bd9f; border-radius: 10px; padding: 1px 8px 2px; display: grid; grid-template-columns: auto 1fr auto; gap: 0 5px; }
+.krims li.lit { border: 2px solid var(--ink); background: #ffe48a; }
+.krims li small { grid-column: 1 / -1; font-size: 11px; line-height: 1.2; font-weight: 700; color: var(--muted); }
+.stall { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+.piece { padding: 10px 12px; display: grid; gap: 4px; align-content: start; }
+.piece b { font: 400 17px/1.1 "Lilita", system-ui, sans-serif; }
+.piece i { font-size: 12px; line-height: 1.25; }
+.piece small { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.piece .row { justify-content: space-between; margin-top: auto; }
+.piece .price { font-size: 16px; white-space: nowrap; }
+.piece .price.up { color: #0c8a63; }
+.piece .price.down { color: #c2352b; }
+.stall .nothing { grid-column: 1 / -1; text-align: center; font-size: 54px; padding: 60px 40px; opacity: .8; }
+.stall .nothing p { font-size: 16px; font-weight: 700; }
+.phone .items.market { grid-template-columns: 1fr; }
+.phone .stall { grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .vitrine span { flex-wrap: wrap; }
+.phone .vitrine em { width: 11px; height: 11px; }
+.phone .vitrine small { font-size: 9.5px; }
+.phone .vitrine b { font-size: 17px; }
+.phone .trade { padding: 10px; }
+@media (prefers-reduced-motion: reduce) { .trade { animation: none; } }
+.phone .krims { grid-template-columns: auto 1fr; text-align: left; justify-items: start; gap: 2px 12px; }
+.phone .krims > svg { width: 84px; height: 84px; grid-row: 1 / 3; }
+.phone .krims p, .phone .krims ul { grid-column: 1 / -1; }
+.phone .krims ul { grid-template-columns: 1fr 1fr; }
+.phone .piece .row { flex-wrap: wrap; gap: 4px; }

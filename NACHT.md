@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-7. **🏺 Kuriositäten-Kabinett:** Manche Anrufer zahlen lieber mit einer Posaune. Geld oder Sammelstück?
 8. **🌙 Nach Feierabend:** Kleine Zwickmühlen für das Team, mit Abstimmung und Folgen am nächsten Tag.
 9. **💻 Drei neue Minispiele:** Cookie-Hölle, Kabelsalat und der Ladebalken bei 99 %.
 10. **🐈 Anrufer mit eigener Mechanik:** eine Katze, die nur miaut, ein Herr aus dem Jahr 1890, ein beleidigtes Navi.
@@ -37,6 +36,8 @@ es, ohne etwas zu lesen?
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
 - **🏅 Abzeichen-Wand** · 36 Abzeichen unter «Karriere», sieben davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
+- **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
+  einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
 
 ## Runden für Fehler, Tempo und Handy
 

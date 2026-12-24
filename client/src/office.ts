@@ -1,5 +1,5 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
 
@@ -51,7 +51,7 @@ const drawing = (id: string) => (id === "pigeon" ? art.pigeon : id === "printer"
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.owned.join(), s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -77,7 +77,20 @@ export function office(s: RoomState, name: (id: string) => string): string {
   const floors = rows(FLOOR, 6);
   const sign = `<span class="room-sign">${s.branch === "office" ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</span>`;
   return `<div class="room b-${s.branch} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    ${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>`;
+    ${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}`}</div>`).join("")}</div>${vitrine(s)}`;
+}
+
+/** The cabinet of curiosities: a compartment for each kind, lit up as soon as there are three. */
+function vitrine(s: RoomState): string {
+  if (s.mode === "daily" || (s.day < CURIO.fromDay && !s.cabinet.length)) return "";
+  const lang = uiLang();
+  const lit = curioPerks(s.cabinet);
+  return `<div class="vitrine">${(Object.keys(CURIO_KINDS) as CurioKind[]).map((k) => {
+    const kind = CURIO_KINDS[k];
+    const here = s.cabinet.flatMap((x) => (curioOf(x.id)?.kind === k ? [curioOf(x.id)!] : []));
+    const tip = `${kind.name[lang]} ${here.length}/${CURIO.set}: ${kind.perk[lang]}. ${kind.text[lang]}${s.wish === k ? ` · ${KRIMS[lang].name}: ×${CURIO.wish}` : ""}`;
+    return `<div class="${lit.includes(k) ? "lit" : ""}" title="${tip}"><small>${kind.emoji} ${lit.includes(k) ? kind.perk[lang] : kind.name[lang]}</small>${s.wish === k ? "<i>👒</i>" : ""}<span>${here.map((x) => `<b title="${x.name[lang]}">${x.emoji}</b>`).join("")}${"<em></em>".repeat(Math.max(0, CURIO.set - here.length))}</span></div>`;
+  }).join("")}</div>`;
 }
 
 /** Lets a thing jump and say something. */

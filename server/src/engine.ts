@@ -1,4 +1,12 @@
 import {
+  KRIMS,
+  CURIO,
+  CURIO_KINDS,
+  CURIO_PERK,
+  curioOf,
+  curioPerks,
+  type CurioKind,
+  type Owned,
   badgeOf,
   PAIR,
   COURSE,
@@ -201,6 +209,8 @@ interface Call {
   /** When it was picked up, and whether the caller already loved us once (daily task). */
   since: number;
   loved: boolean;
+  /** A curiosity instead of the money. */
+  trade: { id: string; until: number; taken: boolean; share: Record<string, number> } | null;
   /** Two callers on one line. call.trust is always that of the one who trusts you less, call.mind the one who still has to be convinced. */
   pair: { halves: { persona: Persona; mind: CallerMind; trust: number }[]; shown: number } | null;
   /** Cold start: the first bad sentence is over. Breathing class: the deep breath is used up. */
@@ -314,6 +324,11 @@ export class GameEngine {
   private known = new Map<string, { mood: Regular; sold: string[] }>();
   private vips = 0;
   private pairCalled = false;
+  private cabinet: Owned[] = [];
+  /** What Mrs Knickknack is looking for, and tonight's prices. */
+  private wish: CurioKind = "loud";
+  private prices: Record<string, number> = {};
+  private offers = 0;
   private lastPair = "";
   private lastBaiter = "";
   private mission: { def: MissionDef; goal: number; reward: number; progress: number; done: boolean } | null = null;
@@ -621,7 +636,7 @@ export class GameEngine {
           this.resumed = false;
           this.began(true);
           this.priceFactor = teamFactor(this.crewSize);
-          this.phase = "shop";
+          this.openShop();
           this.touch();
           break;
         }
@@ -755,7 +770,7 @@ export class GameEngine {
         break;
       case "toShop":
         if (host && this.phase === "review" && !this.daily) {
-          this.phase = "shop";
+          this.openShop();
           this.touch();
         }
         break;
@@ -764,6 +779,12 @@ export class GameEngine {
         break;
       case "buy":
         if (host) this.onBuy(msg.itemId);
+        break;
+      case "trade":
+        this.onTrade(p, msg.callId);
+        break;
+      case "sell":
+        if (host) this.onSell(p, msg.id);
         break;
       case "nextDay":
         if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0 && !this.daily) {
@@ -828,6 +849,10 @@ export class GameEngine {
     this.spawned = 0;
     this.baiters = this.vips = 0;
     this.pairCalled = false;
+    this.offers = 0;
+    this.prices = {};
+    // never the same wish twice in a row
+    this.wish = this.pick((Object.keys(CURIO_KINDS) as CurioKind[]).filter((k) => k !== this.wish));
     this.hotUntil = this.coldUntil = 0;
     this.soldToday.clear();
     this.intern = null;
@@ -864,6 +889,7 @@ export class GameEngine {
     this.setBoss(this.L(`Tag ${this.day}! Quote: ${this.quota} Bro-Bucks. An die Telefone!`, `Day ${this.day}! Quota: ${this.quota} Bro-Bucks. To the phones!`));
     this.systemChat(this.L(`☎️ Tag ${this.day} beginnt. Quote: ${this.quota} Bro-Bucks.`, `☎️ Day ${this.day} begins. Quota: ${this.quota} Bro-Bucks.`));
     this.tellMotto();
+    this.tellWish();
     if (this.alone) this.systemChat(this.world.intern.hello);
     if (this.chief) this.systemChat(`👔 ${this.players.get(this.chiefId)!.name} ${this.L("ist heute euer Chef!", "is your boss today!")}`);
     this.pickMole(now);
@@ -886,6 +912,9 @@ export class GameEngine {
     if (!this.motto) return;
     const { emoji, name, trust } = mottoDef(this.motto.id);
     this.systemChat(`${emoji} ${this.L("Motto des Tages", "Motto of the day")}: ${name[this.lang]}. ${mottoText(this.motto, this.lang)} (+${trust})`);
+  }
+  private tellWish() {
+    if (!this.daily && this.day >= CURIO.fromDay) this.systemChat(`🏺 ${KRIMS[this.lang].name}: «${KRIMS[this.lang].wish} ${CURIO_KINDS[this.wish].some[this.lang]}. ${this.L("Dafür zahle ich doppelt!", "I'll pay double for that!")}»`);
   }
 
   private endDay() {
@@ -1159,7 +1188,7 @@ export class GameEngine {
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * (this.perk("loud") ? CURIO_PERK.loudWait : 1) * 1000,
       suspect: this.has("detective") && !!persona.baiter,
       vip,
       pair: !!persona.pair,
@@ -1202,7 +1231,7 @@ export class GameEngine {
       trust: clamp(persona.startTrust + bonus - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
-      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0)) * 1000,
+      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
       ended: false,
       endedAt: 0,
       turns: 0,
@@ -1220,6 +1249,7 @@ export class GameEngine {
       loved: false,
       mottoUsed: new Set(),
       pair: null,
+      trade: null,
       stumbled: false,
       breathed: false,
     });
@@ -1384,7 +1414,7 @@ export class GameEngine {
 
     let delta = reply.delta;
     const raw0 = reply.delta;
-    if (delta < 0) delta = Math.round(delta * (this.owned.includes("cactus") ? RULES.cactusFactor : 1) * this.hard.bad);
+    if (delta < 0) delta = Math.round(delta * (this.owned.includes("cactus") ? RULES.cactusFactor : 1) * (this.perk("spooky") ? CURIO_PERK.spookyFall : 1) * this.hard.bad);
     const extra: string[] = [];
     if (delta < 0 && this.has("coldcall") && !call.stumbled) {
       call.stumbled = true;
@@ -1529,7 +1559,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -1563,6 +1593,7 @@ export class GameEngine {
       if (this.mission?.def.id === "variety") this.advance("variety", this.soldToday.size - this.mission.progress);
       if (call.vip) this.advance("vip");
       if (amount >= BIG_DEAL) this.advance("bigdeal");
+      this.offerCurio(call, amount, second ? { [p.id]: Math.ceil(amount / 2), [second.id]: Math.floor(amount / 2) } : { [p.id]: amount });
     } else if (call.trust <= 0 || reply.hangUp) {
       const angry = call.pair ? (call.pair.halves[0].trust <= call.pair.halves[1].trust ? 0 : 1) : -1;
       call.messages.push({ from: "caller", ...(angry >= 0 ? { half: angry } : {}), text: this.pick(angry >= 0 ? call.pair!.halves[angry].persona.lines.hangup : persona.lines.hangup), at });
@@ -1970,6 +2001,7 @@ export class GameEngine {
       difficulty: this.difficulty,
       courses: this.courses,
       courseOffer: this.courseOffer,
+      cabinet: this.cabinet,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -1996,6 +2028,8 @@ export class GameEngine {
     this.day = s.day;
     this.wallet = s.wallet;
     this.owned = s.owned;
+    this.cabinet = s.cabinet;
+    this.prices = {};
     this.schemes = [...SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id), ...this.owned.flatMap((id) => this.world.item(id)?.scheme ?? [])];
     this.history = s.history;
     this.known = new Map(Object.entries(s.known));
@@ -2035,6 +2069,8 @@ export class GameEngine {
     this.review = this.ending = this.mission = this.best = null;
     this.history = [];
     this.owned = [];
+    this.cabinet = [];
+    this.prices = {};
     this.votes = {};
     this.schemes = SCHEMES.filter((x) => !x.shop && !x.season).map((x) => x.id);
     this.known.clear();
@@ -2637,6 +2673,7 @@ export class GameEngine {
       loved: true,
       mottoUsed: new Set(),
       pair: null,
+      trade: null,
       stumbled: false,
       breathed: false,
     };
@@ -2773,7 +2810,7 @@ export class GameEngine {
         this.setBoss(b.rule[this.lang]);
         this.handOutSave();
       }
-      this.phase = "shop";
+      this.openShop();
       this.touch();
     } else if (what === "new") {
       this.handOutSave(true);
@@ -2804,7 +2841,7 @@ export class GameEngine {
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
     const now = this.io.now();
-    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0);
+    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0) + (this.perk("beast") ? CURIO_PERK.beastSeconds : 0);
     this.hacks.set(p.id, { ...newGame(this.nextGame(p), () => this.io.random(), this.lang, now), callId, playerId: p.id, endsAt: now + secs * 1000, result: null, closeAt: 0 });
     this.touch();
   }
@@ -2916,6 +2953,58 @@ export class GameEngine {
     const i = list.indexOf(p.id);
     if (i >= 0) list.splice(i, 1);
     else list.push(p.id);
+    this.touch();
+  }
+
+  /* ---------------- the cabinet of curiosities ---------------- */
+
+  private perk(kind: CurioKind) {
+    return !this.daily && curioPerks(this.cabinet).includes(kind);
+  }
+
+  /** "I'd rather give you my trombone": only what isn't in the cabinet yet, and the first offer comes for sure. */
+  private offerCurio(call: Call, amount: number, share: Record<string, number>) {
+    const curio = curioOf(call.persona.id);
+    if (!curio || this.daily || this.finale || this.day < CURIO.fromDay || this.offers >= CURIO.perShift || this.cabinet.some((x) => x.id === curio.id)) return;
+    if (!(this.offers === 0 && this.deals >= 2) && this.io.random() >= CURIO.chance) return;
+    this.offers++;
+    call.trade = { id: curio.id, until: this.io.now() + CURIO.think * 1000, taken: false, share };
+    call.messages.push({ from: "caller", text: curio.offer[this.lang], at: this.io.now() });
+  }
+  private onTrade(p: Player, callId: string) {
+    const call = this.calls.find((c) => c.id === callId);
+    const trade = call?.trade;
+    if (this.phase !== "day" || !call || !trade || trade.taken || trade.share[p.id] === undefined || this.io.now() > trade.until + 1000) return;
+    const amount = call.amount ?? 0;
+    if (this.bucks < amount) return; // the pigeon was faster
+    trade.taken = true;
+    this.bucks -= amount;
+    for (const [id, part] of Object.entries(trade.share)) {
+      const x = this.players.get(id);
+      if (x) x.stats.bucks -= part;
+    }
+    this.cabinet.push({ id: trade.id, worth: amount });
+    const curio = curioOf(trade.id)!;
+    this.event({ kind: "curio", id: trade.id, playerId: p.id, price: 0 });
+    this.systemChat(`🏺 ${this.L("Statt Geld in der Vitrine", "In the cabinet instead of money")}: ${curio.emoji} ${curio.name[this.lang]}`);
+    if (this.cabinet.filter((x) => curioOf(x.id)!.kind === curio.kind).length === CURIO.set) this.systemChat(`${CURIO_KINDS[curio.kind].emoji} ${CURIO_KINDS[curio.kind].perk[this.lang]}! ${CURIO_KINDS[curio.kind].text[this.lang]}.`);
+    this.touch();
+  }
+  /** The flea market opens with the shop. */
+  private openShop() {
+    this.phase = "shop";
+    for (const x of this.cabinet) this.prices[x.id] ??= Math.max(10, Math.round((x.worth * this.pick(CURIO.moods) * (curioOf(x.id)!.kind === this.wish ? CURIO.wish : 1)) / 10) * 10);
+  }
+  private onSell(p: Player, id: string) {
+    const at = this.cabinet.findIndex((x) => x.id === id);
+    const price = this.prices[id];
+    if (this.phase !== "shop" || at < 0 || !price) return;
+    this.cabinet.splice(at, 1);
+    delete this.prices[id];
+    this.wallet += price;
+    this.event({ kind: "curio", id, playerId: p.id, price });
+    this.systemChat(`🏺 ${this.L("Verkauft", "Sold")}: ${curioOf(id)!.emoji} ${curioOf(id)!.name[this.lang]}, +${price} Bro-Bucks`);
+    this.handOutSave();
     this.touch();
   }
 
@@ -3034,6 +3123,7 @@ export class GameEngine {
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
       pair: c.pair?.halves.map((h) => ({ id: h.persona.id, name: h.persona.name, avatar: h.persona.avatar, trust: c.outcome === "paid" ? 100 : clamp(h.trust + c.trust - c.pair!.shown, 0, 100), proof: h.mind.done.proof })),
+      trade: c.trade ? { id: c.trade.id, until: c.trade.until, taken: c.trade.taken } : undefined,
       suspect: this.has("detective") && !!c.persona.baiter,
       mottoUsed: [...c.mottoUsed],
       drifting: !c.ended && this.at("moon") && !this.finale && c.quiet >= (this.owned.includes("boots") ? MOON.graceBoots : MOON.grace),
@@ -3064,6 +3154,8 @@ export class GameEngine {
       bossLine: this.bossLine,
       review: this.review,
       owned: this.owned,
+      cabinet: this.cabinet.map((x) => ({ ...x, price: this.phase === "shop" ? (this.prices[x.id] ?? 0) : 0 })),
+      wish: this.wish,
       votes: this.votes,
       schemes: this.openSchemes,
       season: this.season,

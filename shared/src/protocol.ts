@@ -8,6 +8,7 @@ import type { HornId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
 import type { CourseId } from "./courses";
+import type { CurioKind } from "./curios";
 import type { Colour, DeviceModule, ManualPage } from "./repair";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
@@ -147,6 +148,8 @@ export interface CallView {
   duo: DuoView | null;
   /** On the moon: too quiet, the caller is floating away. */
   drifting: boolean;
+  /** The caller offers a curiosity instead of the money, until then. taken: it is in the cabinet now. */
+  trade?: { id: string; until: number; taken: boolean };
   /** Two callers on one line: both have to say yes. */
   pair?: { id: string; name: string; avatar: string; trust: number; proof: boolean }[];
   /** After the detective class: this one is a scambaiter. */
@@ -522,6 +525,10 @@ export interface RoomState {
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
+  /** The cabinet of curiosities; price: what Mrs Knickknack pays tonight (0 until the shop opens). */
+  cabinet: { id: string; worth: number; price: number }[];
+  /** What she is looking for today. */
+  wish: CurioKind;
   /** Training courses the team has taken, today's choice, and who voted for what. */
   courses: CourseId[];
   courseOffer: CourseId[];
@@ -627,6 +634,9 @@ export type ClientMsg =
   | { t: "toShop" }
   | { t: "vote"; itemId: string }
   | { t: "buy"; itemId: string }
+  /** The curiosity instead of the money; and in the shop: sell it. */
+  | { t: "trade"; callId: string }
+  | { t: "sell"; id: string }
   | { t: "nextDay" }
   /** After the finale: once more, on without end, or a new game. */
   | { t: "after"; what: "retry" | "endless" | "new" | BranchId }
@@ -641,6 +651,7 @@ export type GameEvent =
   | { kind: "missed"; name: string }
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
+  | { kind: "curio"; id: string; playerId: string; /** 0: put into the cabinet; otherwise sold for this. */ price: number }
   | { kind: "sabotage"; emoji: string; text: string }
   /** to: who gets to see it – "all", "crew" (all but the boss) or one player. */
   | { kind: "chief"; emoji: string; text: string; good: boolean; to: string }

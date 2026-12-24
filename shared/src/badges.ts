@@ -47,6 +47,9 @@ export const BADGES: Badge[] = [
   b("office", "gold", "branches", "🧳", 3, ["Dienstreise", "Beende je eine Schicht auf dem Mond, dem Schiff und dem Vulkan"], ["Business Trip", "Finish a shift on the moon, on the ship and on the volcano"]),
   b("office", "silver", "veteran", "🪑", 1, ["Inventar", "Beende Tag 7"], ["Part of the Furniture", "Finish day 7"]),
 
+  b("office", "silver", "curios", "🏺", 8, ["Museumsdirektor", "Holt acht verschiedene Kuriositäten in die Vitrine"], ["Museum Director", "Get eight different curiosities into the cabinet"]),
+  b("office", "gold", "flea", "👒", 1, ["Marktschreier", "Verkauft Frau Krimskrams ein Stück für 600 Bro-Bucks oder mehr"], ["Market Crier", "Sell Mrs Knickknack a piece for 600 Bro-Bucks or more"]),
+
   b("team", "silver", "roles", "🩺", 4, ["Das Ensemble", "Schliess Deals in allen vier Rollen beim Weiterverbinden ab"], ["The Ensemble", "Close deals in all four roles after being put through"]),
   b("team", "silver", "duos", "👯", 3, ["Zweistimmig", "Schliess drei Deals zu zweit am Telefon ab"], ["In Harmony", "Close three deals with two of you on the phone"]),
   b("team", "bronze", "horns", "📯", 50, ["Nervensäge", "Drück 50 Mal auf die Soundtafel"], ["Pain in the Ear", "Use the soundboard 50 times"]),
@@ -162,6 +165,9 @@ export class BadgeWatcher {
 
   event(e: GameEvent, me: string): Badge[] {
     if (e.kind === "horn" && e.playerId === me) this.bump("horns");
+    // the cabinet belongs to everybody
+    if (e.kind === "curio" && !e.price) this.add("curios", e.id);
+    if (e.kind === "curio" && e.price >= 600) this.bump("flea");
     if (e.kind === "poke" && e.playerId === me && e.id === "pigeon") this.bump("pigeon");
     return this.fresh();
   }
