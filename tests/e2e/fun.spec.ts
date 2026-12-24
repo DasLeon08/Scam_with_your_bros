@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLIENT, SERVER } from "../../playwright.config";
+import { HACK_KINDS } from "../../shared/src";
 import { hackAll } from "./hacker";
 
 const url = `${CLIENT}/?server=${encodeURIComponent(SERVER)}`;
@@ -35,7 +36,7 @@ test("alone: hack in the middle of your own call, and what you were typing is st
   expect(errors).toEqual([]);
 });
 
-test("a colleague plays through all seven minigames", async ({ browser }) => {
+test("a colleague plays through all ten minigames", async ({ browser }) => {
   const errors: string[] = [];
   const A = await (await browser.newContext()).newPage();
   const B = await (await browser.newContext()).newPage();
@@ -52,7 +53,7 @@ test("a colleague plays through all seven minigames", async ({ browser }) => {
   const kinds = new Set<string>();
   // by the clock, not by the number of steps: how many files there are depends on who calls
   const until = Date.now() + 65_000;
-  while (Date.now() < until && kinds.size < 7) {
+  while (Date.now() < until && kinds.size < HACK_KINDS.length) {
     // Leon takes whatever call there is and keeps it going
     if (await A.locator("[data-act=dismiss]").count()) await A.locator("[data-act=dismiss]").first().click({ timeout: 800 }).catch(() => {});
     if (await A.locator(".office [data-act=answer]").count()) await A.locator(".office [data-act=answer]").first().click({ timeout: 800 }).catch(() => {});
@@ -71,7 +72,7 @@ test("a colleague plays through all seven minigames", async ({ browser }) => {
     if (!(await A.locator("[data-act=hangup], [data-act=scheme]").count())) await B.waitForTimeout(500);
     if (await A.locator("#report").count()) break;
   }
-  expect([...kinds].sort()).toEqual(["cats", "codes", "feed", "icons", "memory", "password", "robot"]);
+  expect([...kinds].sort()).toEqual([...HACK_KINDS].sort());
   expect(errors).toEqual([]);
 });
 

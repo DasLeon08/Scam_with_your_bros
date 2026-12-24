@@ -24,10 +24,11 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    🩺 Dr. Dr. (für Fakten-Fans), 🛋️ das Trost-Telefon, 👔 die Chefetage oder 🎤 die Gewinnshow. Wer frei ist, hat
    12 Sekunden zum Übernehmen, solange läuft die Warteschleife. Passt die Rolle zum Anrufer, gibt es +10 Vertrauen
    und einen Bonus auf jeden guten Satz, passt sie gar nicht, sind es −8. Alleine verstellt man die eigene Stimme.
-4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt sieben Varianten,
+4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt zehn Varianten,
    und jede kommt einmal, bevor sich eine wiederholt: Codes der Reihe nach antippen, ähnliche Symbole finden, einen
    Zettel auswendig lernen, 🐭 Tiere mit ihrem Futter verbinden, 🐈 Katzen vom Bildschirm scheuchen (ohne die Hunde zu
-   wecken), 🕵️ ein Passwort aus drei Hinweisen finden und 🤖 beweisen, dass man kein Roboter ist. Ein Fehler kostet
+   wecken), 🕵️ ein Passwort aus drei Hinweisen finden, 🤖 beweisen, dass man kein Roboter ist, 🍪 aufdringliche Keks-Fenster
+   ablehnen, 🔌 im Kabelsalat dem richtigen Kabel folgen und 👉 einen Ladebalken bei 99 % anschubsen. Ein Fehler kostet
    2 Sekunden, beim Passwort 4. **Wer alleine spielt, hackt mitten im eigenen Anruf**, Praktikant Paul schaut solange zu.
    Die Regeln stehen in `server/src/hacks.ts`, die Inhalte in `shared/src/hackgames.ts`. Gefundene Infos (z. B. «Hamster heisst Sir Knabberton») bringen
    im Gespräch einen Vertrauensbonus.
@@ -424,7 +425,7 @@ Playwright-Tests, unter anderem:
 - **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
   dürfen in der Statistik keine Namen stehen.
 - **Büro-Ereignisse:** Computer und Handy fangen Scheine, verscheuchen die Taube und gratulieren dem Chef.
-- **Minispiele:** Ein Bot spielt alle sieben im Browser und nutzt nur, was auf dem Bildschirm steht.
+- **Minispiele:** Ein Bot spielt alle zehn im Browser und nutzt nur, was auf dem Bildschirm steht.
 - **Soundboard, Büro und Ton-Menü:** Beide Spieler hören und sehen dasselbe, Einstellungen bleiben gespeichert.
 - **Geführte erste Schicht:** Paul führt vom ersten Klingeln bis zum ersten Satz, und am zweiten Tag kommt Neues dazu.
 - **Spruch als Bild:** Der beste Satz lässt sich als PNG speichern.

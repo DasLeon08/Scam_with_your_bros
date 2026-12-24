@@ -1,10 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { FEED_PAIRS, HACK_KINDS, PASS_WORDS, ROBOT_TASKS, feedTap, type HackView } from "../../shared/src";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { COOKIE_WINDOWS, COOKIES, FEED_PAIRS, HACK_KINDS, LOADING, pointerAt, PASS_WORDS, ROBOT_TASKS, feedTap, type HackView } from "../../shared/src";
 import { newGame, tapGame } from "../../server/src/hacks";
 import { rightTap, wrongTap } from "../hacker";
 
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const view = (g: object) => g as HackView;
+
+/** The drawing needs a browser only for the language and the moving pointer. */
+let hackBody: typeof import("../../client/src/hack").hackBody;
+beforeAll(async () => {
+  vi.stubGlobal("document", { documentElement: {}, getElementById: () => null });
+  vi.stubGlobal("localStorage", { getItem: () => "de", setItem: () => {} });
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  ({ hackBody } = await import("../../client/src/hack"));
+});
 
 describe("the hacking minigames", () => {
   for (const kind of HACK_KINDS)
@@ -75,5 +84,55 @@ describe("the hacking minigames", () => {
     tapGame(g, right, random, "de", 0);
     expect(tapGame(g, right, random, "de", 0)).toBe("none");
     expect(tapGame(g, feedTap(1, right % 10), random, "de", 0)).toBe("none");
+  });
+
+  it("cookies: every window once, one clear no, and it is never the pretty button", () => {
+    expect(COOKIE_WINDOWS.length).toBeGreaterThan(COOKIES.rounds);
+    for (const lang of ["de", "en"] as const) {
+      const buttons = COOKIE_WINDOWS.flatMap((x) => [x.no[lang], ...x.yes[lang]]);
+      expect(new Set(buttons).size).toBe(buttons.length);
+      expect(new Set(COOKIE_WINDOWS.map((x) => x.ask[lang])).size).toBe(COOKIE_WINDOWS.length);
+    }
+    const random = seeded(8);
+    const g = newGame("cookies", random, "de", 0);
+    const seen = [g.task];
+    while (g.progress < g.steps) {
+      tapGame(g, rightTap(view(g)), random, "de", 0);
+      if (g.progress < g.steps) seen.push(g.task);
+    }
+    expect(new Set(seen).size).toBe(COOKIES.rounds);
+    const html = hackBody({ ...view(newGame("cookies", seeded(2), "en", 0)), result: null }, false);
+    expect(html.match(/class="cb-no"/g)).toHaveLength(1);
+    expect(html.match(/class="cb-big"/g)).toHaveLength(1);
+  });
+
+  it("cables: the drawn line really ends at the right plug, and no line covers another one", () => {
+    for (let seed = 1; seed < 120; seed++) {
+      const g = view(newGame("cables", seeded(seed), "de", 0));
+      const lines = [...hackBody({ ...g, result: null }, false).matchAll(/<path d="M([\d.]+) 100 ([^"]+)" stroke/g)].map((m) => ({ from: Number(m[1]), to: Number(m[2].trim().split(" ").at(-2)), way: m[2] }));
+      expect(lines).toHaveLength(5);
+      const at = (i: number) => (i + 0.5) * 20;
+      lines.forEach((l, d) => expect([l.from, l.to]).toEqual([at(d), at(g.links![d])]));
+      for (const row of g.sequence) expect([...row].sort().join("")).toBe("01234");
+      expect(g.links![Number(g.task)]).not.toBe(Number(g.task)); // not simply straight up
+    }
+  });
+
+  it("loading: the field gets smaller, the pointer goes back and forth and always crosses it", () => {
+    expect(LOADING.fields).toEqual([...LOADING.fields].sort((a, b) => b - a));
+    const way = 1000;
+    expect([0, way / 2, way, 1.5 * way, 2 * way].map((t) => pointerAt(t, way))).toEqual([0, 49, 98, 49, 0]);
+    for (let seed = 1; seed < 100; seed++) {
+      const random = seeded(seed);
+      const g = newGame("loading", random, "de", 0);
+      while (g.progress < g.steps) {
+        const [start, width, ms] = g.sequence.map(Number);
+        expect(start).toBeGreaterThan(3);
+        expect(start + width).toBeLessThan(LOADING.end - 3);
+        const inside = Array.from({ length: 2 * ms }, (_, t) => pointerAt(t, ms)).filter((x) => x >= start && x <= start + width).length;
+        expect(inside).toBeGreaterThan(300); // milliseconds per round trip
+        tapGame(g, start + Math.floor(width / 2), random, "de", 0);
+      }
+    }
   });
 });

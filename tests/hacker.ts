@@ -1,4 +1,4 @@
-import { FEED_PAIRS, PASS_WORDS, ROBOT_TASKS, feedTap, type HackView } from "../shared/src";
+import { COOKIE_WINDOWS, FEED_PAIRS, PASS_WORDS, ROBOT_TASKS, feedTap, type HackView } from "../shared/src";
 
 /** Plays any minigame with what's on the screen: the next right tap. */
 export function rightTap(h: HackView): number {
@@ -17,6 +17,14 @@ export function rightTap(h: HackView): number {
       const task = ROBOT_TASKS.find((t) => t.id === h.task)!;
       return h.grid.findIndex((x, i) => task.yes.includes(x) && !h.marked!.includes(i));
     }
+    case "cookies": {
+      const x = COOKIE_WINDOWS.find((y) => y.id === h.task)!;
+      return h.grid.findIndex((t) => t === x.no.de || t === x.no.en);
+    }
+    case "cables":
+      return h.links![Number(h.task)];
+    case "loading":
+      return Number(h.sequence[0]) + 1;
     default:
       return h.grid.indexOf(h.sequence[h.progress]);
   }
@@ -36,6 +44,11 @@ export function wrongTap(h: HackView): number {
       return rightTap(h) === 0 ? 1 : 0;
     case "robot":
       return h.grid.findIndex((x) => !ROBOT_TASKS.find((t) => t.id === h.task)!.yes.includes(x));
+    case "cookies":
+    case "cables":
+      return rightTap(h) === 0 ? 1 : 0;
+    case "loading":
+      return Number(h.sequence[0]) - 1;
     default:
       return h.grid.findIndex((x) => x !== h.sequence[h.progress]);
   }

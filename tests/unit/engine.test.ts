@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg } from "../../shared/src";
+import { HACK_KINDS, PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg } from "../../shared/src";
 import { SmartBrain, createMind, voiceOf } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 import { rightTap, wrongTap } from "../hacker";
@@ -407,7 +407,8 @@ describe("GameEngine", () => {
     const y = h.eng.join({ name: "Mia", color: "", hair: "" })!.id;
     await h.eng.handle(x, { t: "start" });
     const kinds: string[] = [];
-    for (let i = 0; i < 200 && kinds.length < 15; i++) {
+    const n = HACK_KINDS.length;
+    for (let i = 0; i < 300 && kinds.length < 2 * n + 1; i++) {
       h.advance(5000);
       const q = h.state().queue[0];
       if (!q) continue;
@@ -426,8 +427,8 @@ describe("GameEngine", () => {
       await h.eng.handle(x, { t: "hangup", callId: q.id });
     }
     expect(kinds[0]).toBe("codes");
-    expect(new Set(kinds.slice(1, 8)).size).toBe(7);
-    expect(new Set(kinds.slice(8, 15)).size).toBe(7);
+    expect(new Set(kinds.slice(1, n + 1)).size).toBe(n);
+    expect(new Set(kinds.slice(n + 1, 2 * n + 1)).size).toBe(n);
     expect(kinds.some((k, i) => k === kinds[i + 1])).toBe(false);
   });
 

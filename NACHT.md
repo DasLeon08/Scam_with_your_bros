@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-9. **💻 Drei neue Minispiele:** Cookie-Hölle, Kabelsalat und der Ladebalken bei 99 %.
 10. **🐈 Anrufer mit eigener Mechanik:** eine Katze, die nur miaut, ein Herr aus dem Jahr 1890, ein beleidigtes Navi.
 11. **🕵️ Die Inspektion:** Das Amt kommt vorbei. 40 Sekunden lang tut das ganze Büro so, als wäre es ein Blumenladen.
 12. **📻 Radio Gurr:** Taube Gudrun moderiert und kommentiert, was in eurer Schicht wirklich passiert ist.
@@ -39,6 +38,8 @@ es, ohne etwas zu lesen?
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
 - **🌙 Nach Feierabend** · nach Tag 2 und 4 passiert im Büro etwas Absurdes (15 Abende). Das Team stimmt ab, die Folgen gelten
   für die nächste Schicht. *Ausprobieren: Tag 2 beenden.*
+- **💻 Drei neue Minispiele** · Cookie-Hölle (Fenster ablehnen, der schönste Knopf ist immer der falsche), Kabelsalat (dem
+  Kabel mit den Augen folgen) und Ladebalken 99 % (im richtigen Moment schubsen). Es sind jetzt zehn.
 
 ## Runden für Fehler, Tempo und Handy
 

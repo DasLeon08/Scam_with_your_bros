@@ -1,5 +1,5 @@
 /** The hacking minigames: how each one starts, and what a tap does. All of them are played by tapping things. */
-import { CATS, FEED_PAIRS, HACK_ICONS, PASS_ROUNDS, PASS_WORDS, ROBOT, ROBOT_TASKS, RULES, type HackKind, type HackView, type Lang, type PassKind } from "@bros/shared";
+import { CABLES, CATS, COOKIES, COOKIE_WINDOWS, LOADING, FEED_PAIRS, HACK_ICONS, PASS_ROUNDS, PASS_WORDS, ROBOT, ROBOT_TASKS, RULES, type HackKind, type HackView, type Lang, type PassKind } from "@bros/shared";
 
 type Random = () => number;
 /** The part of a hack that belongs to the minigame. */
@@ -29,6 +29,12 @@ export function newGame(kind: HackKind, random: Random, lang: Lang, now: number)
       return { ...base, ...passRound(random, lang), steps: PASS_ROUNDS };
     case "robot":
       return { ...base, ...robotRound(random), steps: ROBOT.yes * ROBOT.rounds };
+    case "cookies":
+      return { ...base, ...cookieRound(random, lang, []), steps: COOKIES.rounds };
+    case "cables":
+      return { ...base, ...cableRound(random), steps: CABLES.rounds };
+    case "loading":
+      return { ...base, ...loadingRound(random, 0), steps: LOADING.fields.length };
     default: {
       const all = kind === "icons" ? [...new Set(HACK_ICONS)] : Array.from({ length: 256 }, (_, i) => i.toString(16).toUpperCase().padStart(2, "0"));
       const grid = shuffle(random, all).slice(0, RULES.hackGrid);
@@ -53,6 +59,27 @@ const fits = (text: string, h: NonNullable<HackGame["hints"]>, lang: Lang) =>
 function robotRound(random: Random, not?: string): Pick<HackGame, "grid" | "task" | "marked"> {
   const task = shuffle(random, ROBOT_TASKS.filter((t) => t.id !== not))[0];
   return { task: task.id, marked: [], grid: shuffle(random, [...shuffle(random, task.yes).slice(0, ROBOT.yes), ...shuffle(random, task.no).slice(0, ROBOT.tiles - ROBOT.yes)]) };
+}
+
+/** The next window that hasn't been open yet. */
+function cookieRound(random: Random, lang: Lang, seen: number[]): Pick<HackGame, "grid" | "task" | "marked"> {
+  const i = shuffle(random, COOKIE_WINDOWS.map((_, n) => n).filter((n) => !seen.includes(n)))[0];
+  const x = COOKIE_WINDOWS[i];
+  return { task: x.id, marked: [...seen, i], grid: shuffle(random, [x.no[lang], ...x.yes[lang]]) };
+}
+
+/** Five cables from the devices (below) through two rows of knots to the plugs (above). Straight up would be too easy. */
+function cableRound(random: Random): Pick<HackGame, "grid" | "food" | "links" | "sequence" | "task"> {
+  const row = Array.from({ length: CABLES.wires }, (_, i) => i);
+  const links = shuffle(random, row);
+  const crooked = row.filter((i) => links[i] !== i);
+  if (crooked.length < 3) return cableRound(random);
+  return { grid: row.map((i) => String(i + 1)), food: shuffle(random, CABLES.devices).slice(0, CABLES.wires), links, sequence: [shuffle(random, row).join(""), shuffle(random, row).join("")], task: String(crooked[Math.floor(random() * crooked.length)]) };
+}
+
+function loadingRound(random: Random, n: number): Pick<HackGame, "sequence"> {
+  const width = LOADING.fields[n];
+  return { sequence: [6 + Math.floor(random() * (LOADING.end - width - 12)), width, LOADING.speed[n]].map(String) };
 }
 
 /** Seconds a mistake costs; guessing passwords must not pay off. */
@@ -89,6 +116,23 @@ export function tapGame(h: HackGame, index: number, random: Random, lang: Lang, 
       h.marked = [...h.marked!, index];
       if (h.marked.length === ROBOT.yes && h.progress + 1 < h.steps) Object.assign(h, robotRound(random, h.task));
       break;
+    case "cookies":
+      if (h.grid[index] === undefined) return "none";
+      if (h.grid[index] !== COOKIE_WINDOWS.find((x) => x.id === h.task)!.no[lang]) return "miss";
+      if (h.progress + 1 < h.steps) Object.assign(h, cookieRound(random, lang, h.marked!));
+      break;
+    case "cables":
+      if (h.grid[index] === undefined) return "none";
+      if (h.links![Number(h.task)] !== index) return "miss";
+      if (h.progress + 1 < h.steps) Object.assign(h, cableRound(random));
+      break;
+    case "loading": {
+      if (index > LOADING.end) return "none";
+      const [start, width] = h.sequence.map(Number);
+      if (index < start || index > start + width) return "miss";
+      if (h.progress + 1 < h.steps) Object.assign(h, loadingRound(random, h.progress + 1));
+      break;
+    }
     default:
       if (h.grid[index] === undefined) return "none";
       if (h.grid[index] !== h.sequence[h.progress]) {

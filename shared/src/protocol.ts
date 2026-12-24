@@ -450,7 +450,7 @@ export interface Happening {
 }
 
 /** codes: tap them in order · icons: the same with look-alike symbols · memory: the order disappears. */
-export type HackKind = "codes" | "icons" | "memory" | "feed" | "cats" | "password" | "robot";
+export type HackKind = "codes" | "icons" | "memory" | "feed" | "cats" | "password" | "robot" | "cookies" | "cables" | "loading";
 
 export interface HackView {
   callId: string;
@@ -471,7 +471,11 @@ export interface HackView {
   links?: number[];
   /** password: what is known about the right one. */
   hints?: PassHints;
-  /** robot: what to look for (id of a task), and what is marked already. */
+  /**
+   * robot: what to look for (id of a task), and what is marked already.
+   * cookies: which window is open (id), and which ones have been. cables: the device whose cable is wanted.
+   * cables: links = device → plug, sequence = the way through the tangle; loading: sequence = start, width and speed of the green field.
+   */
   task?: string;
   marked?: number[];
 }

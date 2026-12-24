@@ -81,7 +81,7 @@ import { duoBar, duoSentences, roleChoice } from "./duo";
 import { showEvent } from "./events";
 import { showCard } from "./card";
 import { closeHint, firstShift, guideShiftDone, guided, hint, knows, startGuide, stopGuide } from "./guide";
-import { hackBody, hackHint, hackLines, pickFeed } from "./hack";
+import { hackBody, hackHint, hackLines, pickFeed, pushAt } from "./hack";
 import { musicOn, setTune, toggleMusic, type Tune } from "./music";
 import { lineOf, office, officeKey, pokeThing } from "./office";
 import { horns, isMuted, sfx, toggleMute } from "./sound";
@@ -2443,6 +2443,13 @@ stage.addEventListener("click", async (e) => {
         input.value = v.slice(0, 120);
         if (!phone) input.focus();
       }
+      break;
+    }
+    case "push": {
+      const h = myHack();
+      if (!h || h.result) break;
+      sfx.tap();
+      send({ t: "tap", index: pushAt(h) });
       break;
     }
     case "tap":
