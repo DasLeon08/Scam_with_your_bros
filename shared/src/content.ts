@@ -87,6 +87,8 @@ export interface Persona {
   };
   /** The big client of the finale. */
   big?: BigClient;
+  /** Two on one line (see pairs.ts): both halves, what they shout at each other, and sentences that please both. */
+  pair?: { halves: Persona[]; bicker: string[][]; almost: string[][]; tips: string[] };
 }
 
 export const PERSONAS: Persona[] = [
@@ -775,7 +777,11 @@ export const BIG_DEAL = 400;
 export const TASK = { fast: 75, pickup: 10, trust: 90, calls: 3, early: (15 - 9) / (17 - 9) };
 
 /** "Oma Lotte Löffel" → "Lotte", "Prof. Dr. Balduin Knopf" → "Balduin", "Bro Bernd" → "Bernd". */
-export const shortName = (name: string) => name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Baron von |Baron |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
+export const shortName = (name: string): string => {
+  // two on one line: "Hilde und Horst Streithahn" → "Hilde & Horst"
+  const [, a, b] = name.match(/^(\S+) (?:und|and) (\S+)/) ?? [];
+  return a && b ? `${a} & ${b}` : name.replace(/^(Prof\. Dr\. |Herr |Frau |Oma |Graf |Tante |DJ |Bro |Mr\. |Granny |Count |Auntie |Direktor |Director |Baron von |Baron |Butler |Kapitänin |Captain |Königin |Queen |Botschafter |Ambassador )/, "").split(" ")[0];
+};
 
 /** The finale: one caller for the whole team. More of them are in clients.ts. */
 const DONNER: Persona = {

@@ -37,6 +37,12 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   neuling: { pitch: 1.15, rate: 1.1 },
   konfetti: { pitch: 1.9, rate: 1.2 },
   amor: { pitch: 1.25, rate: 0.85 },
+  streithahn: { pitch: 1.1, rate: 0.95 },
+  hilde: { pitch: 1.3, rate: 0.95 },
+  horst: { pitch: 0.65, rate: 1.05 },
+  drache: { pitch: 0.9, rate: 1 },
+  funk: { pitch: 1.45, rate: 0.85 },
+  flamm: { pitch: 0.45, rate: 1.15 },
 };
 
 let on = (() => {
@@ -87,13 +93,13 @@ function speakable(text: string): string {
 }
 
 /** Reads a caller's line; a new line cuts off the old one. */
-export function speak(personaId: string, text: string, lang: Lang = "de") {
+export function speak(personaId: string, text: string, lang: Lang = "de", after = false) {
   const s = synth();
   if (!s || !on || isMuted()) return;
   const words = speakable(text);
   if (!words) return;
   try {
-    s.cancel();
+    if (!after) s.cancel(); // after: once the one before has finished (two on one line)
     const u = new SpeechSynthesisUtterance(words);
     const v = VOICES[personaId] ?? { pitch: 1, rate: 1 };
     u.lang = lang === "en" ? "en-GB" : "de-DE";

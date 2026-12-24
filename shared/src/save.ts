@@ -7,6 +7,7 @@ import { normalizeCode } from "./codes";
 import { PERSONAS, SCHEMES, SHOP } from "./content";
 import { isLang, type Lang } from "./lang";
 import { COURSE, isCourse, type CourseId } from "./courses";
+import { PAIRS } from "./pairs";
 import { isDifficulty, type Difficulty } from "./difficulty";
 import type { BestLine, PlayerStats } from "./protocol";
 import { FINALE, RULES } from "./rules";
@@ -73,7 +74,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     owned: [...new Set(list(s.owned, 50).filter((id): id is string => SHOP.some((x) => x.id === id)))],
     history: list(s.history, 30).map((x) => ({ day: int(obj(x).day, 1, 9999), stars: int(obj(x).stars, 1, 5), bucks: int(obj(x).bucks, 0, 9_999_999), quota: int(obj(x).quota, 1, 9_999_999) })),
     known: Object.fromEntries(
-      PERSONAS.flatMap((p) => {
+      [...PERSONAS, ...PAIRS.de].flatMap((p) => {
         const k = obj(obj(s.known)[p.id]);
         return k.mood === "happy" || k.mood === "angry" ? [[p.id, { mood: k.mood, sold: list(k.sold, 12).filter(isScheme) }]] : [];
       }),

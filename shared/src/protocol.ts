@@ -63,6 +63,8 @@ export interface QueueItem {
   story: boolean;
   /** After the detective class: this one is a scambaiter. */
   suspect?: boolean;
+  /** Two callers on one line. */
+  pair?: boolean;
 }
 
 export interface CallMsg {
@@ -72,6 +74,8 @@ export interface CallMsg {
   as?: string;
   /** Part of a story, not of the sales talk. */
   story?: boolean;
+  /** Which of the two is speaking (double calls). */
+  half?: number;
   text: string;
   delta?: number;
   /** What the caller made of the player's message: "+ Problem erklärt", "− Druck kommt nicht an". */
@@ -141,6 +145,8 @@ export interface CallView {
   duo: DuoView | null;
   /** On the moon: too quiet, the caller is floating away. */
   drifting: boolean;
+  /** Two callers on one line: both have to say yes. */
+  pair?: { id: string; name: string; avatar: string; trust: number; proof: boolean }[];
   /** After the detective class: this one is a scambaiter. */
   suspect?: boolean;
   /** Rhymes, animals … that already counted for the motto in this call. */

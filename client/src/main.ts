@@ -409,7 +409,8 @@ function listen(next: RoomState) {
     }
     const fresh = voiced.messages.filter((m) => m.from === "caller" && m.at > heard.lastAt);
     if (fresh.length) {
-      speak(voiced.personaId, fresh.map((m) => m.text).join(" "), next.lang);
+      if (voiced.pair) fresh.forEach((m, i) => speak(voiced.pair![m.half ?? 0].id, m.text, next.lang, i > 0));
+      else speak(voiced.personaId, fresh.map((m) => m.text).join(" "), next.lang);
       if (voiceOn() && !hinted("voice")) toast(L("🗣️ Die Anrufer sprechen laut. Ausschalten mit 🗣️ oben.", "🗣️ The callers talk out loud. Turn it off with 🗣️ at the top."));
     }
     heard.lastAt = Math.max(heard.lastAt, latest);
@@ -836,7 +837,7 @@ function chairRow(players: number) {
 const OS: Record<string, [string, string]> = {
   gustav: ["GrummelOS 3.1", "GrumbleOS 3.1"], kiki: ["GlitzerOS ✨", "GlitterOS ✨"], balduin: ["KnopfDOS 6.0", "ButtonDOS 6.0"], wilma: ["TurboSchneck XP", "TurboSnail XP"],
   lotte: ["OmaOS 98", "GrannyOS 98"], ronny: ["GainzOS 💪", "GainzOS 💪"], bluemchen: ["BlümchenOS", "FlowerOS"], paragraf: ["Stempel-DOS 4.2", "Stamp-DOS 4.2"],
-  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
+  zwirbel: ["SchlossOS Edel", "CastleOS Noble"], dezibel: ["BassOS 180", "BassOS 180"], teekanne: ["TeeOS 1.0", "TeaOS 1.0"], bargeld: ["GoldOS 24 Karat", "GoldOS 24 carat"], warteschleife: ["WarteOS (lädt…)", "HoldOS (loading…)"], neuling: ["NeuOS Testversion", "NewOS Trial"], konfetti: ["KonfettiOS 🎊", "ConfettiOS 🎊"], streithahn: ["ZankOS für zwei", "SquabbleOS for two"], drache: ["HortOS 900", "HoardOS 900"], zisch: ["FunkenOS (nicht zünden)", "SparkOS (do not ignite)"], amor: ["HerzOS 3001", "HeartOS 3001"], donner: ["VulkanOS Platin", "VolcanoOS Platinum"], arie: ["OperOS Tremolo", "OperaOS Tremolo"], blubb: ["ZorpOS 7", "ZorpOS 7"], regina: ["KronOS III", "CrownOS III"],
   vesper: ["GruftOS 1612", "CryptOS 1612"], blechbert: ["ReimOS 2.0", "RhymeOS 2.0"], buh: ["SpukOS BETA", "SpookOS BETA"], kompass: ["KajütOS Nord", "CabinOS North"], yeti: ["SchneeOS (privat)", "SnowOS (private)"], rentier: ["StallOS 24.12", "StableOS 24.12"],
 };
 
@@ -1088,8 +1089,8 @@ function trustBar(trust: number, h = 26) {
 }
 
 /** VIP and how the caller remembers us. */
-function callerBadges(c: { vip: boolean; regular: "happy" | "angry" | null; story?: unknown; suspect?: boolean }) {
-  return `${c.suspect ? `<span class="chip tag-sus" title="${L("Der Detektivkurs hat sich gelohnt: Das ist ein Scambaiter", "The detective class paid off: this is a scambaiter")}">🔎 ${L("Verdächtig", "Suspicious")}</span>` : ""}${c.story ? `<span class="chip story" title="${L("Braucht euren Rat: Eine Geschichte geht weiter", "Needs your advice: a story goes on")}">💬 ${L("Braucht Rat", "Needs advice")}</span>` : ""}${c.vip ? `<span class="chip vip" title="${L("Zahlt doppelt, ist aber schwerer zu überzeugen", "Pays double, but is harder to convince")}">👑 VIP</span>` : ""}${
+function callerBadges(c: { pair?: unknown; vip: boolean; regular: "happy" | "angry" | null; story?: unknown; suspect?: boolean }) {
+  return `${c.pair ? `<span class="chip vip" title="${L("Zwei in einer Leitung: Beide müssen Ja sagen, dann zahlen sie doppelt", "Two on one line: both have to say yes, then they pay double")}">👥 ${L("Zahlt doppelt", "Pays double")}</span>` : ""}${c.suspect ? `<span class="chip tag-sus" title="${L("Der Detektivkurs hat sich gelohnt: Das ist ein Scambaiter", "The detective class paid off: this is a scambaiter")}">🔎 ${L("Verdächtig", "Suspicious")}</span>` : ""}${c.story ? `<span class="chip story" title="${L("Braucht euren Rat: Eine Geschichte geht weiter", "Needs your advice: a story goes on")}">💬 ${L("Braucht Rat", "Needs advice")}</span>` : ""}${c.vip ? `<span class="chip vip" title="${L("Zahlt doppelt, ist aber schwerer zu überzeugen", "Pays double, but is harder to convince")}">👑 VIP</span>` : ""}${
     c.regular === "happy" ? `<span class="chip happy" title="${L("Hat schon bei euch gekauft", "Has bought from you before")}">${L("💚 Stammkunde", "💚 Regular")}</span>` : c.regular === "angry" ? `<span class="chip angry" title="${L("Hat letztes Mal aufgelegt", "Hung up last time")}">${L("💢 Noch sauer", "💢 Still angry")}</span>` : ""
   }`;
 }
@@ -1125,15 +1126,21 @@ function mottoLive() {
   el.setAttribute("aria-label", `${el.title} ${ok ? L("Eingehalten!", "Followed!") : ""}`);
 }
 
+/** Who is asking: of two on one line the one who still has to be convinced. */
+const asker = (c: CallView) => c.pair?.find((h) => !h.proof)?.name ?? [...(c.pair ?? [])].sort((a, b) => a.trust - b.trust)[0]?.name ?? first(c.name);
+/** Two on one line: everybody has to be convinced in their own way. */
+const pairBars = (c: CallView) => `<div class="pairbars">${c.pair!.map((h) => `<div><span>${art.caller(h.avatar, 30)}</span><div><small><b>${esc(h.name)}</b>${h.proof ? ` <i title="${L("Überzeugt", "Convinced")}">✔</i>` : ""} ${Math.round(h.trust)} %</small>${trustBar(h.trust)}</div></div>`).join("")}</div>`;
+
 function callerCard(c: CallView) {
   const persona = world().persona(c.personaId);
   const revealed = c.outcome === "baited" && persona?.baiter;
   return `<div class="panel caller ${c.drifting ? "drifting" : ""}">
     <div class="portrait" style="background:${revealed ? "#2f2a45" : c.bg}">${art.caller(c.avatar, 112, !!revealed)}${c.ended ? "" : `<span class="chip ring" style="background:var(--mint)">● Live</span>`}</div>
     <div><h2>${esc(revealed ? persona!.baiter!.realName : c.name)}</h2><div class="sub">${esc(revealed ? persona!.baiter!.realTagline : c.tagline)}</div></div>
+    ${c.pair ? pairBars(c) : ""}
     <div class="traits">${callerBadges(c)}${c.traits.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-    <div class="trust-l"><span>${L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
-    ${trustBar(c.trust)}
+    ${c.pair ? "" : `<div class="trust-l"><span>${L("Vertrauen</span><span>", "Trust</span><span>")}${Math.round(c.trust)} %</span></div>
+    ${trustBar(c.trust)}`}
     <div class="sub">${L("Stimmung", "Mood")}: <b>${esc(c.mood)}</b>${!onCall(c, me) ? ` · ${L("am Telefon", "on the phone")}: <b>${esc(player(c.playerId)?.name ?? "?")}</b>` : ""}</div>
     ${c.intel.map((i) => `<div class="intel ${i.used ? "used" : ""}"><b>🔓 ${L("Intel von", "Intel from")} ${esc(i.by)}${i.used ? L(" · benutzt", " · used") : ""}</b>${esc(i.label)}</div>`).join("")}
     ${c.hiddenIntel > 0 ? `<div class="sub">💻 ${L(`Auf dem PC sind noch ${c.hiddenIntel} Datei${c.hiddenIntel === 1 ? "" : "en"} versteckt.`, `${c.hiddenIntel} more file${c.hiddenIntel === 1 ? "" : "s"} hidden on the PC.`)}</div>` : ""}
@@ -1400,7 +1407,7 @@ function updateCall(c: CallView) {
   const steps = c.stages
     .map((st) => `<span class="step ${st.done ? "done" : st.current ? "now" : ""}">${st.done ? "✔" : st.current ? "▶" : "·"} ${esc(st.label)}${st.id === "proof" && st.current ? ` ${c.proof[0]}/${c.proof[1]}` : ""}</span>`)
     .join("") + (c.role ? `<span class="step role">${c.role.emoji} ${esc(c.role.title)}</span>` : "");
-  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span><div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
+  $("#call-h")!.innerHTML = `<span style="font-size:26px">${sc.emoji}</span><div style="min-width:0"><div class="display">${L("Masche", "Scheme")}: ${qu(esc(sc.title))}</div><div class="stepbar">${steps}</div></div><span class="timer">⏳ <span data-ends="${c.endsAt}"></span></span>${c.pair ? `<div class="ph-pair">${pairBars(c)}</div>` : `<div class="ph-trust">${trustBar(c.trust, 16)}<b>${Math.round(c.trust)} %</b></div>`}${S?.finale ? `<div class="ph-mood">${S.finale.mood.emoji} <b>${esc(S.finale.mood.label)}:</b> ${esc(S.finale.mood.hint)}<br>${esc(S.finale.trick)}</div>` : inWave() ? `<div class="ph-mood alert">🌊 ${L("WELLE! Jeder Satz zählt doppelt", "WAVE! Every sentence counts double")}</div>` : c.drifting ? `<div class="ph-mood alert">🎈 ${esc(first(c.name))} ${L("schwebt davon! Sag etwas!", "is floating away! Say something!")}</div>` : S?.eruptsAt ? `<div class="ph-mood heatline"><span>🌋 <span data-heat></span></span><div class="heat"><i></i></div>${coolButton()}</div>` : ""}`;
   $("#duo-bar")!.innerHTML = duoBar(c, me, nameOf);
   const box = $("#msgs")!;
   const fresh = !guided() && !c.messages.some((m) => m.from === "player") && (meP()?.stats.calls ?? 0) < 2;
@@ -1408,7 +1415,7 @@ function updateCall(c: CallView) {
     ? `<div class="coach"><b>${L(`👋 So geht's`, `👋 How it works`)}</b><span>${L(`${esc(first(c.name))} will der Reihe nach wissen: <b>Wer?</b> → <b>Was?</b> → <b>Beweis</b> → <b>Preis</b> → <b>Deal</b>. Stell dich zuerst vor.`, `${esc(first(c.name))} wants to know, one after the other: <b>Who?</b> → <b>What?</b> → <b>Proof</b> → <b>Price</b> → <b>Deal</b>. Introduce yourself first.`)}</span><span>${L(`Klick einen 💬-Vorschlag oder schreib selbst. <span class="kbd">Enter</span> sendet. Unter deiner Nachricht siehst du, was ankam.`, `Click a 💬 suggestion or write your own. <span class="kbd">Enter</span> sends. Below your message you see what worked.`)}</span></div>`
     : "";
   box.innerHTML = coach + c.messages.map((m) => msgHtml(c, m)).join("");
-  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}` : `<span class="concern">🎯 ${esc(first(c.name))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
+  $("#typing")!.innerHTML = c.thinking ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}` : `<span class="concern">🎯 ${esc(asker(c))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
   const tips = c.whispers
     .filter((w) => !w.used)
     .slice(-2)
@@ -1483,7 +1490,7 @@ function updateListen(c: CallView) {
   box.dataset.call = c.id;
   $("#typing")!.innerHTML = c.thinking
     ? `${esc(first(c.name))} ${L("denkt nach…", "is thinking…")}`
-    : `<span class="concern">🎯 ${esc(first(c.name))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
+    : `<span class="concern">🎯 ${esc(asker(c))} ${L("will wissen", "wants to know")}: <b>${qu(esc(c.concern))}</b></span>`;
   const mine = c.whispers.filter((w) => w.playerId === me);
   $("#tips-sent")!.innerHTML = mine.length
     ? mine.map((w) => `<span class="${w.used ? "used" : ""}">${w.used ? "✔" : "🤫"} ${esc(w.text)}</span>`).join("")
@@ -1508,7 +1515,8 @@ let sayTimer = 0;
 function msgHtml(c: CallView, m: CallView["messages"][number]) {
   if (m.from === "system") return `<div class="msg sysm">${esc(m.text)}</div>`;
   if (m.from === "caller") {
-    return `<div class="msg"><span>${art.caller(c.avatar, 36, c.outcome === "baited")}</span><div class="bubble ${m.story ? "story" : ""}"><span class="who">${esc(first(c.name))}${m.story ? " 💬" : ""}</span>${esc(m.text)}</div></div>`;
+    const half = m.half === undefined ? undefined : c.pair?.[m.half];
+    return `<div class="msg ${m.half === 1 ? "second" : ""}"><span>${art.caller(half?.avatar ?? c.avatar, 36, c.outcome === "baited")}</span><div class="bubble ${m.story ? "story" : ""}"><span class="who">${esc(half?.name ?? first(c.name))}${m.story ? " 💬" : ""}</span>${esc(m.text)}</div></div>`;
   }
   const p = player(m.playerId);
   const paul = m.playerId === "paul";
@@ -1660,7 +1668,7 @@ function showCareer() {
   if (!box) return;
   const p = progress();
   const w = pack(uiLang());
-  const album = [...w.personas, ...w.clients];
+  const album = [...w.personas, ...w.pairs, ...w.clients];
   const secrets = album.reduce((n, x) => n + x.intel.length, 0);
   const how = (h: (typeof HATS)[number]) => (h.level ? `${L("Stufe", "Level")} ${h.level}` : ({ expose: L("Enttarne einen Scambaiter", "Expose a scambaiter"), finale: L("Gewinne das Finale", "Win the finale"), mole: L("Entkomme als Maulwurf", "Get away as the mole"), xmas: L("Weihnachts-Schicht", "Christmas shift"), newyear: L("Silvester-Schicht", "New Year's shift"), invent: L("Verkauf eine perfekte Erfindung", "Sell a perfect invention"), story: L("Erreiche ein grosses Ende", "Reach a big ending"), swap: L("Gewinne einen Rollentausch", "Win a role swap"), post: L("Stille Post: die meisten Herzen", "Pass it on: most hearts"), repair: L("Notdienst: alle Geräte gerettet", "Repairs: every appliance saved"), boss: L("Sei einmal der Chef", "Be the boss once"), streak: L("3 Tage in Folge", "3 days in a row"), moon: L("Finale auf dem Mond", "Finale on the moon"), ship: L("Finale auf dem Schiff", "Finale on the ship"), volcano: L("Finale im Vulkan", "Finale in the volcano"), fasnacht: L("Fasnachts-Schicht", "Carnival shift"), valentine: L("Valentins-Schicht", "Valentine's shift") })[h.deed!]);
   const hats = () => `

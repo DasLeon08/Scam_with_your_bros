@@ -145,7 +145,27 @@ const neuling = (w: number, reveal = "") =>
        <path d="M74 36 L90 22" stroke-width="7"/><path d="M74 36 L90 22" stroke="#ffc63b" stroke-width="3.500"/>
        <g transform="translate(60,78)"><rect x="0" y="0" width="28" height="18" rx="2" fill="#fff"/><text x="14" y="13" font-size="11" font-family="Lilita" text-anchor="middle" stroke="none" fill="${INK}">BODO</text></g>`}`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling };
+/** Two on one line: each head on its own, and both together. */
+const hildeHead = `<circle cx="50" cy="48" r="24" fill="#f7d4ba"/><path d="M24 46 Q20 16 50 15 Q80 16 76 46 Q70 30 50 32 Q30 30 24 46Z" fill="#b9b4c9"/><circle cx="30" cy="24" r="8" fill="#b9b4c9"/><circle cx="50" cy="17" r="9" fill="#b9b4c9"/><circle cx="70" cy="24" r="8" fill="#b9b4c9"/>
+  <path d="M30 44 L46 47 M70 44 L54 47" stroke-width="3"/><circle cx="40" cy="51" r="7.500" fill="#fff" fill-opacity=".6"/><circle cx="60" cy="51" r="7.500" fill="#fff" fill-opacity=".6"/><path d="M47.500 51 H52.500" stroke-width="2.500"/>${dot(40, 52, 2.4)}${dot(60, 52, 2.4)}<path d="M41 65 Q50 61 59 65" fill="none"/>`;
+const horstHead = `<circle cx="50" cy="48" r="25" fill="#f3c19a"/><path d="M26 40 Q24 34 30 32 M74 40 Q76 34 70 32" fill="none" stroke="#8a8a96" stroke-width="6"/><path d="M34 46 q6 -5 11 0 M55 46 q6 -5 11 0" fill="none" stroke-width="3.500"/>
+  <ellipse cx="50" cy="55" rx="7" ry="5.500" fill="#ff9a86"/><path d="M34 62 Q42 56 50 61 Q58 56 66 62 Q58 68 50 64 Q42 68 34 62Z" fill="#8a8a96"/><path d="M40 68 Q50 78 60 68Z" fill="#8c1c2e"/>`;
+const hilde = (w: number) => S(w, `<path d="M12 100 Q16 76 50 74 Q84 76 88 100Z" fill="#6b8fd6"/><path d="M38 77 L50 86 L62 77" fill="#fff"/>${hildeHead}`);
+const horst = (w: number) => S(w, `<path d="M10 100 Q14 76 50 74 Q86 76 90 100Z" fill="#d94f4f"/><path d="M28 80 V100 M46 78 V100 M64 79 V100 M80 84 V100" stroke="#fff" stroke-width="3"/>${horstHead}`);
+const streithahn = (w: number) =>
+  S(w, `<g transform="translate(-6,14) scale(.68)"><path d="M12 124 V100 Q16 76 50 74 Q84 76 88 100 V124Z" fill="#6b8fd6"/>${hildeHead}</g><g transform="translate(40,12) scale(.7)"><path d="M10 126 V100 Q14 76 50 74 Q86 76 90 100 V126Z" fill="#d94f4f"/><path d="M28 80 V126 M46 78 V126 M64 79 V126 M80 84 V126" stroke="#fff" stroke-width="3"/>${horstHead}</g><path d="M46 14 l5 -9 -1 7 6 -1 -7 10 1 -7Z" fill="#ffc63b" stroke-width="2"/>`);
+const dragonHead = (skin: string, belly: string, angry: boolean) =>
+  `<path d="M30 30 Q22 12 30 4 Q36 14 42 22 M70 30 Q78 12 70 4 Q64 14 58 22" fill="#fff4dc"/><path d="M22 48 Q20 20 50 20 Q80 20 78 48 Q82 62 72 70 Q62 80 50 80 Q38 80 28 70 Q18 62 22 48Z" fill="${skin}"/><path d="M44 20 L50 8 L56 20" fill="${belly}"/><path d="M30 60 Q50 50 70 60 Q72 76 50 78 Q28 76 30 60Z" fill="${belly}"/>${dot(43, 62, 2.2)}${dot(57, 62, 2.2)}
+  <ellipse cx="38" cy="43" rx="7.500" ry="8.500" fill="#fff"/><ellipse cx="62" cy="43" rx="7.500" ry="8.500" fill="#fff"/><ellipse cx="39" cy="45" rx="2.200" ry="5" fill="${INK}" stroke="none"/><ellipse cx="61" cy="45" rx="2.200" ry="5" fill="${INK}" stroke="none"/>
+  ${angry ? `<path d="M28 33 L46 39 M72 33 L54 39" stroke-width="4.500"/><path d="M38 70 H62" fill="none"/><path d="M42 70 l3 6 3 -6 M52 70 l3 6 3 -6" fill="#fff" stroke-width="2"/>` : `<path d="M29 36 Q37 29 45 33 M71 36 Q63 29 55 33" fill="none" stroke-width="3"/><path d="M43 71 Q50 67 57 71" fill="none"/>`}`;
+const funk = (w: number) => S(w, `<path d="M34 100 Q32 80 40 74 H60 Q68 80 66 100Z" fill="#5bc9a0"/>${dragonHead("#5bc9a0", "#d6f5e6", false)}`);
+const flamm = (w: number) => S(w, `<path d="M34 100 Q32 80 40 74 H60 Q68 80 66 100Z" fill="#ff7a4d"/>${dragonHead("#ff7a4d", "#ffe0b8", true)}<path d="M84 64 Q94 56 90 46 Q100 56 96 68 Q92 76 84 72Z" fill="#ffc63b"/>`);
+const drache = (w: number) =>
+  S(w, `<path d="M14 100 Q10 84 28 78 L36 64 M86 100 Q90 84 72 78 L64 64" fill="none"/><path d="M8 100 Q10 74 34 72 Q50 84 66 72 Q90 74 92 100Z" fill="#8fb37a"/><path d="M34 100 Q36 84 50 84 Q64 84 66 100Z" fill="#fff4dc"/>
+  <path d="M22 78 Q16 60 26 48 L40 52 Q36 66 42 80Z" fill="#5bc9a0"/><path d="M78 78 Q84 60 74 48 L60 52 Q64 66 58 80Z" fill="#ff7a4d"/>
+  <g transform="translate(-4,6) scale(.56)">${dragonHead("#5bc9a0", "#d6f5e6", false)}</g><g transform="translate(48,2) scale(.56)">${dragonHead("#ff7a4d", "#ffe0b8", true)}</g>`);
+
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

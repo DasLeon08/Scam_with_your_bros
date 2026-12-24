@@ -1501,3 +1501,17 @@ body.at-volcano { background-color: #4a1f2a; background-image: linear-gradient(r
 .phone .post .msgs { min-height: 300px; max-height: 56vh; }
 .phone .po-trust { grid-column: 1 / -1; }
 .phone .po-heart { padding: 10px 6px; }
+
+/* two callers on one line */
+.pairbars { display: grid; gap: 5px; }
+.pairbars > div { display: flex; align-items: center; gap: 7px; }
+.pairbars > div > span { line-height: 0; flex: none; }
+.pairbars > div > div { flex: 1; min-width: 0; }
+.pairbars small { display: flex; gap: 5px; font-size: 12.5px; font-weight: 800; }
+.pairbars small i { font-style: normal; color: #0c8a63; font-weight: 900; margin-right: auto; }
+.pairbars small b:last-child { margin-right: auto; }
+.pairbars .bar { height: 15px; }
+.phone .ph-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.ph-pair { display: none; }
+.phone .ph-pair .pairbars { display: contents; }
+.phone .ph-pair .pairbars > div > span svg { width: 26px; height: 26px; }

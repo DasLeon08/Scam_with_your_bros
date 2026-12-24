@@ -129,6 +129,11 @@ Gesprächs-Algorithmus und zahlt oder legt auf. Wer eine zugeteilte Zutat («Fla
 Herzen wählen alle den besten Satz, den es am Schluss auch als Bild gibt. Alleine schreibt Praktikant Paul mit; er springt
 auch ein, wenn jemand trödelt. Texte: `shared/src/post.ts`, Ablauf: `server/src/post.ts`, Bildschirm: `client/src/post.ts`.
 
+**👥 Zwei in einer Leitung (ab Tag 3).** Einmal pro Schicht ruft ein Paar an: Hilde und Horst Streithahn oder der
+zweiköpfige Drache Funk und Flamm. Jede Hälfte hat einen eigenen Vertrauensbalken und einen eigenen Geschmack, und was die
+eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
+`shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
+
 **🕳️ Der Maulwurf (ab 3 Spielern, der Host schaltet ihn in der Lobby ein):** Jede Schicht arbeitet einer heimlich für
 die Scambaiter. An seinem Schreibtisch hat er 3 Störungen (4 ab 6 Spielern): Panflöte in der Leitung eines Kollegen,
 Neustart der Firewall oder ein gezogenes Kabel. Zu jeder Störung sehen alle, wer in dem Moment **nicht** am Telefon war.
@@ -391,6 +396,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Doppelanruf:** zwei Vertrauensbalken, zwei Meinungen, doppeltes Geld.
 - **Stille Post:** Computer und Handy schreiben zwei Geschichten blind, hören zu, verteilen Herzen.
 - **Notdienst:** Computer und Handy reparieren zusammen Geräte, jedes der fünf Module wird wirklich bedient.
 - **Fortbildung:** Zwei Browser stimmen ab, die Karte gilt am nächsten Tag.

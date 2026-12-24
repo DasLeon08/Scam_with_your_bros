@@ -2,6 +2,7 @@
 import { BIG_CLIENTS, BIG_SCHEMES, INTERN, MISSIONS, PERSONAS, SCHEMES, SHOP, type MissionDef, type Persona, type Scheme, type ShopItem } from "./content";
 import { EN } from "./content.en";
 import type { Lang } from "./lang";
+import { PAIRS } from "./pairs";
 import { ROLES, type Role } from "./roles";
 import { BOSS, HAPPENINGS } from "./rules";
 import { customScheme } from "./workshop";
@@ -16,6 +17,8 @@ export interface HappeningText {
 export interface Pack {
   lang: Lang;
   personas: Persona[];
+  /** Two callers on one line. */
+  pairs: Persona[];
   schemes: Scheme[];
   shop: ShopItem[];
   missions: MissionDef[];
@@ -35,7 +38,7 @@ type Texts = Omit<Pack, "persona" | "scheme" | "item">;
 
 const make = (t: Texts): Pack => ({
   ...t,
-  persona: (id) => t.personas.find((p) => p.id === id) ?? t.clients.find((p) => p.id === id),
+  persona: (id) => t.personas.find((p) => p.id === id) ?? t.clients.find((p) => p.id === id) ?? t.pairs.find((p) => p.id === id),
   scheme: (id) => t.schemes.find((s) => s.id === id) ?? t.bigSchemes.find((s) => s.id === id) ?? customScheme(id, t.lang),
   item: (id) => t.shop.find((s) => s.id === id),
 });
@@ -61,10 +64,11 @@ function english(p: Persona, w: (typeof EN.personas)[string]): Persona {
 }
 
 const PACKS: Record<Lang, Pack> = {
-  de: make({ lang: "de", personas: PERSONAS, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, clients: BIG_CLIENTS, bigSchemes: BIG_SCHEMES, roles: ROLES.de }),
+  de: make({ lang: "de", personas: PERSONAS, pairs: PAIRS.de, schemes: SCHEMES, shop: SHOP, missions: MISSIONS, intern: INTERN, boss: BOSS, happenings: HAPPENINGS, clients: BIG_CLIENTS, bigSchemes: BIG_SCHEMES, roles: ROLES.de }),
   en: make({
     lang: "en",
     personas: PERSONAS.map((p) => english(p, EN.personas[p.id])),
+    pairs: PAIRS.en,
     schemes: over(SCHEMES, EN.schemes),
     shop: over(SHOP, EN.shop),
     missions: over(MISSIONS, EN.missions),
