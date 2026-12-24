@@ -99,6 +99,10 @@ es, ohne etwas zu lesen?
   Madame Murmel (ab Tag 6) sagt voraus, welche Wörter du gleich sagst. *Bei ihr «Dingsbums» ausprobieren.*
 - **🔴 Der rote Knopf** · aus «Brunos Wette» entstanden: Am fünften Tag jeder Woche wettet Bruno, dass ihr einen roten Knopf
   nicht in Ruhe lassen könnt. Acht Streiche, wenn doch jemand drückt. *Drück ihn. Du willst es doch auch.*
+- **Runde nach 40:** 840 Zufallsschichten sowie 2100 Flüge und Lieder mit kommenden und gehenden Spielern, ohne Absturz.
+  Flug und Karaoke laufen auch auf einem vierfach gebremsten Handy flüssig (die Schärfe passt sich an). Gefunden und behoben:
+  Allein war Tag 1 etwas schwerer als in 2.5, weil die Hotline schon am ersten Tag kommen konnte (jetzt ab Tag 2), Kaufknöpfe
+  im Möbel-Tab waren verdeckt, eine Schicht konnte durch zwei Abzüge null Sekunden dauern, und ein Test hing vom Zufall ab.
 
 ## Runden für Fehler, Tempo und Handy
 

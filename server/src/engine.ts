@@ -3404,7 +3404,8 @@ export class GameEngine {
     const count = Math.max(1, (seconds >= 300 ? 3 : 2) + this.hard.events) + (this.kind === "chaos" ? CALENDAR.events : 0);
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
-    const away = (id: HappeningId) => (!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake");
+    // and on the very first day nobody has to deal with a talking menu
+    const away = (id: HappeningId) => ((!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake")) || (id === "hotline" && !this.daily && this.day < HOTLINE.fromDay);
     for (let i = 0; i < count; i++) {
       if (!this.events.some((id) => !away(id) && !plan.some((x) => x.id === id))) this.events = [...this.events, ...(Object.keys(this.world.happenings) as HappeningId[])];
       const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));

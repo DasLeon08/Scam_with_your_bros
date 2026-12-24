@@ -5,6 +5,8 @@
 import type { Lang } from "./lang";
 
 export const HOTLINE = {
+  /** Not on the very first day. */
+  fromDay: 2,
   steps: 5,
   /** Seconds until the line repairs itself; never more than this share of a shift. */
   seconds: 80,
