@@ -1496,6 +1496,7 @@ export class GameEngine {
     const call = this.activeCallOf(p, callId);
     const scheme = this.world.scheme(schemeId);
     if (!call || call.schemeId || !scheme || (!this.openSchemes.includes(scheme.id) && !isCustom(scheme.id))) return;
+    call.play = undefined; // whoever picks a scheme has told them who we are
     call.schemeId = scheme.id;
     const memory = this.known.get(call.persona.id);
     const again = !!memory?.sold.includes(scheme.id);

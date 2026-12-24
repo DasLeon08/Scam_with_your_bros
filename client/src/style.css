@@ -2013,3 +2013,10 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 .phone .ph-row { gap: 4px; }
 .phone .ph-row button { width: 36px; height: 42px; font-size: 20px; border-width: 2.5px; }
 @media (prefers-reduced-motion: reduce) { .ph-flash.go { animation: none; } }
+
+/* fun for the time in the lobby */
+.staff-fun { margin-left: auto; display: flex; gap: 8px; }
+.rv-tools { margin-left: auto; display: flex; flex-direction: column; gap: 5px; }
+.phone .rv-tools { flex-direction: row; }
+.phone .staff-fun .lbl { display: none; }
+.phone .staff-fun { gap: 6px; }

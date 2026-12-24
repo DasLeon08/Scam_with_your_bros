@@ -87,6 +87,11 @@ es, ohne etwas zu lesen?
   Masche ohne Text (wurde schon vorher abgefangen, jetzt sauber behoben und als fester Test dabei). Kalender, Rückblick und
   Gesten brauchen auf dem gebremsten Handy 3 bis 6 % Rechenzeit. Fragezeichen und Chat-Knöpfe sind auf kleinen Handys grösser.
 
+- **Nach 25 Features:** 400 ganze Zufallsspiele mit Hotline, Verwählten, Anrufbeantworter und Fotos, ohne Absturz. Die
+  Schwierigkeit am ersten Tag ist gleich wie in 2.5. Neue Ansichten brauchen auf dem gebremsten Handy höchstens 6 %
+  Rechenzeit. In der Lobby war der Knopf 🚪 aus der Reihe gerutscht: Teamfoto und Warteschleife stehen jetzt beschriftet bei
+  der Belegschaft.
+
 ## Fragen an Leon
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
