@@ -5,7 +5,7 @@
  */
 export type StatEvent =
   | { e: "start"; mode: string; players: number; phones: number; lang: string; again: boolean }
-  | { e: "day"; mode: string; level: string; day: number; branch: string; players: number; stars: number; share: number; calls: number; wins: number; hangups: number; hacks: number; duos: number; motto: string; mottos: number; secs: number }
+  | { e: "day"; mode: string; level: string; day: number; branch: string; players: number; stars: number; share: number; calls: number; wins: number; hangups: number; hacks: number; duos: number; motto: string; mottos: number; courses: string; secs: number }
   | { e: "finale"; client: string; branch: string; week: number; won: boolean; players: number }
   | { e: "swap"; rounds: number; players: number }
   /** Everybody has left: where the game stood. */

@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-2. **🎓 Fortbildungen:** Nach jeder Schicht eine von drei Karten wählen, gratis, aber mit Haken. So wird jedes Spiel anders.
 3. **🧰 Technischer Notdienst:** Neuer Modus ab 2 Bros. Einer sieht das kaputte Gerät eines Kunden, die anderen haben nur das
    Handbuch. Man muss miteinander reden. Alleine liest Paul das Handbuch vor.
 4. **📜 Stille Post:** Kurzer Modus ab 2 Bros. Jeder schreibt einen Satz und sieht nur den letzten davor. Am Schluss hört ein
@@ -32,6 +31,8 @@ es, ohne etwas zu lesen?
 
 - **🗓️ Motto des Tages** · ab Tag 2 eine von elf Regeln fürs Reden (reimen, nur Fragen, ohne «U» …). Der runde Knopf neben
   dem Eingabefeld leuchtet, sobald es passt. *Ausprobieren: Tag 1 beenden, Tag 2 starten.*
+- **🎓 Fortbildungen** · nach jeder Schicht eine von drei Karten (16 insgesamt), jede mit einem Haken. Das Team stimmt in der
+  Bewertung oder im Shop ab. Gemessen: Keine Karte ist übermächtig (0,65 bis 0,87 der Quote, ohne Karte 0,71).
 
 ## Fragen an Leon
 

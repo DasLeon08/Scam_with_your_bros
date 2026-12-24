@@ -1,4 +1,8 @@
 import {
+  COURSE,
+  isCourse,
+  offerCourses,
+  type CourseId,
   mottoCheck,
   mottoDef,
   mottoText,
@@ -192,6 +196,9 @@ interface Call {
   /** When it was picked up, and whether the caller already loved us once (daily task). */
   since: number;
   loved: boolean;
+  /** Cold start: the first bad sentence is over. Breathing class: the deep breath is used up. */
+  stumbled: boolean;
+  breathed: boolean;
   /** What already counted for the motto: rhymes, animals … */
   mottoUsed: Set<string>;
   /** On the moon: seconds nobody has said anything. */
@@ -287,7 +294,7 @@ export class GameEngine {
   private schemes: string[] = SCHEMES.filter((s) => !s.shop && !s.season).map((s) => s.id);
   private nextSpawnAt = 0;
   private spawned = 0;
-  private baiterSpawned = false;
+  private baiters = 0;
   private seq = 0;
   private dirty = false;
   private happening: Happening | null = null;
@@ -298,7 +305,7 @@ export class GameEngine {
   private plan: { at: number; id: HappeningId }[] = [];
   /** Callers remember Bros Inc. for the whole game. */
   private known = new Map<string, { mood: Regular; sold: string[] }>();
-  private vipSpawned = false;
+  private vips = 0;
   private lastBaiter = "";
   private mission: { def: MissionDef; goal: number; reward: number; progress: number; done: boolean } | null = null;
   private soldToday = new Set<string>();
@@ -323,6 +330,13 @@ export class GameEngine {
   /** The motto of the day (from the second day on), and how often it was followed. */
   private motto: Motto | null = null;
   private lastMotto = "";
+  /** Training courses, the choice after today's shift, and the votes. */
+  private courses: CourseId[] = [];
+  private courseOffer: CourseId[] = [];
+  private courseVotes = new Map<string, CourseId>();
+  /** "On a roll": until when everybody is happy, or down. */
+  private hotUntil = 0;
+  private coldUntil = 0;
   private mottoHits = 0;
   private startedAt = 0;
   private most = 0;
@@ -403,6 +417,10 @@ export class GameEngine {
   private get hard() {
     return DIFFICULTY[this.daily ? "normal" : this.difficulty];
   }
+  /** The shift of the day is the same for everybody, so nobody is trained there. */
+  private has(id: CourseId) {
+    return !this.daily && this.courses.includes(id);
+  }
   /** Is the office there right now? The shift of the day is always at home. */
   private at(branch: BranchId) {
     return this.branch === branch && !this.daily;
@@ -424,7 +442,7 @@ export class GameEngine {
     return !!this.chief && p.id === this.chiefId;
   }
   private get shiftSeconds() {
-    return this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds);
+    return (this.io.daySecondsOverride ?? (this.daily ? DAILY.seconds : this.daySeconds)) + (this.has("nightowl") ? COURSE.nightSeconds : 0);
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
@@ -549,6 +567,12 @@ export class GameEngine {
         break;
       case "cool":
         this.onCool(p);
+        break;
+      case "course":
+        if ((this.phase !== "review" && this.phase !== "shop") || this.daily) break;
+        if (msg.id === "") this.courseVotes.delete(id);
+        else if (isCourse(msg.id) && this.courseOffer.includes(msg.id)) this.courseVotes.set(id, msg.id);
+        this.touch();
         break;
       case "week":
         p.week = cleanWeek(msg.week, dateOf(this.io.now())) ?? p.week;
@@ -698,6 +722,7 @@ export class GameEngine {
         break;
       case "nextDay":
         if (host && (this.phase === "review" || this.phase === "shop") && this.day > 0 && !this.daily) {
+          this.takeCourse();
           if (this.finaleNext) this.startFinale();
           else {
             this.day++;
@@ -735,7 +760,7 @@ export class GameEngine {
   /* ---------------- day flow ---------------- */
 
   private quotaOf(day: number) {
-    return Math.round((quotaFor(day, this.crewSize, this.daily ? DAILY.seconds : this.daySeconds) * this.hard.quota * (this.owned.includes("portrait") && !this.daily ? FURNITURE.portrait : 1)) / 50) * 50;
+    return Math.round((quotaFor(day, this.crewSize, this.daily ? DAILY.seconds : this.daySeconds) * this.hard.quota * (this.owned.includes("portrait") && !this.daily ? FURNITURE.portrait : 1) * (this.has("nightowl") ? COURSE.nightQuota : 1)) / 50) * 50;
   }
 
   private startDay() {
@@ -756,8 +781,8 @@ export class GameEngine {
     this.calls = [];
     this.hacks.clear();
     this.spawned = 0;
-    this.baiterSpawned = false;
-    this.vipSpawned = false;
+    this.baiters = this.vips = 0;
+    this.hotUntil = this.coldUntil = 0;
     this.soldToday.clear();
     this.intern = null;
     this.season = this.io.season?.() ?? null;
@@ -926,8 +951,12 @@ export class GameEngine {
       chief: chief ? { playerId: chief.id, name: chief.name, orders: this.chief!.done, bestId: verdict?.best?.id ?? "" } : undefined,
       daily: this.daily ? { date: this.daily.date, team: this.crewSize, calls: this.outcomes } : undefined,
     };
-    if (!this.daily) this.wallet += this.bucks;
-    this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, motto: this.motto?.id ?? "", mottos: this.mottoHits, secs: this.shiftSeconds });
+    if (!this.daily) {
+      this.wallet += this.bucks;
+      this.courseOffer = offerCourses(this.courses, () => this.io.random());
+      this.courseVotes.clear();
+    }
+    this.io.stat?.({ e: "day", mode: this.mode, level: this.daily ? "normal" : this.difficulty, day: this.day, branch: this.branch, players: this.connectedCount, stars, share: Math.round((this.bucks / Math.max(1, this.quota)) * 100), calls: total("calls"), wins: total("wins"), hangups: total("hangups"), hacks: total("hacks"), duos: this.duos, motto: this.motto?.id ?? "", mottos: this.mottoHits, courses: this.courses.join(), secs: this.shiftSeconds });
     this.chief = null;
     this.phase = "review";
     this.handOutSave();
@@ -968,7 +997,7 @@ export class GameEngine {
       if (now >= this.nextSpawnAt && this.queue.length < (this.alone ? RULES.soloQueue : RULES.maxQueue)) {
         this.spawnCaller();
         const players = Math.max(1, this.crewSize);
-        this.nextSpawnAt = now + (RULES.spawnEvery * 1000 * 2) / players;
+        this.nextSpawnAt = now + ((RULES.spawnEvery * 1000 * 2) / players) * (this.has("patience") ? COURSE.patienceSpawn : 1);
       }
       for (const c of this.calls) {
         const second = this.players.get(c.duo?.id ?? "");
@@ -1034,7 +1063,7 @@ export class GameEngine {
     const baiters = this.world.personas.filter((p) => p.baiter && !busy.has(p.id) && p.id !== this.lastBaiter);
     const baiter = baiters.length ? this.pick(baiters) : undefined;
     let persona: Persona | undefined;
-    if (baiter && !this.baiterSpawned && this.spawned >= 2 && (this.spawned >= 5 || this.io.random() < 0.35)) persona = baiter;
+    if (baiter && this.baiters < (this.has("detective") ? 2 : 1) && this.spawned >= 2 + this.baiters * 3 && (this.spawned >= 5 + this.baiters * 3 || this.io.random() < 0.35)) persona = baiter;
     // the guest of the season calls once per shift, early on
     else if (guest && this.spawned >= 1 && (this.spawned >= 3 || this.io.random() < 0.5)) persona = guest;
     else {
@@ -1054,20 +1083,21 @@ export class GameEngine {
     }
     if (!persona) return;
     if (persona.baiter) {
-      this.baiterSpawned = true;
+      this.baiters++;
       this.lastBaiter = persona.id;
     }
     if (persona.season) this.seasonSpawned = true;
     this.spawned++;
-    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && !this.vipSpawned && this.day >= 2 && this.spawned >= 3;
-    if (vip) this.vipSpawned = true;
+    const vip = this.daily ? this.spawned === this.daily.vip + 1 && !persona.baiter : !persona.baiter && this.vips < (this.has("vipclub") ? 2 : 1) && this.day >= 2 && this.spawned >= 3 + this.vips * 2;
+    if (vip) this.vips++;
     this.queue.push({
       id: `c${++this.seq}`,
       personaId: persona.id,
       name: persona.name,
       tagline: persona.tagline,
       avatar: persona.avatar,
-      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * 1000,
+      expiresAt: now + ((this.alone ? RULES.soloQueueWait : RULES.queueWait) + (this.owned.includes("orchestra") ? UPGRADES.orchestraWait : 0)) * (this.has("patience") ? COURSE.patience : 1) * 1000,
+      suspect: this.has("detective") && !!persona.baiter,
       vip,
       since: now,
       regular: this.known.get(persona.id)?.mood ?? null,
@@ -1089,7 +1119,7 @@ export class GameEngine {
     const now = this.io.now();
     const bonus = this.owned.includes("headset") ? RULES.headsetBonus : 0;
     // later days: callers start a little more suspicious
-    const harder = Math.min(12, (this.day - 1) * 4) + (q.vip && !this.owned.includes("carpet") ? RULES.vipPenalty : 0);
+    const harder = Math.min(12, (this.day - 1) * 4) + (q.vip && !this.owned.includes("carpet") ? RULES.vipPenalty : 0) + (q.vip && this.has("vipclub") ? COURSE.vipTrust : 0) + (this.has("greedy") ? COURSE.greedyTrust : 0) - (this.has("coldcall") ? COURSE.coldcall : 0);
     const regular = this.known.get(persona.id)?.mood ?? null;
     const files = this.owned.includes("files");
     const memory = regular === "happy" ? RULES.regularBonus + (files ? FURNITURE.files : 0) : regular === "angry" ? -RULES.regularBonus / (files ? 2 : 1) : 0;
@@ -1108,7 +1138,7 @@ export class GameEngine {
       trust: clamp(persona.startTrust + bonus - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
-      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds) * 1000,
+      endsAt: now + (RULES.callSeconds + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0)) * 1000,
       ended: false,
       endedAt: 0,
       turns: 0,
@@ -1125,6 +1155,8 @@ export class GameEngine {
       since: now,
       loved: false,
       mottoUsed: new Set(),
+      stumbled: false,
+      breathed: false,
     });
     p.callId = q.id;
     if (now - q.since <= TASK.pickup * 1000) this.advance("pickup");
@@ -1185,7 +1217,7 @@ export class GameEngine {
     const badge = call.intel.find((i) => persona.intel.find((x) => x.id === i.id)?.exposes);
     if (persona.baiter && badge && persona.intel.find((x) => x.id === badge.id)!.keywords.some((k) => lower.includes(k))) {
       call.messages.push({ from: "caller", text: this.pick(persona.baiter.exposed), at: now });
-      const bonus = 50;
+      const bonus = this.has("detective") ? COURSE.expose : 50;
       call.amount = bonus;
       this.bucks += bonus;
       p.stats.bucks += bonus;
@@ -1227,9 +1259,17 @@ export class GameEngine {
 
     let delta = reply.delta;
     if (delta < 0) delta = Math.round(delta * (this.owned.includes("cactus") ? RULES.cactusFactor : 1) * this.hard.bad);
-    delta += bonus;
     const extra: string[] = [];
-    if (intelHit) extra.push(this.L("+ Intel genutzt", "+ used intel"));
+    if (delta < 0 && this.has("coldcall") && !call.stumbled) {
+      call.stumbled = true;
+      delta *= 2;
+      extra.push(this.L("− gestolpert 🧊", "− stumbled 🧊"));
+    }
+    delta += bonus;
+    if (intelHit) {
+      if (this.has("nerd")) delta += COURSE.nerd;
+      extra.push(this.has("nerd") ? this.L("+ Intel genutzt 🤓", "+ used intel 🤓") : this.L("+ Intel genutzt", "+ used intel"));
+    }
     if (tip) {
       delta += this.owned.includes("radio") ? UPGRADES.radioTipBonus : RULES.tipBonus;
       extra.push(`+ ${this.L("Tipp von", "tip from")} ${tip.name}`);
@@ -1265,7 +1305,29 @@ export class GameEngine {
       delta += EVENTS.trust;
       extra.push(this.happening.id === "hiccup" ? this.L("+ süsser Schluckauf 🤭", "+ cute hiccups 🤭") : this.L("+ trotzdem verstanden 🔁", "+ understood it anyway 🔁"));
     }
-    if (reply.laughs) {
+    if (this.has("sweet") && reply.landed?.includes("flatter")) {
+      delta += COURSE.sweet;
+      extra.push(this.L("+ Süssholz 🍯", "+ sweet talk 🍯"));
+    }
+    if (this.has("sweet") && reply.flopped?.includes("rude")) delta -= COURSE.sweetRude;
+    if (this.has("joker") && reply.landed?.includes("joke")) {
+      delta += COURSE.joker;
+      extra.push(this.L("+ Clown-Diplom 🤡", "+ clown diploma 🤡"));
+    } else if (this.has("joker") && reply.flopped?.includes("joke")) {
+      delta -= COURSE.joker;
+      extra.push(this.L("− kein Clown-Typ 🤡", "− not a clown person 🤡"));
+    }
+    if (this.has("rush") && !this.finale) {
+      const now = this.io.now();
+      if (now < this.hotUntil) {
+        delta += COURSE.rush;
+        extra.push(this.L("+ Siegesrausch 🔥", "+ on a roll 🔥"));
+      } else if (now < this.coldUntil) {
+        delta -= COURSE.rushDown;
+        extra.push(this.L("− Katerstimmung", "− feeling down"));
+      }
+    }
+    if (reply.landed?.includes("joke")) {
       this.advance("jokes");
       if (this.owned.includes("disco")) {
         delta += FURNITURE.disco;
@@ -1279,9 +1341,9 @@ export class GameEngine {
         if (key) call.mottoUsed.add(key);
         this.mottoHits++;
         p.mottos++;
-        delta += trust;
+        delta += trust * (this.has("rhetoric") ? COURSE.rhetoric : 1);
         extra.push(`+ ${name[this.lang]} ${emoji}`);
-      }
+      } else if (this.has("rhetoric")) delta -= COURSE.rhetoricMiss;
     }
     if (this.happening?.id === "coffee") {
       delta += 3;
@@ -1304,6 +1366,12 @@ export class GameEngine {
     if (delta > (this.best?.delta ?? 0) && !this.daily) this.best = line;
     if (delta > (this.dayBest?.delta ?? 0)) this.dayBest = line;
     call.trust = clamp(call.trust + delta, 0, 100);
+    if (this.has("zen") && !call.breathed && !this.finale && (call.trust <= 0 || reply.hangUp)) {
+      call.breathed = true;
+      call.trust = Math.max(call.trust, COURSE.zenTrust);
+      reply.hangUp = false;
+      call.messages.push(this.sys(`🧘 ${persona.name} ${this.L("atmet tief durch und bleibt dran.", "takes a deep breath and stays on the line.")}`));
+    }
     if (call.trust >= TASK.trust && !call.loved && !persona.baiter) {
       call.loved = true;
       this.advance("trust");
@@ -1327,7 +1395,7 @@ export class GameEngine {
       this.deals++;
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
-      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay);
+      const factor = (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
@@ -1350,6 +1418,7 @@ export class GameEngine {
       this.soldToday.add(scheme.id);
       this.advance("deals");
       this.advance("combo");
+      if (this.has("rush")) this.hotUntil = at + COURSE.rushSeconds * 1000;
       if (at - call.since <= TASK.fast * 1000) this.advance("fast");
       if (isCustom(scheme.id)) this.advance("invent");
       if (second) this.advance("duo");
@@ -1376,6 +1445,31 @@ export class GameEngine {
     this.flush();
   }
 
+  /** What the training courses change about the price of a deal. */
+  private coursePay(call: Call, at: number) {
+    if (this.finale) return 1;
+    const left = this.dayEndsAt - at;
+    const gone = this.shiftSeconds * 1000 - left;
+    return (
+      (this.has("greedy") ? COURSE.greedyPay : 1) *
+      (this.has("zen") ? COURSE.zenPay : 1) *
+      (this.has("insurance") ? COURSE.insurancePay : 1) *
+      (this.has("speed") && at - call.since <= COURSE.speedSeconds * 1000 ? COURSE.speedPay : 1) *
+      (this.has("sprint") ? (left <= COURSE.sprintSeconds * 1000 ? COURSE.sprintPay : gone <= COURSE.sprintSeconds * 1000 ? COURSE.sprintSlow : 1) : 1)
+    );
+  }
+
+  /** The course with the most votes is taken (a tie is decided by lot); without a vote there is none. */
+  private takeCourse() {
+    const count = new Map<CourseId, number>();
+    for (const [id, c] of this.courseVotes) if (this.players.get(id)?.connected && this.courseOffer.includes(c)) count.set(c, (count.get(c) ?? 0) + 1);
+    const most = Math.max(0, ...count.values());
+    const winner = most ? this.pick([...count].filter(([, n]) => n === most).map(([c]) => c)) : null;
+    if (winner) this.courses.push(winner);
+    this.courseOffer = [];
+    this.courseVotes.clear();
+  }
+
   private endCall(call: Call, outcome: CallOutcome, quiet = false) {
     call.ended = true;
     call.thinking = false;
@@ -1384,6 +1478,13 @@ export class GameEngine {
     call.endedAt = this.io.now();
     call.outcome = outcome;
     if (outcome !== "dropped") this.outcomes.push(outcome);
+    if (outcome === "hangup" || outcome === "timeout") {
+      if (this.has("rush")) this.coldUntil = this.io.now() + COURSE.rushSeconds * 1000;
+      if (this.has("insurance") && !this.finale) {
+        this.bucks += COURSE.insurance;
+        call.messages.push(this.sys(`🛟 ${this.L("Die Versicherung zahlt", "The insurance pays")} ${COURSE.insurance} Bro-Bucks.`));
+      }
+    }
     // "in a row": somebody hung up, so it starts again
     if ((outcome === "hangup" || outcome === "timeout") && this.mission?.def.id === "combo" && !this.mission.done) this.mission.progress = 0;
     this.remember(call, outcome);
@@ -1635,13 +1736,14 @@ export class GameEngine {
   }
 
   private putThrough(call: Call, p: Player, { def, title }: { def: Role; title: string }) {
-    const fit = roleFit(def.id, call.persona.id);
+    const usual = roleFit(def.id, call.persona.id);
+    const fit = usual === "bad" && this.has("mime") ? "ok" : usual;
     call.role = { def, title, fit, playerId: p.id, spoken: false };
     // the new voice introduces itself with its role
     call.mind.playerName = p.name;
-    const tube = this.owned.includes("tube") ? FURNITURE.tube : 0;
+    const tube = (this.owned.includes("tube") ? FURNITURE.tube : 0) - (this.has("mime") ? COURSE.mimeHold : 0);
     call.trust = clamp(call.trust + HANDOVER[fit] + tube, 5, 100);
-    if (tube) call.messages.push(this.sys(`📮 ${this.L("Schwupp, per Rohrpost", "Whoosh, by pneumatic post")}: +${tube}`));
+    if (this.owned.includes("tube")) call.messages.push(this.sys(`📮 ${this.L("Schwupp, per Rohrpost", "Whoosh, by pneumatic post")}: +${FURNITURE.tube}`));
     call.messages.push(this.sys(`🔀 ${p.name} ${this.L("übernimmt als", "takes over as")} ${def.emoji} ${title} (${HANDOVER[fit] > 0 ? "+" : "−"}${Math.abs(HANDOVER[fit])})`));
     const lines = TRANSFER_LINES[this.lang === "en" ? "en" : voiceOf(call.persona.id).du ? "du" : "sie"][fit];
     call.messages.push({ from: "caller", text: this.pick(lines).replace("{role}", title), at: this.io.now() });
@@ -1731,6 +1833,8 @@ export class GameEngine {
       weeks: this.ending && !this.ending.won ? this.weeks - 1 : this.weeks,
       branch: this.branch,
       difficulty: this.difficulty,
+      courses: this.courses,
+      courseOffer: this.courseOffer,
       best: this.best,
       totals: [...crew.map((p) => ({ name: p.name, stats: { ...p.total } })), ...[...this.oldTotals].map(([name, stats]) => ({ name, stats }))].slice(0, 16),
     };
@@ -1765,6 +1869,9 @@ export class GameEngine {
     this.weeks = s.weeks;
     this.branch = s.branch;
     this.difficulty = s.difficulty;
+    this.courses = s.courses;
+    this.courseOffer = s.courseOffer.length ? s.courseOffer : offerCourses(s.courses, () => this.io.random());
+    this.courseVotes.clear();
     this.best = s.best;
     this.votes = {};
     this.oldTotals = new Map(s.totals.map((x) => [x.name, x.stats]));
@@ -1801,6 +1908,9 @@ export class GameEngine {
     this.news = [];
     this.paper = [];
     this.weeks = 0;
+    this.courses = [];
+    this.courseOffer = [];
+    this.courseVotes.clear();
     this.branch = "office";
     this.resumed = false;
     this.bossLine = this.pick(this.world.boss.lobby);
@@ -2346,6 +2456,8 @@ export class GameEngine {
       since: now,
       loved: true,
       mottoUsed: new Set(),
+      stumbled: false,
+      breathed: false,
     };
     this.calls.push(call);
     talker.callId = call.id;
@@ -2511,7 +2623,7 @@ export class GameEngine {
     const cur = this.hacks.get(p.id);
     if (cur && cur.result === null) return;
     const now = this.io.now();
-    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0);
+    const secs = RULES.hackSeconds + (this.owned.includes("coffee") ? RULES.hackCoffeeBonus : 0) - (this.has("nerd") ? COURSE.nerdLess : 0);
     this.hacks.set(p.id, { ...newGame(this.nextGame(p), () => this.io.random(), this.lang, now), callId, playerId: p.id, endsAt: now + secs * 1000, result: null, closeAt: 0 });
     this.touch();
   }
@@ -2736,6 +2848,7 @@ export class GameEngine {
       summary: c.ended ? summarize(c.mind) : undefined,
       whispers: c.whispers,
       duo: c.duo && { id: c.duo.id, role: c.duo.role, last: c.duo.last, harmony: c.duo.harmony },
+      suspect: this.has("detective") && !!c.persona.baiter,
       mottoUsed: [...c.mottoUsed],
       drifting: !c.ended && this.at("moon") && !this.finale && c.quiet >= (this.owned.includes("boots") ? MOON.graceBoots : MOON.grace),
       role: c.role && { id: c.role.def.id, emoji: c.role.def.emoji, title: c.role.title, fit: c.role.fit, playerId: c.role.playerId },
@@ -2799,6 +2912,9 @@ export class GameEngine {
       branch: this.daily ? "office" : this.branch,
       waveAt: this.phase === "day" && !this.finale ? this.waveAt : 0,
       eruptsAt: this.phase === "day" && !this.finale ? this.eruptsAt : 0,
+      courses: this.daily ? [] : this.courses,
+      courseOffer: this.phase === "review" || this.phase === "shop" ? this.courseOffer : [],
+      courseVotes: Object.fromEntries(this.courseOffer.map((c) => [c, [...this.courseVotes].filter(([, x]) => x === c).map(([id]) => id)])),
       motto: this.motto && this.phase === "day" && !this.finale ? { ...this.motto, hits: this.mottoHits } : null,
       game: this.game,
     };

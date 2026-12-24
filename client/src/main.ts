@@ -2,6 +2,8 @@ import "./style.css";
 import {
   BRANCHES,
   SHIP,
+  courseOf,
+  type CourseId,
   mottoCheck,
   mottoDef,
   mottoText,
@@ -534,6 +536,7 @@ function render(again = false) {
     if (festive) stage.insertAdjacentHTML("afterbegin", art.decoration(festive));
   }
   screen.update();
+  if ($(".course-modal")) S?.courseOffer.length ? showCourses() : ($("#overlay")!.innerHTML = "");
   showHint();
   if (S) meetMates(S.players.filter((p) => p.id !== me && p.week).map((p) => ({ ...p.week!, name: p.name, color: p.color, hair: p.hair, hat: p.hat })), S.today);
   // a new shift with a mole: everybody learns which side they are on
@@ -1060,8 +1063,8 @@ function trustBar(trust: number, h = 26) {
 }
 
 /** VIP and how the caller remembers us. */
-function callerBadges(c: { vip: boolean; regular: "happy" | "angry" | null; story?: unknown }) {
-  return `${c.story ? `<span class="chip story" title="${L("Braucht euren Rat: Eine Geschichte geht weiter", "Needs your advice: a story goes on")}">💬 ${L("Braucht Rat", "Needs advice")}</span>` : ""}${c.vip ? `<span class="chip vip" title="${L("Zahlt doppelt, ist aber schwerer zu überzeugen", "Pays double, but is harder to convince")}">👑 VIP</span>` : ""}${
+function callerBadges(c: { vip: boolean; regular: "happy" | "angry" | null; story?: unknown; suspect?: boolean }) {
+  return `${c.suspect ? `<span class="chip tag-sus" title="${L("Der Detektivkurs hat sich gelohnt: Das ist ein Scambaiter", "The detective class paid off: this is a scambaiter")}">🔎 ${L("Verdächtig", "Suspicious")}</span>` : ""}${c.story ? `<span class="chip story" title="${L("Braucht euren Rat: Eine Geschichte geht weiter", "Needs your advice: a story goes on")}">💬 ${L("Braucht Rat", "Needs advice")}</span>` : ""}${c.vip ? `<span class="chip vip" title="${L("Zahlt doppelt, ist aber schwerer zu überzeugen", "Pays double, but is harder to convince")}">👑 VIP</span>` : ""}${
     c.regular === "happy" ? `<span class="chip happy" title="${L("Hat schon bei euch gekauft", "Has bought from you before")}">${L("💚 Stammkunde", "💚 Regular")}</span>` : c.regular === "angry" ? `<span class="chip angry" title="${L("Hat letztes Mal aufgelegt", "Hung up last time")}">${L("💢 Noch sauer", "💢 Still angry")}</span>` : ""
   }`;
 }
@@ -1262,6 +1265,7 @@ function deskCard() {
       <div><b>${p.stats.calls}</b>${L("Anrufe", "Calls")}</div><div><b>${p.stats.wins}</b>${L("Erfolge", "Deals")}</div>
       <div><b>${p.stats.bucks}</b>Bro-Bucks</div><div><b>${p.stats.hacks}</b>Hacks</div>
     </div>
+    ${diplomas()}
     ${molePanel() || `<p class="hint" style="font-size:13px">${S!.intern ? L(`Nimm ein klingelndes Telefon ab. ${world().intern.name} hackt solange den PC des Anrufers.`, `Pick up a ringing phone. ${world().intern.name} hacks the caller's PC in the meantime.`) : L("Nimm ein klingelndes Telefon ab oder hilf Kollegen: Hack den PC ihres Anrufers und finde Infos, die Vertrauen bringen.", "Pick up a ringing phone or help your colleagues: hack their caller's PC and find info that builds trust.")}</p>`}
   </div>`;
 }
@@ -1820,10 +1824,13 @@ function mountReview(): Mounted {
           <div><b class="display" style="font-size:17px">${L(`📝 Notizen vom Chef`, `📝 The boss' notes`)}</b><br>${r.notes.map(esc).join("<br>")}${r.best ? `<div class="line-day">🏅 ${qu(esc(short(r.best.text, 70)))} <button class="btn xs ghost" data-act="card" data-v="day">🖼️ ${L("Als Bild", "As a picture")}</button></div>` : ""}</div>
           ${r.daily
             ? `<div class="daily-note"><b class="display" style="font-size:17px">📋 ${L("Für deine Freunde", "For your friends")}</b><pre>${esc(dailyText())}</pre></div><div class="week-note"><b class="display" style="font-size:17px">🏆 ${L("Bro der Woche", "Bro of the week")}</b>${weekList(mondayOf(r.daily.date), 4)}</div>`
-            : S!.finaleNext
-            ? `<div class="finale-note"><b class="display" style="font-size:17px">🌩️ ${L("Morgen: DAS FINALE", "Tomorrow: THE FINALE")}</b><br>${L("Ein Grosskunde ruft an, und niemand weiss, wer. Je mehr Sterne ihr habt, desto besser ist die Laune.", "A big client is going to call, and nobody knows who. The more stars you have, the better their mood.")}</div>`
-            : `<div><b class="display" style="font-size:17px">📅 ${L("Morgen: Tag", "Tomorrow: Day")} ${r.day + 1}</b><br>${L("Quote", "Quota")}: <b>${r.nextQuota} BB</b><br>${L("Team-Kasse", "Team wallet")}: <b>${S!.wallet} BB</b> ${L("für den Shop", "for the shop")}</div>`}
+            : `<div class="tomorrow ${S!.finaleNext ? "finale-note" : ""}">${
+              S!.finaleNext
+                ? `<b class="display" style="font-size:17px">🌩️ ${L("Morgen: DAS FINALE", "Tomorrow: THE FINALE")}</b><br>${L("Ein Grosskunde ruft an, und niemand weiss, wer. Je mehr Sterne ihr habt, desto besser ist die Laune.", "A big client is going to call, and nobody knows who. The more stars you have, the better their mood.")}`
+                : `<b class="display" style="font-size:17px">📅 ${L("Morgen: Tag", "Tomorrow: Day")} ${r.day + 1}</b><br>${L("Quote", "Quota")}: <b>${r.nextQuota} BB</b><br>${L("Team-Kasse", "Team wallet")}: <b>${S!.wallet} BB</b> ${L("für den Shop", "for the shop")}`
+            }</div>`}
         </div>
+        ${r.daily ? "" : coursePanel()}
         <div class="row next-row">
           ${r.daily ? `<button class="btn mint" data-act="sharedaily">📋 ${L("Ergebnis kopieren", "Copy result")}</button>${isHost() ? `<button class="btn ghost" data-act="dailynext" data-v="lobby">🏠 Lobby</button><button class="btn pink" data-act="dailynext" data-v="again">🔁 ${L("Nochmal", "Again")}</button>` : `<button class="btn ghost sm" data-act="leave">${L("🚪 Verlassen", "🚪 Leave")}</button>`}` : isHost()
             ? `<button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback" id="rv-fb">💬</button><button class="btn ghost sm" data-act="leave" style="margin-right:auto" title="${L("Der Spielstand bleibt gespeichert", "Your game is saved")}">💾 ${L("Schluss für heute", "That's it for today")}</button><button class="btn ghost" data-act="nextday">${S!.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : L(`▶ Tag ${r.day + 1} starten`, `▶ Start day ${r.day + 1}`)}</button><button class="btn pink" data-act="toshop">${L("🛒 Ab in den Shop", "🛒 To the shop")}</button>`
@@ -1831,6 +1838,28 @@ function mountReview(): Mounted {
         </div>`;
     },
   };
+}
+
+/* ---------------- training courses ---------------- */
+
+/** Three cards after the shift: everybody votes, the most votes win when the host goes on. */
+function courseCards() {
+  const s = S!;
+  return s.courseOffer.map((id) => {
+    const c = courseOf(id);
+    const voters = (s.courseVotes[id] ?? []).map((x) => player(x)).filter(Boolean) as PlayerView[];
+    const mine = voters.some((v) => v.id === me);
+    return `<button type="button" class="course ${mine ? "on" : ""}" data-act="course" data-v="${id}" aria-pressed="${mine}"><span class="em">${c.emoji}</span><span class="tx"><b>${esc(c.name[uiLang()])}</b><span class="good">+ ${esc(c.good[uiLang()])}</span><span class="bad">− ${esc(c.catch[uiLang()])}</span></span><span class="who">${voters.map((v) => avatar(v, 26)).join("")}${mine && s.players.length === 1 ? "✔" : ""}</span></button>`;
+  }).join("");
+}
+const coursePanel = () => (S!.courseOffer.length ? `<div class="courses"><b class="display" style="font-size:17px">🎓 ${L("Fortbildung: Sucht euch eine aus", "Training: pick one")}</b><div class="course-row">${courseCards()}</div></div>` : "");
+/** What the team has learned so far: little diplomas. */
+const diplomas = () => (S!.courses.length ? `<div class="diplomas">${S!.courses.map((id) => { const c = courseOf(id); return `<button type="button" data-act="diploma" data-v="${id}" title="${esc(`${c.name[uiLang()]}: ${c.good[uiLang()]}. ${c.catch[uiLang()]}`)}" aria-label="${esc(c.name[uiLang()])}">${c.emoji}</button>`; }).join("")}</div>` : "");
+/** The same choice in the shop, for whoever went there first (or brought back a saved game). */
+function showCourses() {
+  const box = $("#overlay");
+  if (!box) return;
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="coursesclose"></div><div class="panel modal course-modal" role="dialog" aria-label="${L("Fortbildung", "Training")}"><button class="btn xs ghost tut-skip" data-act="coursesclose">✕</button>${coursePanel()}${S!.courses.length ? `<p class="disc">${L("Schon gelernt", "Already learned")}:</p>${diplomas()}` : ""}</div></div>`;
 }
 
 /* ---------------- shop ---------------- */
@@ -1861,7 +1890,7 @@ function mountShop(): Mounted {
           const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
-        .join("");
+        .join("") + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`;
       $("#items")!.classList.toggle("many", inTab(shopTab).length > 8);
       $("#items")!.innerHTML = inTab(shopTab).map((it) => {
         const owned = s.owned.includes(it.id);
@@ -2116,6 +2145,21 @@ stage.addEventListener("click", async (e) => {
     case "motto": {
       const m = S?.motto;
       if (m) toast(`${mottoDef(m.id).emoji} ${mottoDef(m.id).name[uiLang()]}: ${mottoText(m, uiLang())} (+${mottoDef(m.id).trust})`);
+      break;
+    }
+    case "course":
+      send({ t: "course", id: S?.courseVotes[v]?.includes(me) ? "" : (v as CourseId) });
+      sfx.tap();
+      break;
+    case "courses":
+      showCourses();
+      break;
+    case "coursesclose":
+      $("#overlay")!.innerHTML = "";
+      break;
+    case "diploma": {
+      const c = courseOf(v as CourseId);
+      toast(`${c.emoji} ${c.name[uiLang()]}: ${c.good[uiLang()]}. ${c.catch[uiLang()]}`);
       break;
     }
     case "hintok":

@@ -28,7 +28,7 @@ function room(first: string[] = ["gustav"], players = ["Leon", "Mia"], season: R
     async start(owned: string[] = [], branch = "office") {
       Object.assign(inner, { owned, branch });
       await eng.handle(ids[0], { t: "start" });
-      Object.assign(inner, { owned, branch, baiterSpawned: true }); // no scambaiter comes by chance: they never pay
+      Object.assign(inner, { owned, branch, baiters: 9 }); // no scambaiter comes by chance: they never pay
       g.flush();
     },
     task(id: MissionDef["id"]) {

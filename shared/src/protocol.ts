@@ -7,6 +7,7 @@ import type { PassHints } from "./hackgames";
 import type { HornId } from "./office";
 import type { BranchId } from "./branches";
 import type { Difficulty } from "./difficulty";
+import type { CourseId } from "./courses";
 import type { DuoRole } from "./duo";
 import type { Motto } from "./mottos";
 import type { WeekScore } from "./week";
@@ -59,6 +60,8 @@ export interface QueueItem {
   regular: Regular | null;
   /** Wants advice: a story goes on. */
   story: boolean;
+  /** After the detective class: this one is a scambaiter. */
+  suspect?: boolean;
 }
 
 export interface CallMsg {
@@ -137,6 +140,8 @@ export interface CallView {
   duo: DuoView | null;
   /** On the moon: too quiet, the caller is floating away. */
   drifting: boolean;
+  /** After the detective class: this one is a scambaiter. */
+  suspect?: boolean;
   /** Rhymes, animals … that already counted for the motto in this call. */
   mottoUsed: string[];
 }
@@ -466,6 +471,10 @@ export interface RoomState {
   /** Shop prices are multiplied by this (bigger teams earn more). */
   priceFactor: number;
   mission: Mission | null;
+  /** Training courses the team has taken, today's choice, and who voted for what. */
+  courses: CourseId[];
+  courseOffer: CourseId[];
+  courseVotes: Record<string, string[]>;
   /** The motto of the day, and how often the team followed it. */
   motto: (Motto & { hits: number }) | null;
   finale: FinaleView | null;
@@ -508,6 +517,8 @@ export type ClientMsg =
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode; difficulty?: Difficulty }
   | { t: "look"; color: string; hair: string; hat: string; level: number }
   | { t: "week"; week: WeekScore }
+  /** After a shift: this course, please ("" = take the vote back). */
+  | { t: "course"; id: CourseId | "" }
   /** In the volcano: fan some air. */
   | { t: "cool" }
   | { t: "start" }

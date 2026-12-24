@@ -48,8 +48,9 @@ export interface BrainReply {
   notes: string[];
   /** How the caller feels now, with an emoji. */
   mood: string;
-  /** A joke that landed. */
-  laughs?: boolean;
+  /** Ways of talking this caller liked, or didn't like, in this message. */
+  landed?: Intent[];
+  flopped?: Intent[];
 }
 
 export interface CallerBrain {
@@ -331,6 +332,8 @@ export function summarize(mind: CallerMind): { good: string[]; bad: string[] } {
 /* the brain                                                           */
 /* ================================================================== */
 
+/** What the training courses care about. */
+const TONES: Intent[] = ["joke", "flatter", "rude"];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const cap = (x: string) => (x ? x[0].toUpperCase() + x.slice(1) : x);
 
@@ -788,7 +791,8 @@ export class SmartBrain implements CallerBrain {
       amount: mind.price ?? scheme.amount,
       notes: shown,
       mood: mind.mood,
-      ...(has("joke") && w("joke") > 0 ? { laughs: true } : {}),
+      landed: TONES.filter((i) => has(i) && w(i) > 0),
+      flopped: TONES.filter((i) => has(i) && (w(i) < 0 || i === "rude")),
     };
   }
 

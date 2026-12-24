@@ -138,6 +138,12 @@ Buchstaben U schreiben … Jeder Satz, der sich daran hält, bringt 3 bis 7 Vert
 zählen pro Gespräch nur einmal. Der runde Knopf neben dem Eingabefeld leuchtet schon beim Tippen auf, wenn es passt:
 Server und Browser benutzen dieselbe Prüfung (`shared/src/mottos.ts`).
 
+**🎓 Fortbildungen:** Nach jeder Schicht (ausser bei der Schicht des Tages) stehen in der Bewertung drei von 16 Karten zur
+Wahl, zum Beispiel «Siegesrausch: Nach jedem Deal 30 Sekunden lang +3 pro Satz». Sie sind gratis und gelten bis zum Ende
+des Spiels, aber jede hat einen Haken («Nach jedem Auflegen genauso lang −2»). Jeder im Team stimmt ab, die Karte mit den
+meisten Stimmen gewinnt, sobald der Host weitergeht; bei Gleichstand entscheidet das Los. Die Diplome stehen auf der
+eigenen Karte und im Spielstand. Alle Werte: `COURSE` in `shared/src/courses.ts`.
+
 **Quote und Preise** wachsen mit dem Team, die Quote auch mit der Schichtlänge: 600 Bro-Bucks alleine, 1000 zu zweit
 und 3400 zu acht (bei 6 Minuten). Jeden Tag kommen 50 % dazu. So bleibt es für jede Teamgrösse spannend.
 
@@ -358,6 +364,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Fortbildung:** Zwei Browser stimmen ab, die Karte gilt am nächsten Tag.
 - **Motto des Tages:** Der Knopf leuchtet beim Tippen, der Satz zählt, die Bewertung erwähnt es.
 - **Vulkan und Einrichtung:** Kaufen, aufstellen, fächeln, Ausbruch; am Handy während der Fasnacht.
 - **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
