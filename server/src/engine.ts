@@ -3339,7 +3339,7 @@ export class GameEngine {
     if (this.phase !== "day") return;
     const now = this.io.now();
     const h = this.world.happenings[id];
-    const seconds = id === "blackout" && this.owned.includes("generator") ? UPGRADES.generatorSeconds : id === "blackout" && this.knows("handy") ? Math.ceil(h.seconds / 2) : h.seconds;
+    const seconds = id === "hotline" ? Math.min(h.seconds, Math.round(this.shiftSeconds * HOTLINE.share)) : id === "blackout" && this.owned.includes("generator") ? UPGRADES.generatorSeconds : id === "blackout" && this.knows("handy") ? Math.ceil(h.seconds / 2) : h.seconds;
     const crew = Math.max(1, this.connectedCount);
     this.eventSum = 0;
     this.happening = {
@@ -3355,7 +3355,7 @@ export class GameEngine {
       wished: id === "cake" ? [] : undefined,
     };
     if (id === "hotline") {
-      this.menu = new Hotline(this.lang, () => ({ players: this.connectedCount, day: this.daily ? 99 : this.day }), () => this.io.random(), now);
+      this.menu = new Hotline(this.lang, () => ({ players: this.connectedCount, day: this.daily ? 99 : this.day }), () => this.io.random(), now, seconds < HOTLINE.short ? HOTLINE.shortSteps : HOTLINE.steps);
       this.happening.menu = { ...this.menu.view };
       // whoever is ringing already stays on the line
       for (const q of this.queue) q.expiresAt += seconds * 1000;

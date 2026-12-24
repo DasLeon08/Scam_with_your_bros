@@ -132,6 +132,17 @@ describe("the hotline", () => {
     expect(g.state().chat.some((m) => m.text.includes("Gudrun"))).toBe(true);
   });
 
+  it("takes less of a short shift", async () => {
+    const g = room();
+    await g.do({ t: "settings", daySeconds: 180 });
+    await g.do({ t: "start" });
+    g.eng.trigger("hotline");
+    g.eng.flush();
+    const h = g.state().happening!;
+    expect((h.endsAt - h.startedAt) / 1000).toBe(Math.round(180 * HOTLINE.share));
+    expect(h.menu!.of).toBe(HOTLINE.shortSteps);
+  });
+
   it("waits until somebody who is alone has hung up", async () => {
     const g = room();
     await g.do({ t: "start" });

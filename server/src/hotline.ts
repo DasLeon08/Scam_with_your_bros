@@ -13,7 +13,9 @@ export class Hotline {
     private world: () => Omit<MenuWorld, "last" | "random">,
     private random: () => number,
     now: number,
+    steps: number = HOTLINE.steps,
   ) {
+    this.view.of = steps;
     this.next(now);
   }
 
@@ -29,7 +31,7 @@ export class Hotline {
   private forward(now: number, key: number) {
     this.view.n++;
     this.last = key;
-    if (this.view.n < HOTLINE.steps) return this.next(now);
+    if (this.view.n < this.view.of) return this.next(now);
     Object.assign(this.view, { stage: "human", text: this.say(HUMAN), until: 0 });
   }
 

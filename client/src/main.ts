@@ -240,8 +240,10 @@ const mmss = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** Held upright, the game gets its own layout with big buttons; otherwise the 1280×720 stage is scaled. */
+/** On a phone the game gets its own layout with big buttons (one column, or two when held sideways); otherwise the 1280×720 stage is scaled. */
 let phone = false;
+/** A phone held sideways: the same big buttons, but two columns. */
+let wide = false;
 function fit() {
   const view = window.visualViewport;
   // (not innerWidth: phones widen it when something sticks out)
@@ -249,10 +251,13 @@ function fit() {
   const h = Math.min(full, view?.height ?? full); // without the keyboard
   const typing = document.activeElement instanceof HTMLInputElement;
   // the keyboard makes the window flat: that is no reason to change the layout
-  phone = (w < full && w < 900) || (phone && typing && w < 900);
+  wide = (w >= full && full < 520 && w < 1100 && matchMedia("(pointer: coarse)").matches) || (wide && typing && w > 500);
+  phone = wide || (w < full && w < 900) || (phone && typing && w < 900);
+  document.body.classList.toggle("wide", wide);
   document.body.classList.toggle("phone", phone);
   if (phone) {
-    const width = w < 600 ? 420 : 600;
+    // sideways the height decides, so that every screen has 420 points of it
+    const width = wide ? Math.round(w / (Math.max(full, 300) / 420)) : w < 600 ? 420 : 600;
     const s = w / width;
     stage.style.width = `${width}px`;
     stage.style.height = `${h / s}px`;
@@ -1237,8 +1242,9 @@ function phoneTabs(key: string, target: boolean) {
     ["team", "👥", "Team", offers ? "🔀" : s.happening ? s.happening.emoji : ""],
     ["chat", "💬", "Chat", unread ? String(unread) : ""],
   ] as const;
-  $("#day")!.dataset.tab = phoneTab;
-  put($("#ptabs")!, tabs.map(([id, em, name, badge]) => `<button class="${phoneTab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join(""));
+  const tab = wide && phoneTab === "main" ? "card" : phoneTab; // sideways the main part is always there
+  $("#day")!.dataset.tab = tab;
+  put($("#ptabs")!, tabs.map(([id, em, name, badge]) => `<button class="${tab === id ? "on" : ""}" data-act="ptab" data-v="${id}"><span>${em}</span>${name}${badge ? `<i>${badge}</i>` : ""}</button>`).join(""));
 }
 
 /** The night train: a tunnel ahead, a tunnel right now, or a station, and what they like around here. */
@@ -2974,8 +2980,6 @@ function frame() {
   );
 }
 frame();
-// a phone held sideways only gets the scaled stage: a hint, once
-if (!phone && window.innerHeight < 480 && matchMedia("(pointer: coarse)").matches && !hinted("upright")) setTimeout(() => toast(L("📱 Tipp: Halte das Handy hochkant, dann sind die Knöpfe grösser.", "📱 Tip: hold your phone upright for bigger buttons.")), 800);
 // reloaded in the middle of a game: straight back to the same seat
 const before = lastRoom();
 if (before && (!linkCode() || linkCode() === before)) join(before);

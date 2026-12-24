@@ -57,11 +57,12 @@ test("on the phone, held upright: a call from start to answer, with the tabs", a
   await B.locator(".hexgrid button").first().waitFor();
   await reachable(B, "hack");
 
-  // sideways the whole stage is shown; upright again the phone layout
+  // sideways there are two columns; upright again just one
   const size = B.viewportSize()!;
   await B.setViewportSize({ width: size.height, height: size.width });
-  await expect(B.locator("body")).not.toHaveClass(/phone/);
+  await expect(B.locator("body")).toHaveClass(/wide/);
   await B.setViewportSize(size);
+  await expect(B.locator("body")).not.toHaveClass(/wide/);
   await expect(B.locator("body")).toHaveClass(/phone/);
 
   await A.locator("[data-act=endday]").tap();

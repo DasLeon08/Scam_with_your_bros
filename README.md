@@ -327,8 +327,9 @@ vom Chef und einen Hut (`SEASON=fasnacht`, `SEASON=valentine`).
 
 **📱 Handy:** Hochkant bekommt das Spiel eine eigene Ansicht: eine Spalte, grosse Knöpfe und in der Schicht vier Reiter
 (Anruf, Anrufer, Team, Chat) mit Zählern. Vorschläge antippen öffnet die Tastatur nicht, und ist sie offen, rückt alles
-Wichtige darüber. Quer und am Computer bleibt die skalierte Bühne mit 1280×720. Alles steckt in `fit()` in
-`client/src/main.ts` und im letzten Teil von `client/src/style.css` (Klasse `phone` am `body`).
+Wichtige darüber. Am Computer bleibt die skalierte Bühne mit 1280×720. Alles steckt in `fit()` in
+`client/src/main.ts` und im letzten Teil von `client/src/style.css` (Klassen `phone` und `wide` am `body`). Auch quer gehalten gibt es eine eigene Ansicht: Gespräch und
+Anrufer nebeneinander, links die Reiter für Team und Chat, überall dieselben grossen Knöpfe.
 
 **💾 Weiterspielen:** Nach jedem Tag und jedem Einkauf schickt der Server allen den Spielstand, der Browser hebt ihn auf
 (`bros.save`). Auf dem Titelbild steht dann «Weiterspielen: Tag 4»; der Raum bekommt wieder seinen alten Code, damit die
@@ -499,6 +500,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Handy quer:** Vom Titel bis zum Schaufenster im Querformat, ein Anruf mit Reitern, und zurück ins Hochformat.
 - **Abendzeitung:** Zu zweit Wörter abgeben, Vorlesen, ein Herz, die fertige Ausgabe.
 - **Das Ei:** Zu zweit wärmen, dreimal anklopfen, der Lachente einen Namen geben.
 - **Baustelle:** Ein Denkmal beginnen, eine Panne mit Paul, und am nächsten Tag steht es im Büro.

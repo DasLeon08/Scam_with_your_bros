@@ -6,8 +6,12 @@ import type { Lang } from "./lang";
 
 export const HOTLINE = {
   steps: 5,
-  /** Seconds until the line repairs itself. */
+  /** Seconds until the line repairs itself; never more than this share of a shift. */
   seconds: 80,
+  share: 0.22,
+  /** With less time than this there are only so many menus. */
+  short: 50,
+  shortSteps: 3,
   /** Seconds on hold after a wrong key. */
   hold: 3.5,
   /** So long nobody may touch anything, when that is what they ask for. */

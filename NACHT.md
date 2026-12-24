@@ -8,11 +8,12 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
+33. **🧠 Brunos Quiz:** Nach der Schicht fragt Bruno, was gerade wirklich passiert ist: Wer hat bei wem aufgelegt? Was hat
+    der Professor gekauft? Alles aus eurer eigenen Schicht.
+34. **🕯️ Geisterstunde:** Ein Kalenderblatt, bei dem das Licht ausfällt und nur noch schaurige Anrufer durchkommen.
 30. **🎲 Brunos Wette:** Vor der Schicht wettet Bruno gegen das Team. Einsatz aus der Kasse, drei Wetten zur Auswahl.
 27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 18. **🎨 Büro einrichten:** Tapete, Boden und Fensterblick selbst wählen, freigespielt über Abzeichen.
-22. **📱 Handy quer:** Quer zeigt das Spiel das verkleinerte Desktop-Bild mit dem Tipp, das Handy hochkant zu halten. Eine
-    eigene Queransicht mit zwei Spalten wäre schöner.
 
 ## Erledigt
 
@@ -72,6 +73,8 @@ es, ohne etwas zu lesen?
   Welches der sieben Tiere, entscheidet eure Spielweise. Ihr gebt ihm einen Namen, und es hilft euch danach in jeder Schicht.
 - **🗞️ Abendzeitung** · neuer Modus in der Lobby: Alle geben blind Wörter ab, und Gudrun liest vor, was daraus geworden ist
   (10 Artikel mit je 8 Lücken). *Zu zweit am lustigsten, drei Runden dauern etwa fünf Minuten.*
+- **📱 Handy im Querformat** · vorher sah man nur das winzige Desktop-Bild. Jetzt gibt es eine eigene Ansicht mit zwei Spalten
+  und grossen Knöpfen, auf allen Bildschirmen. *Einfach das Handy drehen, auch mitten im Gespräch.*
 
 ## Runden für Fehler, Tempo und Handy
 
