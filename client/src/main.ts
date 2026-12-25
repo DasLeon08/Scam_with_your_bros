@@ -1,5 +1,7 @@
 import "./style.css";
 import {
+  VISIT_PERKS,
+  visitorOf,
   twistOf,
   POSTCARDS,
   prankOf,
@@ -746,6 +748,8 @@ function onEvent(e: GameEvent) {
       sfx.poke();
       chatterAt = Date.now() + 12_000;
       pokeThing(stage, e.id, lineOf(e.id, e.line, S));
+      // on a phone the armchair may be further down
+      if (e.id === "visitor" && phone) toast(`🛋️ ${first(world().persona(S?.visitor?.id ?? "")?.name ?? "")}: ${qu(lineOf(e.id, e.line, S))}`);
       break;
     case "sabotage":
       sfx.alarm();
@@ -1740,7 +1744,7 @@ function officeView() {
   // who is ringing always comes first; on a small phone everything else would push them off the screen
   const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.night || s.redButton || s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
   const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
-  return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}${visitChip()}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${q.poach ? "poached" : ""} ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""} ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${q.poach ? poachChip() : ""}${callerBadges(q) || (q.poach ? "" : esc(q.tagline))}</div>
@@ -2441,6 +2445,13 @@ function showSnacks() {
     <div class="snack-grid">${SNACKS.map((x) => `<button class="scard" data-act="snack" data-v="${x.id}" ${can ? "" : "disabled"}><span class="em">${x.emoji}</span><b>${esc(x.name[uiLang()])}</b><span class="sub">${esc(x.effect[uiLang()])}</span></button>`).join("")}</div></div></div>`;
 }
 /** The camera, while it is open. */
+/** Who is visiting, and what it's good for. */
+function visitChip() {
+  const x = visitorOf(S!.visitor?.id);
+  if (!x) return "";
+  const perk = VISIT_PERKS[x.perk];
+  return `<button type="button" class="chip visit-chip" data-act="poke" data-v="visitor" title="${esc(`${world().persona(x.id)!.name} ${x.how[uiLang()]}. ${perk.text[uiLang()]}`)}">🛋️ ${esc(first(world().persona(x.id)!.name))} ${perk.emoji} ${perk.short}</button>`;
+}
 let breakRoom: ReturnType<typeof mountToss> | null = null;
 function openBreakRoom() {
   const box = $("#overlay");

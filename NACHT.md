@@ -8,6 +8,8 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
+51. **🖌️ Euer Firmenlogo:** Alle malen gleichzeitig auf ein kleines Pixelbild, danach hängt es im Büro und auf dem Teamfoto.
+52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 48. **🎬 Der Werbespot:** Star, Ort und Slogan aussuchen, den Spot anschauen, und am nächsten Tag sprechen Anrufer darüber.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
@@ -123,6 +125,8 @@ es, ohne etwas zu lesen?
   *Das gibt auch alleine ein Rennen. Lass einmal absichtlich verlieren und lies das Fax.*
 - **🗑️ Der Pausenraum** · Papierkugeln werfen, während man in der Lobby oder im Bro-Shop wartet. Ziehen und loslassen, eine
   gemeinsame Serie fürs Team, und jeder Treffer macht den nächsten Wurf seltsamer. *In der Lobby auf «🗑️ Pause» tippen.*
+- **🛋️ Besuch im Büro** · wer zufrieden war, kommt ab Tag 3 vorbei, sitzt im Sessel, hilft eine Schicht lang und erzählt drei
+  Dinge, wenn man ihn antippt. 20 Gäste. *Hör dir an, was Viktor Vesper über Kakao sagt.*
 
 ## Runden für Fehler, Tempo und Handy
 

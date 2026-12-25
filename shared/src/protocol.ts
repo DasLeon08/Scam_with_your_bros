@@ -14,6 +14,7 @@ import type { Effect } from "./evenings";
 import type { ParcelView } from "./parcel";
 import type { Duel, RivalResult } from "./rival";
 import type { TossView } from "./toss";
+import type { VisitView } from "./visitors";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
@@ -631,6 +632,8 @@ export interface RoomState {
   /** The competition: what they have earned today. */
   rival: { bucks: number } | null;
   duel: Duel;
+  /** Somebody sits in the armchair today. */
+  visitor: VisitView | null;
   /** The break room: the streak of paper balls. */
   toss: TossView;
   /** The intern of a lone player: what he can do, and what he could learn today. */

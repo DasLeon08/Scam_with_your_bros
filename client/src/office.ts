@@ -1,5 +1,5 @@
 /** Your office: everything you have bought stands around in it, and things talk when you tap them. */
-import { EGG_SAYS, petKind, stagesOf, EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
+import { PERSONAS, visitorOf, EGG_SAYS, petKind, stagesOf, EMOTES, CURIO, CURIO_KINDS, KRIMS, curioOf, curioPerks, type CurioKind, BRANCHES, OFFICE_BASICS, SHOP, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { decorStyle, windowOf } from "./decor";
 import { drawProject } from "./project";
@@ -60,6 +60,7 @@ const LINES: Record<string, [de: string, en: string][]> = {
 };
 export const lineOf = (id: string, n: number, S?: RoomState | null) => {
   const pet = /^pet\d$/.test(id) ? petKind(S?.nest.pets[Number(id[3])]?.id) : undefined;
+  if (id === "visitor") { const say = visitorOf(S?.visitor?.id)?.says[n % 3]; return say ? L(say.de, say.en) : "…"; }
   const all = (id === "egg" ? EGG_SAYS : pet?.says) ?? LINES[id] ?? [["…", "…"]];
   return L(...all[n % all.length]);
 };
@@ -69,7 +70,7 @@ export const drawing = (id: string): string => (id === "pigeon" ? art.pigeon : i
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "cup" ? L("Der Wanderpokal", "The challenge cup") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.duel.cup, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.duel.cup, s.visitor?.id, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -85,6 +86,8 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const bros = s.players
     .filter((p) => p.connected)
     .map((p) => `<button class="desk-bro ${mood(s, p.id) === "☕" ? "" : "busy"}" data-act="bro" data-v="${p.id}" data-bro="${p.id}" title="${broTitle(p.id)}" aria-label="${broTitle(p.id)}">${art.bro(p.color, p.hair, 46, p.hat)}<i>${mood(s, p.id)}</i></button>`);
+  const guest = s.visitor && PERSONAS.find((x) => x.id === s.visitor!.id);
+  const chair = !guest ? "" : `<button class="thing t-visitor ${s.visitor!.told < 3 ? "wants" : ""}" data-act="poke" data-v="visitor" title="${L("Zu Besuch: antippen und plaudern", "Visiting: tap for a chat")}" aria-label="${L("Zu Besuch: antippen und plaudern", "Visiting: tap for a chat")}">${art.inArmchair(guest.avatar)}</button>`;
   if (s.intern) bros.push(`<button class="desk-bro busy" data-act="bro" data-v="paul" data-bro="paul" title="${broTitle("paul")}" aria-label="${broTitle("paul")}">${art.intern(46)}<i>💻</i></button>`);
   // a full office gets a second shelf, and a second row on the floor
   const rows = (ids: string[], most: number) => {
@@ -98,7 +101,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const mine = s.branch === "office";
   const sign = `<${mine ? `button type="button" data-act="decor" title="${L("Renovieren", "Redecorate")}"` : "span"} class="room-sign">${mine ? "🎨 " : ""}${mine ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length - (s.duel.cup === "us" ? 1 : 0)}/${sold}</${mine ? "button" : "span"}>`;
   return `<div style="${mine ? decorStyle(s.decor) : ""}" class="room b-${s.branch} ${mine ? "own" : ""} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
-    ${mine ? `<i class="garland"></i>` : ""}${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}${s.hunt && !s.hunt.won ? `<button class="thing t-map" data-act="map" title="${L("Die Schatzkarte", "The treasure map")}" aria-label="${L("Die Schatzkarte", "The treasure map")}"><span>🗺️</span><i>${s.hunt.clues.length}/4</i></button>` : ""}`}</div>`).join("")}</div>${vitrine(s)}`;
+    ${mine ? `<i class="garland"></i>` : ""}${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${chair}${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}${s.hunt && !s.hunt.won ? `<button class="thing t-map" data-act="map" title="${L("Die Schatzkarte", "The treasure map")}" aria-label="${L("Die Schatzkarte", "The treasure map")}"><span>🗺️</span><i>${s.hunt.clues.length}/4</i></button>` : ""}`}</div>`).join("")}</div>${vitrine(s)}`;
 }
 
 /** The cabinet of curiosities: a compartment for each kind, lit up as soon as there are three. */

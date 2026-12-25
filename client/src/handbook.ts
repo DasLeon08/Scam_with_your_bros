@@ -67,6 +67,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
   {
     title: ["Nach der Schicht", "After the shift"],
     pages: [
+      p("visitor", "🛋️", ["Besuch im Büro", "Visitors"], ["Wer zufrieden mit euch war, kommt ab Tag 3 manchmal vorbei und sitzt eine Schicht lang im Sessel. Alle helfen auf ihre Art, das steht oben neben «Es klingelt». Tippt den Besuch zwischendurch an: Er hat drei Dinge zu erzählen und lässt danach ein Geschenk da.", "From day 3 people who were happy with you drop by now and then and sit in the armchair for a shift. Everybody helps in their own way, you can see it at the top. Tap the visitor when you have a moment: they have three things to tell and then leave a present."]),
       p("rival", "🏁", ["Schwipp & Schwager", "Cuz & Cousin"], ["Ab Tag 3 telefoniert gegenüber die Konkurrenz. Der schmale Balken unter eurer Quote zeigt, wie viel sie schon verdient haben. Manchmal rufen sie einen eurer Anrufer an: Wer schnell abnimmt, schnappt ihn zurück, und er zahlt 25 % mehr. Wer am Abend vorne liegt, gewinnt den Tag, und nach dem fünften Tag bekommt die bessere Woche den Wanderpokal.", "From day 3 the competition across the street is on the phone, too. The thin bar below your quota shows how much they have earned. Sometimes they ring up one of your callers: pick up quickly to snatch them back, and they pay 25% more. Whoever is ahead in the evening wins the day, and after the fifth day the better week gets the challenge cup."]),
       p("courses", "🎓", ["Fortbildungen", "Training courses"], ["Nach jeder Schicht wählt das Team eine von drei Karten. Jede hilft für den Rest des Spiels, aber jede hat auch einen Haken.", "After every shift the team picks one of three cards. Each helps for the rest of the game, but each has a catch."]),
       p("curio", "🏺", ["Vitrine und Flohmarkt", "Cabinet and flea market"], ["Manche Anrufer bieten ein Ding statt Geld an. Drei gleiche bringen einen Bonus, und abends kauft Frau Krimskrams sie, jeden Tag zu einem anderen Preis.", "Some callers offer a thing instead of money. Three of a kind bring a bonus, and in the evening Mrs Knickknack buys them, at a different price every day."]),
@@ -156,6 +157,7 @@ export function pagesOf(s: RoomState, me: string): string[] {
     wrong: s.calls.some((c) => c.place),
     music: s.phase === "shop" || s.hold,
     parcel: s.evening?.parcel,
+    visitor: s.visitor,
     rival: s.rival || s.review?.rival,
     evening: s.evening && !s.evening.days?.length && !s.evening.parcel,
     finale: s.finale || (s.phase === "review" && s.finaleNext),

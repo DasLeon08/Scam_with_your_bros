@@ -265,6 +265,11 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
+**🛋️ Besuch im Büro.** Wer nach einem Deal zufrieden war, kommt ab Tag 3 manchmal vorbei und sitzt eine Schicht lang im
+Sessel (und ruft dann nicht an). Alle 20 Stammanrufer helfen auf ihre Art: Lotte verteilt Kekse (+4 Vertrauen), Ronny hält die
+Telefonleitung fest, Gundula Buh schwebt durch Firewalls. Wer den Besuch zwischendurch antippt, hört drei Sätze, die man am
+Telefon nie erfährt, und danach gibt es ein kleines Geschenk für die Quote. Texte: `shared/src/visitors.ts`.
+
 **🗑️ Der Pausenraum.** Wer in der Lobby oder im Bro-Shop auf die anderen wartet, wirft Papierkugeln: zurückziehen wie ein
 Gummiband, loslassen (oder Pfeiltasten und Leertaste). Die Serie gehört dem ganzen Team, ein Fehlwurf beendet sie für alle. Mit
 jedem Treffer wird der nächste Wurf schwieriger: Aktenschrank, Ventilator, Lampe, Taube Gudrun und ein Papierkorb auf dem
@@ -602,6 +607,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Besuch im Büro:** Oma Lotte sitzt im Sessel, erzählt zwei Bros drei Dinge und lässt ein Geschenk da.
 - **Der Pausenraum:** Treffen, daneben werfen, der andere sieht die Serie, und bei Schichtbeginn geht der Raum zu.
 - **Schwipp & Schwager:** Ein Anrufer wird abgeworben und zurückgeschnappt, das Fax am Abend, der Pokal im Regal.
 - **Das Paket:** Zu zweit untersuchen, jeder weiss etwas anderes, wegtippen, einig werden, öffnen.

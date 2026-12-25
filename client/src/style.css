@@ -2484,3 +2484,8 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .wide .modal.toss-modal { width: 560px; padding: 8px 12px; gap: 5px; } .wide .toss-modal .row { flex-wrap: nowrap; } .wide .toss-modal .hint { font-size: 12px; } .wide .ts-box { max-width: 480px; width: 100%; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .ts-wing { animation: none; } }
 .start-hint:empty { display: none; }
+
+/* ---------------- visitors ---------------- */
+.thing.t-visitor { flex: 0 0 84px; position: relative; } .thing.t-visitor svg { max-height: 80px; } .thing.t-visitor.wants::after { content: "💬"; position: absolute; right: -2px; top: -6px; font: 19px/1 system-ui; animation: bob 1.4s ease-in-out infinite; } .phone .thing.t-visitor { flex-basis: 68px; }
+.chip.visit-chip { background: #ffd9c2; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px; min-height: 32px; } .bubble-say { z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .thing.t-visitor.wants::after { animation: none; } }

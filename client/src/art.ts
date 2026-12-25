@@ -394,6 +394,9 @@ export const decoration = (season: Season) => {
   return `<div class="snow" aria-hidden="true">${{ xmas: flakes, newyear: fireworks(7), fasnacht: bits, valentine: hearts }[season]}${wire}</div>`;
 };
 
+/** Somebody in the armchair. */
+export const inArmchair = (avatar: string) =>
+  `<svg viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M18 74 V34 Q18 10 42 10 H78 Q102 10 102 34 V74Z" fill="#ff8a5c"/><path d="M40 24 v34 M60 22 v36 M80 24 v34" stroke="#e06a3c" stroke-width="3.500"/>${caller(avatar, 78).replace("<svg ", '<svg x="21" y="4" ')}<path d="M26 78 H94 V100 H26Z" fill="#ff8a5c"/><path d="M8 62 Q8 52 18 52 Q28 52 28 62 V102 H8Z M92 62 Q92 52 102 52 Q112 52 112 62 V102 H92Z" fill="#ff9f78"/><path d="M16 102 v7 M104 102 v7" stroke-width="7"/></svg>`;
 /** The challenge cup: a little crooked, one handle has been glued. */
 export const cup = S(86, `<path d="M30 20 Q8 18 12 38 Q15 54 36 52" fill="none" stroke-width="7"/><path d="M70 20 Q92 18 88 38 Q85 54 64 52" fill="none" stroke-width="7"/><path d="M26 12 H74 Q74 58 50 62 Q26 58 26 12Z" fill="#ffc63b"/><path d="M34 20 Q34 44 44 52" fill="none" stroke="#fff3b8" stroke-width="5"/><path d="M45 61 H55 V76 H45Z" fill="#e8a818"/><path d="M30 76 H70 V90 H30Z" fill="#8a5a3c"/><path d="M50 24 L54 33 L63 34 L56 40 L58 49 L50 44 L42 49 L44 40 L37 34 L46 33Z" fill="#fff"/><path d="M80 25 l7 5 M79 31 l7 5" stroke="#fff" stroke-width="3"/>`);
 /** A badge on a ribbon. won: in colour; otherwise only a shadow, and a question mark for the secret ones. */

@@ -1,4 +1,9 @@
 import {
+  VISIT,
+  VISITORS,
+  VISIT_PERKS,
+  visitorOf,
+  type VisitView,
   TOSS,
   type TossView,
   CONFUSED,
@@ -268,6 +273,8 @@ export interface EngineIO {
   button?: boolean;
   /** Somebody else is the boss now and then (default: like the happenings). */
   standins?: boolean;
+  /** Happy callers drop by (default: like the happenings). */
+  visitors?: boolean;
   /** The competition across the street (default: like the happenings). */
   rival?: boolean;
   /** Callers who have got the wrong number (default: like the happenings). */
@@ -514,6 +521,9 @@ export class GameEngine {
   /** The competition across the street: their money, their next deals, whom they are ringing up. */
   private rival: { bucks: number; deals: { at: number; amount: number }[]; tries: number[]; ahead: boolean; saidAt: number } | null = null;
   private duel: Duel = noDuel();
+  /** Who sits in the armchair today, and who has been there lately. */
+  private visit: VisitView | null = null;
+  private visits: string[] = [];
   /** Paper balls in the break room (just for fun, so everybody counts their own hits). */
   private toss: TossView = { streak: 0, best: 0, n: 0, by: "", hit: false };
   private tossAt = new Map<string, number>();
@@ -1269,6 +1279,7 @@ export class GameEngine {
     this.candles = 0;
     this.placeButton();
     this.startRival(now, seconds);
+    this.invite();
     this.notes = new ShiftNotes();
     if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
     this.asked = [];
@@ -1606,7 +1617,7 @@ export class GameEngine {
 
   private spawnCaller() {
     const now = this.io.now();
-    const busy = new Set([...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
+    const busy = new Set([this.visit?.id ?? "", ...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
     const waits = new Set(this.tape.map((m) => m.personaId)); // they are waiting for us to call
     const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id) && !waits.has(p.id) && (p.fromDay ?? 1) <= this.day);
     const guest = this.season && !this.seasonSpawned ? this.world.personas.find((p) => p.season === this.season && !busy.has(p.id)) : undefined;
@@ -2961,6 +2972,8 @@ export class GameEngine {
     this.parcels = [];
     this.rival = null;
     this.duel = noDuel();
+    this.visit = null;
+    this.visits = [];
     this.talents = [];
     this.paulOffer = [];
     this.ritaWeek = 0;
@@ -4260,11 +4273,11 @@ export class GameEngine {
       this.event({ kind: "horn", playerId: p.id, id: horn.id });
       if (++this.air.horns === RADIO.loud) this.report("horns");
     } else {
-      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "cup" && this.duel.cup === "us") || (event.id === "project" && this.project) || (event.id === "egg" && this.egg) || (/^pet\d$/.test(event.id) && this.pets[Number(event.id[3])]))) return;
+      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "cup" && this.duel.cup === "us") || (event.id === "visitor" && this.visit && this.phase === "day") || (event.id === "project" && this.project) || (event.id === "egg" && this.egg) || (/^pet\d$/.test(event.id) && this.pets[Number(event.id[3])]))) return;
       this.advance("pet");
       if (event.id === "egg") this.warmEgg();
       if (event.id === "pigeon" && ++this.air.pokes === RADIO.pokes) this.report("pokes");
-      this.event({ kind: "poke", playerId: p.id, id: event.id, line: Math.floor(this.io.random() * 1000) });
+      this.event({ kind: "poke", playerId: p.id, id: event.id, line: event.id === "visitor" ? this.chatWithVisitor() : Math.floor(this.io.random() * 1000) });
     }
     p.lastFun = this.lastFun = now;
   }
@@ -4376,6 +4389,30 @@ export class GameEngine {
     this.touch();
   }
 
+  /** Whoever was happy last time drops by: a seat, a little help, three stories and a present. */
+  private invite() {
+    this.visit = null;
+    if (!(this.io.visitors ?? this.io.happenings !== false) || this.daily || this.day < VISIT.fromDay) return;
+    const can = VISITORS.filter((x) => this.known.get(x.id)?.mood === "happy" && !this.visits.includes(x.id) && this.world.persona(x.id));
+    if (!can.length || (this.visits.length && this.io.random() >= VISIT.chance)) return;
+    const who = this.pick(can);
+    this.visits = [...this.visits, who.id].slice(-VISIT.rest);
+    this.visit = { id: who.id, told: 0, gift: 0 };
+    this.systemChat(`🛋️ ${shortName(this.world.persona(who.id)!.name)} ${this.L("ist zu Besuch und", "has dropped by and")} ${who.how[this.lang]}. ${VISIT_PERKS[who.perk].text[this.lang]}!`);
+  }
+  /** A chat with the visitor: every sentence once, then they leave something. */
+  private chatWithVisitor(): number {
+    const v = this.visit!;
+    if (v.told >= 3) return Math.floor(this.io.random() * 3);
+    const line = v.told++;
+    if (v.told === 3) {
+      v.gift = Math.max(10, Math.round((this.quota * VISIT.gift) / 10) * 10);
+      this.bucks += v.gift;
+      this.systemChat(`🎁 ${shortName(this.world.persona(v.id)!.name)} ${this.L("lässt ein Geschenk da", "leaves a present")}: +${v.gift} Bro-Bucks!`);
+    }
+    this.touch();
+    return line;
+  }
   /** A paper ball: only while nobody has to work. */
   private onToss(p: Player, hit: boolean) {
     if (this.phase !== "lobby" && this.phase !== "shop" && this.phase !== "review") return;
@@ -4839,7 +4876,10 @@ export class GameEngine {
   private hatched: { index: number; n: number } | null = null;
   /** On the shift of the day everybody has the same chances, and the big client isn't fond of animals. */
   private get petHelp() {
-    return petPerks(this.daily || this.finale ? [] : this.pets);
+    const all = petPerks(this.daily || this.finale ? [] : this.pets);
+    const perk = this.finale ? undefined : visitorOf(this.visit?.id)?.perk;
+    if (perk) all[perk] += VISIT[perk];
+    return all;
   }
   private layEgg() {
     this.hatched = null;
@@ -5038,6 +5078,7 @@ export class GameEngine {
       queue: this.queue,
       rival: this.rival && this.phase === "day" && !this.finale ? { bucks: this.rival.bucks } : null,
       duel: this.duel,
+      visitor: this.phase === "day" && !this.finale ? this.visit : null,
       toss: this.toss,
       redButton: this.red && this.phase === "day" && !this.finale ? { stake: this.red.stake, line: this.red.line, tier: this.red.tier, pressed: this.red.pressed } : null,
       night: this.phase === "day" && this.ghostly ? { candles: this.candles } : null,
