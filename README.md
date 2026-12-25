@@ -638,6 +638,8 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Alte Seiten:** Der Server ist nach einem Update sofort neu, ein offenes Spiel erst nach dem Neuladen. Seiten von vor 3.0 bekommen
+  nur, was sie kennen (`CLIENT_VERSION` und `SINCE_3` in `shared/src/protocol.ts`), und nie einen leeren Bildschirm.
 - **Kleiderschrank:** Alles wechseln, die Freundin sieht es sofort, und nach dem Verlassen ist es noch da.
 - **Der Werbespot:** Zu zweit aussuchen, «Action!», beide schauen zu, und am nächsten Tag kennt ihn DJ Dezibel.
 - **Der heisse Draht:** Richtig, falsch, die Tastatur, das Ende mit Rekord und eine neue Runde.

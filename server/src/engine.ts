@@ -148,6 +148,8 @@ import {
   offerCourses,
   type CourseId,
   MOTTO_TEAM,
+  OLD_MODES,
+  SINCE_3,
   mottoCheck,
   mottoDef,
   mottoNext,
@@ -343,6 +345,10 @@ interface Player {
   week: WeekScore | null;
   /** When they last fanned the volcano. */
   lastCool: number;
+  /** Still plays with a page from before 3.0 (see CLIENT_VERSION). */
+  old: boolean;
+  /** Has been asked to reload. */
+  asked?: boolean;
   /** How often they followed the motto today. */
   mottos: number;
   /** Minigames still to come before one repeats. */
@@ -714,6 +720,23 @@ export class GameEngine {
     return this.phase === "day" && !this.finale && this.waveAt > 0 && now >= this.waveAt && now < this.waveAt + SHIP.wave * 1000;
   }
 
+  /** Somebody's page doesn't know the newer screens: it would stay empty. */
+  private get oldPage() {
+    return [...this.players.values()].find((p) => p.connected && p.old);
+  }
+  /** Is this switched on? Normally together with the events, and never while somebody has an old page. */
+  private extra(k: "wrong" | "radio" | "visitors" | "rival" | "evenings" | "button" | "standins") {
+    return !this.oldPage && (this.io[k] ?? this.io.happenings !== false);
+  }
+  /** Old and new pages in one room: now a reload helps. (Just after a release there is nothing newer to load yet.) */
+  private askReload() {
+    if (![...this.players.values()].some((p) => p.connected && !p.old)) return;
+    for (const p of this.players.values()) {
+      if (!p.connected || !p.old || p.asked) continue;
+      p.asked = true;
+      this.systemChat(`🔄 ${this.L(`${p.name} hat noch die alte Version offen. Einmal neu laden, der Platz bleibt frei! Bis dahin fällt fast alles Neue aus.`, `${p.name} still has the old version open. Reload once, the seat stays free! Until then almost everything new is switched off.`)}`);
+    }
+  }
   /** The boss is here, and enough others are to do the work. */
   private get chiefReady() {
     return this.mode === "shift" && !!this.players.get(this.chiefId)?.connected && this.connectedCount >= CHIEF.minPlayers;
@@ -731,7 +754,7 @@ export class GameEngine {
   }
 
   /** Adds a player (or takes back a seat with its token). Returns null if the room is full. */
-  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; pin?: unknown; lang?: unknown; phone?: unknown; week?: unknown; token?: unknown }): { id: string; token: string } | null {
+  join(hello: { name: unknown; color: unknown; hair: unknown; hat?: unknown; level?: unknown; pin?: unknown; lang?: unknown; phone?: unknown; week?: unknown; token?: unknown; old?: boolean }): { id: string; token: string } | null {
     let back = typeof hello.token === "string" ? [...this.players.values()].find((p) => p.token === hello.token) : undefined;
     // someone who left (not just lost the line) and comes back under the same name
     const name = sanitizeName(hello.name).toLowerCase();
@@ -739,6 +762,8 @@ export class GameEngine {
     if (back) {
       back.connected = true;
       back.left = false;
+      back.old = !!hello.old; // a reload may have brought the new page
+      this.askReload();
       back.week = cleanWeek(hello.week, dateOf(this.io.now())) ?? back.week;
       this.ensureHost();
       this.touch();
@@ -771,6 +796,7 @@ export class GameEngine {
       lastWhisper: 0,
       lastFun: 0,
       phone: hello.phone === true,
+      old: !!hello.old,
       week: cleanWeek(hello.week, dateOf(this.io.now())),
       lastCool: 0,
       mottos: 0,
@@ -787,6 +813,7 @@ export class GameEngine {
     this.order.push(id);
     this.ensureHost();
     this.systemChat(`${this.players.get(id)!.name} ${this.L("ist der Schicht beigetreten.", "joined the shift.")}`);
+    this.askReload();
     this.touch();
     this.flush();
     return { id, token };
@@ -875,6 +902,11 @@ export class GameEngine {
         break;
       case "start":
         if (!host || this.phase !== "lobby") break;
+        if (this.oldPage && !OLD_MODES.includes(this.mode)) {
+          this.systemChat(`🔄 ${this.L(`${this.oldPage.name} hat noch die alte Version offen und würde nichts sehen. Bitte die Seite neu laden, der Platz bleibt frei.`, `${this.oldPage.name} still has the old version open and wouldn't see a thing. Please reload the page, the seat stays free.`)}`);
+          this.touch();
+          break;
+        }
         if (this.mode === "swap") {
           if (this.connectedCount >= SWAP.minPlayers) this.startSwap();
           break;
@@ -1691,7 +1723,7 @@ export class GameEngine {
 
   private spawnCaller() {
     const now = this.io.now();
-    const busy = new Set([this.visit?.id ?? "", ...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id)]);
+    const busy = new Set([this.visit?.id ?? "", ...this.queue.map((q) => q.personaId), ...this.calls.filter((c) => !c.ended).map((c) => c.persona.id), ...(this.oldPage ? SINCE_3 : [])]);
     const waits = new Set(this.tape.map((m) => m.personaId)); // they are waiting for us to call
     const regular = this.world.personas.filter((p) => !p.baiter && !p.season && !busy.has(p.id) && !waits.has(p.id) && (p.fromDay ?? 1) <= this.day);
     const guest = this.season && !this.seasonSpawned ? this.world.personas.find((p) => p.season === this.season && !busy.has(p.id)) : undefined;
@@ -1717,7 +1749,7 @@ export class GameEngine {
     if (this.day >= PAIR.fromDay && !this.pairCalled && !persona?.baiter && this.spawned >= 3 && pairs.length && (this.spawned >= 6 || this.io.random() < 0.35)) persona = this.pick(pairs);
     // once a week somebody wants money back, when there is some
     const claim = Math.round((this.quota * RITA.claim) / 10) * 10;
-    const complaint = !this.daily && this.day >= RITA.fromDay && this.ritaWeek < this.week && this.spawned >= RITA.after && this.bucks >= claim && !persona?.baiter;
+    const complaint = !this.daily && this.day >= RITA.fromDay && this.ritaWeek < this.week && this.spawned >= RITA.after && this.bucks >= claim && !persona?.baiter && !busy.has("rita");
     if (complaint) persona = this.world.persona("rita");
     if (this.daily) {
       // the list of the day; somebody who is still on the phone calls a little later
@@ -1833,7 +1865,7 @@ export class GameEngine {
     this.notes.calls.push({ id: call.id, caller: shortName(persona.name), player: p.name, scheme: "", amount: 0, outcome: "" });
     if (persona.complaint) this.ritaCalls(call, q.claim ?? 100);
     // once per shift somebody wants something else entirely
-    const wrong = this.io.wrong ?? this.io.happenings !== false;
+    const wrong = this.extra("wrong");
     if (wrong && !plain && !call.dark && !this.misdialled && !this.daily && !this.finale && this.day >= WRONG.fromDay && this.spawned > WRONG.after && !persona.baiter && !persona.pair && !persona.complaint && !persona.gimmick && !persona.season && !q.vip && !regular && this.io.random() < WRONG.chance) this.wrongNumber(call);
     call.listened = now - q.since >= 6000 && now - q.since < 60_000;
     p.callId = q.id;
@@ -3622,7 +3654,7 @@ export class GameEngine {
     const plan: { at: number; id: HappeningId }[] = [];
     // with a player as the boss, Bruno isn't in the office
     // and on the very first day nobody has to deal with talking menus or ice
-    const away = (id: HappeningId) => ((!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake")) || (this.day < 2 && !this.daily && EVENTS.later.includes(id));
+    const away = (id: HappeningId) => (!!this.oldPage && SINCE_3.has(id)) || ((!!this.chief || !!this.standin) && (id === "boss" || id === "lift" || id === "cake")) || (this.day < 2 && !this.daily && EVENTS.later.includes(id));
     for (let i = 0; i < count; i++) {
       if (!this.events.some((id) => !away(id) && !plan.some((x) => x.id === id))) this.events = [...this.events, ...(Object.keys(this.world.happenings) as HappeningId[])];
       const open = this.events.filter((id) => !away(id) && !plan.some((x) => x.id === id));
@@ -3755,7 +3787,7 @@ export class GameEngine {
   /* ---------------- Radio Coo ---------------- */
 
   private get radioOn() {
-    return (this.io.radio ?? this.io.happenings !== false) && this.phase === "day" && !this.finale;
+    return this.extra("radio") && this.phase === "day" && !this.finale;
   }
   /** Something worth telling on the radio. */
   private report(kind: Moment, data: Record<string, string> = {}) {
@@ -3958,10 +3990,10 @@ export class GameEngine {
     return this.world.persona(this.clientId) ?? this.world.clients[0];
   }
   private pickClient() {
-    const all = this.world.clients.map((p) => p.id);
+    const all = this.world.clients.map((p) => p.id).filter((id) => !this.oldPage || !SINCE_3.has(id));
     if (this.io.bigClient && all.includes(this.io.bigClient)) return (this.clientId = this.io.bigClient);
     if (!this.clientsLeft.length) this.clientsLeft = all.length > 1 ? all.filter((id) => id !== this.clientId) : all;
-    this.clientId = this.pick(this.clientsLeft);
+    this.clientId = this.pick(this.clientsLeft.filter((id) => all.includes(id)).length ? this.clientsLeft.filter((id) => all.includes(id)) : all);
     this.clientsLeft = this.clientsLeft.filter((id) => id !== this.clientId);
   }
 
@@ -4248,7 +4280,7 @@ export class GameEngine {
 
   /* the answering machine */
   private fillTape() {
-    if (this.day < TAPE.fromDay || this.daily || this.io.tape === false || (this.io.tape === undefined && this.io.happenings === false)) return;
+    if (this.day < TAPE.fromDay || this.daily || this.oldPage || this.io.tape === false || (this.io.tape === undefined && this.io.happenings === false)) return;
     this.tape = lastNight({
       day: this.day,
       lang: this.lang,
@@ -4502,7 +4534,7 @@ export class GameEngine {
   /** Whoever was happy last time drops by: a seat, a little help, three stories and a present. */
   private invite() {
     this.visit = null;
-    if (!(this.io.visitors ?? this.io.happenings !== false) || this.daily || this.day < VISIT.fromDay) return;
+    if (!this.extra("visitors") || this.daily || this.day < VISIT.fromDay) return;
     const can = VISITORS.filter((x) => this.known.get(x.id)?.mood === "happy" && !this.visits.includes(x.id) && this.world.persona(x.id));
     if (!can.length || (this.visits.length && this.io.random() >= VISIT.chance)) return;
     const who = this.pick(can);
@@ -4563,7 +4595,7 @@ export class GameEngine {
   /** They are always about as good as the team has been lately. */
   private startRival(now: number, seconds: number) {
     this.rival = null;
-    if (!(this.io.rival ?? this.io.happenings !== false) || this.daily || this.day < RIVAL.fromDay) return;
+    if (!this.extra("rival") || this.daily || this.day < RIVAL.fromDay) return;
     if (this.day % FINALE.day === 1) this.duel = { ...noDuel(), cup: this.duel.cup };
     const goal = rivalGoal(this.quota, this.history.slice(-2).map((x) => x.bucks), this.io.random());
     const parts = Array.from({ length: RIVAL.deals }, () => 0.6 + this.io.random() * 0.8);
@@ -4632,7 +4664,7 @@ export class GameEngine {
 
   /** On some evenings something happens at the office. False: not today. */
   private startEvening(): boolean {
-    if (!(this.io.evenings ?? this.io.happenings !== false)) return false;
+    if (!this.extra("evenings")) return false;
     const weekday = ((this.day - 1) % FINALE.day) + 1;
     if (CALENDAR.days.includes(weekday)) return this.startCalendar();
     if (!EVENING.days.includes(weekday)) return false;
@@ -4648,7 +4680,7 @@ export class GameEngine {
   }
   /** Nothing special tonight: what kind of day will tomorrow be? */
   private startCalendar(): boolean {
-    const days = offerDays({ regulars: [...this.known.values()].filter((k) => k.mood === "happy").length, radio: this.io.radio ?? this.io.happenings !== false, events: this.io.happenings !== false, last: this.lastDays, met: this.day >= 3 }, () => this.io.random());
+    const days = offerDays({ regulars: [...this.known.values()].filter((k) => k.mood === "happy").length, radio: this.extra("radio"), events: this.io.happenings !== false, last: this.lastDays, met: this.day >= 3 }, () => this.io.random());
     if (days.length < 2) return false;
     this.lastDays = days;
     const tomorrow = this.day + 1;
@@ -4809,7 +4841,7 @@ export class GameEngine {
   private lastPrank: PrankId | "" = "";
   private placeButton() {
     this.red = null;
-    if (!(this.io.button ?? this.io.happenings !== false) || this.daily || this.day % FINALE.day !== BUTTON.weekday) return;
+    if (!this.extra("button") || this.daily || this.day % FINALE.day !== BUTTON.weekday) return;
     const every = (this.shiftSeconds * 1000) / (BUTTON.steps + 0.5);
     this.red = { stake: Math.max(20, Math.round((this.quota * BUTTON.stake) / 10) * 10), at: this.io.now() + every, every, step: 0, line: LURES[0][0], tier: 0, pressed: null };
     this.systemChat(`🔴 ${this.L(`Bruno stellt einen roten Knopf ins Büro und wettet ${this.red.stake} Bro-Bucks, dass ihr ihn nicht in Ruhe lassen könnt.`, `Bruno puts a red button in the office and bets ${this.red.stake} Bro-Bucks that you can't leave it alone.`)}`);
@@ -4907,7 +4939,7 @@ export class GameEngine {
     return !this.finale && !this.chief && (this.phase === "day" || this.phase === "review" || this.phase === "shop") ? this.standin : undefined;
   }
   private pickStandin() {
-    const on = this.io.standins ?? this.io.happenings !== false;
+    const on = this.extra("standins");
     this.standin = undefined;
     if (!on || this.daily || this.chiefReady || !standinDay(this.day)) return;
     if (this.lastStandins.length >= STANDINS.length - 1) this.lastStandins = this.lastStandins.slice(-1);

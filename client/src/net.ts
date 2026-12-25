@@ -1,4 +1,4 @@
-import { CLOSE, type ClientMsg, type FlightBeat, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard, type WeekScore } from "@bros/shared";
+import { CLIENT_VERSION, CLOSE, type ClientMsg, type FlightBeat, type GameEvent, type Lang, type RoomState, type SaveGame, type Secret, type ServerMsg, type SwapCard, type WeekScore } from "@bros/shared";
 
 declare const __SERVER_URL__: string;
 
@@ -100,7 +100,7 @@ export class Connection {
         token = sessionStorage.getItem(tokenKey(this.code)) ?? undefined;
       } catch {}
       if (token) this.known = true;
-      this.send({ t: "hello", ...this.profile, phone: document.body.classList.contains("phone"), token });
+      this.send({ t: "hello", ...this.profile, phone: document.body.classList.contains("phone"), token, v: CLIENT_VERSION });
       this.pingTimer = setInterval(() => this.send({ t: "ping", c: Date.now() }), 5000);
     };
     ws.onmessage = (e) => {

@@ -64,6 +64,7 @@ export function mountLogo(box: HTMLElement, d: LogoDeps, close: () => void) {
   const cell = 28;
 
   const draw = () => {
+    if (!canvas.isConnected) return; // something else has taken over the overlay
     for (let i = 0; i < LOGO.cells; i++) {
       const x = i % LOGO.size, y = Math.floor(i / LOGO.size), c = paintAt(shown, i);
       g.fillStyle = c ? PAINTS[c] : (x + y) % 2 ? "#f1ead9" : "#fffaf0";
@@ -144,7 +145,7 @@ export function mountLogo(box: HTMLElement, d: LogoDeps, close: () => void) {
   draw();
   return {
     /** The others paint, too; what I have just painted stays until the server knows it. */
-    update() { const next = paintLogo(d.logo(), mine); if (next !== shown) { shown = next; draw(); } },
-    close() { flush(); d.keep(shown); box.innerHTML = ""; close(); },
+    update() { if (!canvas.isConnected) return close(); const next = paintLogo(d.logo(), mine); if (next !== shown) { shown = next; draw(); } },
+    close() { flush(); d.keep(shown); if (canvas.isConnected) box.innerHTML = ""; close(); },
   };
 }

@@ -1,4 +1,4 @@
-import { CLOSE, MAX_SAVE_BYTES, normalizeCode, randomCode, seasonOf, type ClientMsg, type ServerMsg } from "@bros/shared";
+import { CLIENT_VERSION, CLOSE, MAX_SAVE_BYTES, normalizeCode, randomCode, seasonOf, type ClientMsg, type ServerMsg } from "@bros/shared";
 import { SmartBrain } from "./brain";
 import type { ServerConfig } from "./config";
 import { GameEngine } from "./engine";
@@ -88,7 +88,7 @@ export class Room {
     }
     if (msg.t === "hello") {
       if (conn.playerId) return;
-      const seat = this.engine.join(msg);
+      const seat = this.engine.join({ ...msg, old: !(Number(msg.v) >= CLIENT_VERSION) });
       if (!seat) {
         this.conns.delete(conn);
         conn.ws.close(CLOSE.full, "full");

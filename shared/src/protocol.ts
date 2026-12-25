@@ -44,6 +44,18 @@ import type { WeekScore } from "./week";
 import type { ChiefAct } from "./rules";
 import type { Season } from "./season";
 
+/**
+ * Which screens a page knows. The server is new the moment it is deployed, but whoever has the game open keeps the old page
+ * until they reload: a page without this number (up to 2.5) knows neither the evenings nor the seven newer modes.
+ */
+export const CLIENT_VERSION = 3;
+/** Modes every page knows. */
+export const OLD_MODES: readonly Mode[] = ["shift", "swap", "daily"];
+/** Callers, clients and events that came with 3.0: an old page has neither their names nor their schemes. */
+export const SINCE_3: ReadonlySet<string> = new Set(
+  "minka ottokar navina sphinx gerd murmel streithahn drache pferd krone wlan rita prudentia ulf inspection hotline leak ants frost cat".split(" "),
+);
+
 export type Phase = "lobby" | "day" | "meeting" | "review" | "shop" | "ending" | "swap" | "verdict" | "repair" | "post" | "paper" | "flight" | "sing" | "escape" | "rush" | "evening";
 /** What the room plays: the normal shift, role swap (one Bro is the caller), or the shift of the day. */
 export type Mode = "shift" | "swap" | "daily" | "repair" | "post" | "paper" | "flight" | "sing" | "escape" | "rush";
@@ -727,7 +739,7 @@ export interface RoomState {
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; pin?: string; lang?: Lang; phone?: boolean; week?: WeekScore | null; token?: string }
+  | { t: "hello"; name: string; color: string; hair: string; hat?: string; level?: number; pin?: string; lang?: Lang; phone?: boolean; week?: WeekScore | null; token?: string; v?: number }
   | { t: "settings"; daySeconds?: number; lang?: Lang; mole?: boolean; mode?: Mode; difficulty?: Difficulty }
   | { t: "look"; color: string; hair: string; hat: string; level: number; pin?: string }
   | { t: "week"; week: WeekScore }

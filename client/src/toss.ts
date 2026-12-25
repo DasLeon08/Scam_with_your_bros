@@ -54,6 +54,7 @@ export function mountToss(box: HTMLElement, d: TossDeps, close: () => void) {
   let touched = false;
 
   const load = () => {
+    if (!area.isConnected) return;
     const v = d.view();
     scene = tossScene(v.streak, Math.random);
     flight = null;
@@ -95,7 +96,16 @@ export function mountToss(box: HTMLElement, d: TossDeps, close: () => void) {
     d.thrown(hit);
     wait = window.setTimeout(load, hit ? 750 : 950);
   };
+  /** Something else has taken over the overlay: the room closes without touching it. */
+  const gone = () => {
+    if (area.isConnected) return false;
+    cancelAnimationFrame(raf);
+    clearTimeout(wait);
+    close();
+    return true;
+  };
   const frame = (now: number) => {
+    if (gone()) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -147,6 +157,7 @@ export function mountToss(box: HTMLElement, d: TossDeps, close: () => void) {
   return {
     /** The others throw, too. */
     update() {
+      if (gone()) return;
       const v = d.view();
       score();
       if (v.n === seen) return;
@@ -158,6 +169,6 @@ export function mountToss(box: HTMLElement, d: TossDeps, close: () => void) {
         if (!flight && !pull) load();
       }
     },
-    close() { cancelAnimationFrame(raf); clearTimeout(wait); box.innerHTML = ""; close(); },
+    close() { if (gone()) return; cancelAnimationFrame(raf); clearTimeout(wait); box.innerHTML = ""; close(); },
   };
 }
