@@ -96,6 +96,21 @@ const regina = (w: number, mood = "") =>
   <circle cx="35" cy="60" r="4" fill="#ff9ab8" stroke="none"/><circle cx="65" cy="60" r="4" fill="#ff9ab8" stroke="none"/><circle cx="62" cy="58" r="1.500" fill="${INK}" stroke="none"/>
   ${FACES[({ hoheitsvoll: "strict", gelangweilt: "bored", nostalgisch: "calm" } as Record<string, string>)[mood] ?? "bored"]}`, "0 -10 100 110");
 
+const prudentia = (w: number, mood = "") =>
+  S(w, `<path d="M8 100 Q12 78 50 76 Q88 78 92 100Z" fill="#5d6b4a"/><path d="M36 78 L50 92 L64 78" fill="#f7f1e3"/><path d="M44 88 q6 -6 12 0 q-6 6 -12 0Z" fill="#8c1c4e"/>
+  <circle cx="50" cy="52" r="24" fill="#f3d7bd"/><path d="M25 50 Q22 24 50 23 Q78 24 75 50 Q70 34 50 34 Q30 34 25 50Z" fill="#b9b4c6"/><circle cx="50" cy="15" r="11" fill="#b9b4c6"/><path d="M38 6 L64 22" stroke="#c98a50" stroke-width="5"/><path d="M36 4 l-4 -3" stroke="#ffc63b" stroke-width="6"/>
+  ${FACES[({ streng: "strict", vertraeumt: "calm", kichernd: "happy" } as Record<string, string>)[mood] ?? "strict"]}
+  <circle cx="40" cy="51" r="8.500" fill="rgba(255,255,255,.25)" stroke-width="3"/><circle cx="60" cy="51" r="8.500" fill="rgba(255,255,255,.25)" stroke-width="3"/><path d="M48.500 51 h3 M31.500 51 Q24 58 27 74 M68.500 51 Q76 58 73 74" fill="none" stroke-width="2.500"/>
+  ${mood === "kichernd" ? `<path d="M66 100 V80 l22 -5 V97Z" fill="#ff5d8f"/><path d="M71 86 l12 -3 M71 91 l9 -2" stroke="#fff" stroke-width="2.500"/>` : `<path d="M50 74 V66 q0 -5 4 -5 q4 0 4 5 V78 Q58 90 50 92Z" fill="#f3d7bd" stroke-width="3"/>`}`);
+
+const ulf = (w: number, mood = "") =>
+  S(w, `<path d="M-4 100 Q0 66 50 64 Q100 66 104 100Z" fill="#8a9bb0"/><path d="M4 84 L18 68 L28 82 L40 70 L50 84 L62 70 L72 82 L84 68 L98 84" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M18 60 Q12 18 50 14 Q88 18 82 60 Q80 82 50 84 Q20 82 18 60Z" fill="#e8b893"/>
+  <path d="M18 58 Q16 92 50 98 Q84 92 82 58 Q74 70 62 66 Q50 60 38 66 Q26 70 18 58Z" fill="#6f8f4a"/><path d="M30 80 l4 8 4 -8Z M62 82 l4 8 4 -8Z M46 86 l4 9 4 -9Z" fill="#3f6b35" stroke-width="2"/>
+  <path d="M20 40 Q16 12 34 12 Q40 0 52 6 Q70 0 74 14 Q88 20 80 42 Q74 26 50 26 Q28 26 20 40Z" fill="#6f8f4a"/><path d="M40 8 l5 -10 5 10Z M60 8 l4 -8 4 9Z" fill="#3f6b35" stroke-width="2.500"/><path d="M28 16 v-9 m-3 3 h6" stroke="#8a5a3c" stroke-width="3"/>
+  <ellipse cx="50" cy="56" rx="8" ry="6" fill="#dc9f78"/>${FACES[({ brummig: "strict", sanft: "sad", verspielt: "happy" } as Record<string, string>)[mood] ?? "happy"].replace(/cy="6[56]"/g, 'cy="70"')}
+  <g transform="translate(82 30)"><path d="M-10 6 q10 -10 20 0 q4 6 -4 7 h-12 q-8 -1 -4 -7Z" fill="#fff" stroke-width="2.500"/></g>`, "-6 -8 112 108");
+
 /** The festive guests, and the scambaiters with and without their disguise. */
 const konfetti = (w: number) =>
   S(w, `<path d="M4 92 Q50 82 96 92 V100 H4Z" fill="#c9a37a"/><path d="M0 0 H100 V20 Q50 30 0 20Z" fill="#7a5ab8"/><path d="M10 24 V34 M90 24 V34" stroke-width="6"/>
@@ -252,7 +267,7 @@ const rita = (w: number) =>
   <path d="M39 65 Q50 57 61 65 Q58 71 50 70 Q42 71 39 65Z" fill="#7a1a2a"/><path d="M41 65 H59" stroke="#fff" stroke-width="2.500"/><circle cx="28" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/><circle cx="72" cy="62" r="3.500" fill="#ffc63b" stroke-width="2"/>
   <path d="M74 66 L92 62 L96 98 L90 94 L85 99 L80 95 L76 99Z" fill="#fff" stroke-width="2.500"/><path d="M79 72 L89 70 M80 78 L90 76 M80 84 L86 83" stroke-width="2"/><path d="M8 22 q5 -7 1 -13 M16 16 q5 -6 2 -12 M92 20 q-5 -7 -1 -13" fill="none" stroke="#8a8fa8" stroke-width="3"/>`);
 
-const FIGURES: Record<string, (w: number, mood?: string) => string> = { karl, kalle, pferd, kunibert, hops, krone, moni, pit, wlan, sphinx, gerd, murmel, vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
+const FIGURES: Record<string, (w: number, mood?: string) => string> = { prudentia, ulf, karl, kalle, pferd, kunibert, hops, krone, moni, pit, wlan, sphinx, gerd, murmel, vesper, blechbert, buh, kompass, yeti, arie, blubb, regina, konfetti, amor, bargeld, warteschleife, neuling, hilde, horst, streithahn, funk, flamm, drache, krims, minka, ottokar, navina, penibel, rita };
 /** Draws a figure from this file ("arie-drama" = with a mood), or returns nothing. */
 export const figure = (avatar: string, w: number): string | undefined => {
   const [id, mood] = avatar.split("-");

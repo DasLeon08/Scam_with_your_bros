@@ -8,7 +8,7 @@ export const EN: Grammar & { negators: Set<string> } = {
     greet: ["hello", "hi", "hey", "good morning", "good evening", "good afternoon", "good day", "greetings", "howdy", "hiya"],
     introduce: ["bros inc", "department", "i am", "i'm", "my name", "we are", "we're", "on behalf", "customer service", "customer care", "support team", "this is", "i work", "calling from", "company", "from bros"],
     price: ["cost", "costs", "price", "fee", "bro-bucks", "bucks", "pay", "amount", "cheap", "expensive", "charge"],
-    close: ["deal", "agreed", "sign up", "sign here", "confirm", "book", "booking", "transfer", "pay now", "shake on it", "say yes", "buy", "order now", "are we good", "do we agree", "let's do it", "let's do this", "go ahead", "get started"],
+    close: ["deal", "agreed", "sign up", "sign here", "confirm", "book it", "book this", "book now", "make a booking", "transfer", "pay now", "shake on it", "say yes", "buy", "order now", "are we good", "do we agree", "let's do it", "let's do this", "go ahead", "get started"],
     pressure: ["immediately", "urgent", "urgently", "hurry", "rush", "quick", "quickly", "fast", "right now", "only today", "today only", "last chance", "emergency", "danger", "explode", "at once", "asap", "running out", "no time", "catastrophe"],
     calm: ["no rush", "no hurry", "take your time", "take our time", "no stress", "no pressure", "relax", "relaxed", "nice and slowly", "cosy", "cozy", "calmly", "whenever you like"],
     flatter: ["great", "super", "smart", "clever", "charming", "wonderful", "impressive", "brilliant", "genius", "compliment", "fantastic", "amazing", "gorgeous", "intelligent", "lovely", "kind", "nice", "awesome", "likeable", "strong"],

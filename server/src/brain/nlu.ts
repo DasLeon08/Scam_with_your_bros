@@ -85,6 +85,8 @@ function inCompound(t: string, part: string): boolean {
 const INNOCENT = /flügel|klappstuhl|klappstühl|klappergestell|klapprig|dummy|adressbuch|notfallkoffer|schnellhefter/;
 
 function tokenMatches(t: string, lw: string, lang: Lang): boolean {
+  // "Bücher" have nothing to do with "buchen", even if they look related
+  if (lang === "de" && lw === "buchen" && !/^(buche|buchen|bucht|gebucht)$/.test(t)) return false;
   const sw = stem(lw, lang);
   if (t === lw || stem(t, lang) === sw) return true;
   if (lang === "de" && INNOCENT.test(t)) return false;

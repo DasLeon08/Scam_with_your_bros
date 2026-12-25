@@ -15,7 +15,7 @@ export interface ServerConfig {
   season?: Season | null;
   /** No statistics in the log (tests). */
   quiet?: boolean;
-  /** Always the same client for the finale (FINALE=donner|arie|blubb|regina); normally somebody new every time. */
+  /** Always the same client for the finale (FINALE=donner|arie|blubb|regina|prudentia|ulf); normally somebody new every time. */
   finale?: string;
   /** How long callers "think" before answering, in ms (tests use 0; default 0.5–1.4 s). */
   thinkMs?: number;

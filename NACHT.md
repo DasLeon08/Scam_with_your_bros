@@ -10,7 +10,6 @@ es, ohne etwas zu lesen?
 
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
-54. **👑 Zwei neue Grosskunden:** Das Finale kennt erst vier. Neue mit eigener Laune, eigener Masche und eigenem Trick.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
 44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
@@ -109,7 +108,7 @@ es, ohne etwas zu lesen?
 - **🔐 Eingeschlossen!** · ein Escape-Room als neuer Modus: zwei Uhr nachts, drei gezeichnete Räume, zwanzig Dinge zum
   Antippen, vier farbige Ziffern. Zahlen und Verstecke sind jedes Mal neu. Belohnung: eine Schlafmütze.
   *Mein Favorit der Nacht. Zu zweit aufteilen, und Herrn Kümmerling die Hand geben.*
-- **📬 Dankespost** · wer überzeugt wurde, schickt am Abend eine Postkarte aus einem erfundenen Ort. 38 Karten zum Sammeln,
+- **📬 Dankespost** · wer überzeugt wurde, schickt am Abend eine Postkarte aus einem erfundenen Ort. 40 Karten zum Sammeln,
   im Album unter «Post». *Du hast wahrscheinlich schon beim ersten Start einen ganzen Stapel.*
 - **🌀 Maschen mit Nebenwirkung** · Treppe (fängt Fehler ab), Montag (schenkt Zeit), WLAN (Hacks bringen Vertrauen), Echo
   (alles zählt anderthalbfach). Dazu: Lange Maschenlisten beginnen mit dem, was der Anrufer mag. *Kauf zuerst das Echo.*
@@ -145,6 +144,9 @@ es, ohne etwas zu lesen?
 - **🔀 Vier neue Rollen** · Beim Weiterverbinden gibt es jetzt acht Rollen statt vier: die Oma von nebenan, der Geheimdienst,
   der grösste Fan und Käpt'n Kundendienst. Pro Anruf sind vier frei, mindestens eine passt. *Verbinde den Yeti mit dem
   Geheimdienst.*
+- **👑 Zwei neue Grosskunden** · Im Finale rufen jetzt sechs verschiedene an. Neu: Prudentia Flüster, Hüterin von neun Millionen
+  Büchern (man muss «Psst» sagen), und Ulf der Unermessliche, ein Riese (man muss «Juhu» rufen). Mit je drei Launen, eigener
+  Masche und Postkarte. *Im Finale: Wer schreit bei Prudentia zuerst?*
 
 ## Runden für Fehler, Tempo und Handy
 

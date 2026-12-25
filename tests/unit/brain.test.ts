@@ -88,6 +88,14 @@ describe("understanding the player", () => {
     expect(duify("Haben Sie das gehört? Sie müssen etwas tun, erinnern Sie sich?")).toBe("Hast du das gehört? Du musst etwas tun, erinnerst du dich?");
   });
 
+  it("books are no booking, in both languages", () => {
+    const close = (t: string, lang: "de" | "en") => read(t, pack(lang).persona("gustav")!, pack(lang).scheme("toaster")!).intents.has("close");
+    for (const t of ["Ihre Bücher streiten sich.", "Das Kochbuch ist weg.", "Ein Buch über Möwen."]) expect(close(t, "de"), t).toBe(false);
+    for (const t of ["Wollen wir das gleich buchen?", "Ich buche das für Sie, abgemacht?"]) expect(close(t, "de"), t).toBe(true);
+    for (const t of ["Your books are quarrelling.", "A cookbook about seagulls."]) expect(close(t, "en"), t).toBe(false);
+    expect(close("Shall we book it?", "en")).toBe(true);
+  });
+
   it("harmless words with a bad one inside are harmless", () => {
     for (const word of ["Ostflügel", "Klavierflügel", "Geflügel", "Klappstuhl", "Klappergestell", "Dummy", "Adressbuch", "Schnellhefter"]) {
       const c = talk(persona("gustav"));

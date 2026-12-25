@@ -54,10 +54,11 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Jedes Ereignis kommt einmal, bevor sich eines wiederholt. Ist ein Bro der Chef, fallen Brunos eigene weg.
 7. **Tagesquote und Chef-Bewertung:** Am Ende des Tages vergibt Chef Bruno Brüllmann Sterne, Auszeichnungen und Notizen.
 8. **Bro-Shop:** Das Team stimmt ab, der Host kauft Upgrades und neue Maschen. Danach folgt der nächste Tag mit höherer Quote.
-9. **Das Finale:** Nach Tag 5 ruft einer von vier Grosskunden an, und niemand weiss vorher, wer: Direktor
-   Donnerwetter, die Operndiva Aurelia Arie, Botschafter Blubb von Zorp 7 oder Königin Ennuia die Dritte. Jeder hat drei
+9. **Das Finale:** Nach Tag 5 ruft einer von sechs Grosskunden an, und niemand weiss vorher, wer: Direktor
+   Donnerwetter, die Operndiva Aurelia Arie, Botschafter Blubb von Zorp 7, Königin Ennuia die Dritte,
+   Prudentia Flüster (neun Millionen Bücher, bitte leise) oder Ulf der Unermessliche (ein Riese mit 60 Bergen). Jeder hat drei
    eigene Launen, eine eigene Masche und einen Trick, der immer gut ankommt (singen, «Blubb» sagen, «Eure Majestät»,
-   GROSS schreiben). Wer verliert, versucht es beim selben nochmal. Mit `FINALE=arie` legt der Server jemanden fest. Alle führen dasselbe
+   GROSS schreiben, «Psst» flüstern, «Juhu» rufen). Wer verliert, versucht es beim selben nochmal. Mit `FINALE=arie` legt der Server jemanden fest. Alle führen dasselbe
    Gespräch, und das Telefon wandert nach jedem Satz zum nächsten Bro. Wer nicht dran ist, hört mit, flüstert Tipps
    oder hackt. Die Laune wechselt zweimal (bei Donnerwetter: streng, gelangweilt, gerührt), und jede Laune will etwas anderes hören.
    Wer 45 Sekunden schweigt, verliert Vertrauen und gibt das Telefon ab. Je mehr Sterne ihr gesammelt habt,
@@ -320,7 +321,7 @@ Vorteil, sonst passiert etwas Lustiges. Alleine darf man zweimal: Mit klugen Fra
 blinden in 74. Die 14 Inhalte stehen in `shared/src/parcel.ts`.
 
 **📬 Dankespost.** Wer überzeugt (oder enttarnt) wurde, schickt nach der Schicht eine Postkarte aus einem erfundenen Ort:
-Möwenhafen, Bad Krümelsbach, Schloss Gähn. 38 gezeichnete Karten zum Umdrehen, jede mit eigenem Text und Aufkleber. Neue
+Möwenhafen, Bad Krümelsbach, Schloss Gähn. 40 gezeichnete Karten zum Umdrehen, jede mit eigenem Text und Aufkleber. Neue
 Post erscheint neben der Karriere-Leiste, gelesene Karten hängen im Album unter «Post». Alles liegt nur im Browser. Texte:
 `shared/src/postcards.ts`, Bilder: `client/src/postcard.ts`.
 

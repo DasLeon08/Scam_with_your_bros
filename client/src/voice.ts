@@ -31,6 +31,8 @@ const VOICES: Record<string, { pitch: number; rate: number }> = {
   arie: { pitch: 1.5, rate: 0.9 },
   blubb: { pitch: 1.9, rate: 1.1 },
   regina: { pitch: 1.2, rate: 0.7 },
+  prudentia: { pitch: 1.35, rate: 0.72 },
+  ulf: { pitch: 0.35, rate: 0.68 },
   bluemchen: { pitch: 1.05, rate: 0.75 },
   bargeld: { pitch: 0.65, rate: 0.85 },
   warteschleife: { pitch: 1.3, rate: 0.9 },

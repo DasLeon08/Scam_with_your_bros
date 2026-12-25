@@ -49,7 +49,7 @@ describe("the big clients", () => {
   const ids = pack("de").clients.map((c) => c.id);
 
   it("are four, and each one is complete in both languages", () => {
-    expect(ids).toHaveLength(4);
+    expect(ids).toHaveLength(6);
     for (const lang of ["de", "en"] as const) {
       const w = pack(lang);
       expect(w.clients.map((c) => c.id)).toEqual(ids);
@@ -103,7 +103,7 @@ describe("the big clients", () => {
   });
 
   it("each one has a trick that pleases them, and nobody else's works", async () => {
-    const said: Record<string, string> = { arie: "La la la, einen Moment bitte!", blubb: "Blubb! Einen Moment bitte!", regina: "Einen Moment bitte, Eure Majestät!" };
+    const said: Record<string, string> = { arie: "La la la, einen Moment bitte!", blubb: "Blubb! Einen Moment bitte!", regina: "Einen Moment bitte, Eure Majestät!", prudentia: "Psst, einen Moment bitte!", ulf: "Juhu! Einen Moment bitte!" };
     for (const client of Object.keys(said))
       for (const [whose, text] of Object.entries(said)) {
         const r = room(client);
@@ -118,7 +118,7 @@ describe("the big clients", () => {
   it("somebody else calls every time; after a lost finale it's the same one again", async () => {
     const seen: string[] = [];
     const r = room();
-    for (let game = 0; game < 4; game++) {
+    for (let game = 0; game < 6; game++) {
       await toFinale(r);
       const id = r.state().calls[0].personaId;
       seen.push(id);
