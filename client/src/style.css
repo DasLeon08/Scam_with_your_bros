@@ -1148,7 +1148,7 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone .desks { order: 9; flex: 1 1 100%; }
 .phone .thing { flex: 0 1 46px; }
 .phone .sw-right .horns button { font-size: 22px; padding: 5px 6px; }
-.phone .shop-h .btn[data-act=sound] { flex: 0 0 auto; width: auto; }
+.phone .shop-h .btn[data-act=sound], .phone .shop-h .btn[data-act=toss] { flex: 0 0 auto; width: auto; }
 .phone #report [data-act=sound] { display: none; }
 .phone .events .thief svg { width: 104px; height: 104px; }
 .phone .wish { top: 205px; }
@@ -2497,3 +2497,7 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .lg-stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .lg-stamps button { border: 3px solid var(--ink); border-radius: 10px; background: #fff; padding: 4px; cursor: pointer; line-height: 0; display: grid; place-items: center; } .lg-stamps svg { width: 100%; height: auto; max-width: 44px; } .lg-preview { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; } .lg-preview > div { display: flex; align-items: center; gap: 9px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; font: 400 17px/1.05 "Lilita", system-ui, sans-serif; min-width: 0; } .lg-preview .copy { background: #ece5d6; border-style: dashed; font-size: 14px; } .lg-preview small { display: block; font: 700 11.5px/1.2 "Nunito", system-ui, sans-serif; font-style: italic; } .lg-preview p { margin: 0; grid-column: 1 / -1; font-weight: 700; font-size: 14px; color: var(--muted); } .lg-preview .pix { width: 40px; height: 40px; flex: none; }
 .phone .modal.logo-modal { width: calc(100% - 12px); padding: 10px; } .phone .logo-modal h2 { font-size: 19px; } .phone .logo-modal .row .hint { display: none; } .phone .logo-modal .lbl { display: none; } .phone .lg-main { grid-template-columns: 1fr; gap: 10px; } .phone #lg-grid { max-width: 340px; margin: 0 auto; } .phone .lg-side { gap: 9px; } .phone .lg-paints { grid-template-columns: repeat(13, 1fr); gap: 3px; } .phone .lg-paints button { border-width: 2px; border-radius: 7px; aspect-ratio: .8; } .phone .lg-tools .btn { font-size: 12.5px; }
 .wide .modal.logo-modal { width: 720px; padding: 8px 12px; } .wide .lg-main { grid-template-columns: 318px 1fr; gap: 12px; } .wide .lg-paints { grid-template-columns: repeat(7, 1fr); } .wide .lg-paints button { aspect-ratio: 1.35; } .wide .lg-side { gap: 6px; } .wide .lg-stamps svg { max-width: 30px; } .wide .lg-label { display: none; }
+
+/* a full lobby: whatever has to scroll, the start button stays in sight */
+#lobby-start > .btn.pink { position: sticky; bottom: 0; z-index: 2; } .quota { min-width: 236px; } .quota .bar span { white-space: nowrap; } .phone .quota { min-width: 0; }
+#how[hidden] { display: none; }

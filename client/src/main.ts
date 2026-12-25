@@ -1084,6 +1084,8 @@ function mountLobby(): Mounted {
       const sing = s.mode === "sing";
       const escape = s.mode === "escape";
       const other = swap || daily || repair || post || paper || flight || sing || escape;
+      // whoever has worked a few shifts knows how it goes
+      $("#how")!.hidden = !other && career.xp >= 250;
       put($("#how")!, swap
         ? `<b class="display" style="font-size:17px">${L("So läuft der Rollentausch", "How role swap works")}</b><br>${L("🎭 Reihum spielt einer den Anrufer, mit einer geheimen Macke<br>✍️ Alle anderen schreiben gleichzeitig ihren besten Satz<br>🥇 Der Anrufer wählt den Sieger, ohne die Namen zu sehen", "🎭 You take turns being the caller, with a secret quirk<br>✍️ Everyone else writes their best sentence at the same time<br>🥇 The caller picks the winner without seeing any names")}`
         : escape
@@ -1225,9 +1227,9 @@ function mountDay(): Mounted {
         ${brand()}
         ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${todayKind() ? `<span title="${esc(dayName(todayKind()!, s.day, uiLang()))}">${todayKind()!.emoji}</span> ` : ""}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
         <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
-          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota}${s.rival && phone ? " BB" : " Bro-Bucks"}${s.bucks >= s.quota ? " ✔" : ""}${rivalText(s)}</span>${rivalPin(s)}</div></div>`}
+          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota}${(s.rival && phone) || s.players.length > 5 ? " BB" : " Bro-Bucks"}${s.bucks >= s.quota ? " ✔" : ""}${rivalText(s)}</span>${rivalPin(s)}</div></div>`}
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
-        <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38, p.hat)}</span>`).join("")}</div>
+        <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, s.players.length > 5 ? 27 : 38, p.hat)}</span>`).join("")}</div>
         ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">🔔 <span class="lbl">${L("Feierabend", "End shift")}</span></button>` : ""}
         ${bookButton()}${soundButton()}
         <button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`);

@@ -2058,7 +2058,9 @@ export class GameEngine {
     if (reply.landed?.includes("flatter") || reply.landed?.includes("polite") || reply.landed?.includes("empathy")) this.styles.polite++;
     if (reply.landed?.includes("joke") && this.petHelp.joke) {
       delta += this.petHelp.joke;
-      extra.push(`+ ${this.pets.find((x) => x.id === "duck")!.name} ${this.L("lacht mit", "is laughing, too")} 🦆`);
+      // the duck, or somebody in the armchair
+      const duck = this.pets.find((x) => x.id === "duck");
+      extra.push(`+ ${duck?.name ?? shortName(this.world.persona(this.visit?.id ?? "")?.name ?? "Paul")} ${this.L("lacht mit", "is laughing, too")} ${duck ? "🦆" : "😂"}`);
     }
     if (reply.landed?.includes("joke")) {
       this.styles.joke++;

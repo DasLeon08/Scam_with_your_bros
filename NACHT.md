@@ -128,6 +128,12 @@ es, ohne etwas zu lesen?
   Dinge, wenn man ihn antippt. 20 Gäste. *Hör dir an, was Viktor Vesper über Kakao sagt.*
 - **🖌️ Euer Firmenlogo** · in der Lobby oben. Alle malen gleichzeitig auf 16 × 16 Pixeln, oder ihr nehmt eine Vorlage. Es
   hängt überall, und die Konkurrenz klaut es. *Malt etwas und schaut am dritten Abend auf Siggis Fax.*
+- **Runde nach 50:** 750 Zufallsschichten mit allem Neuen. Gefunden und behoben: Kam ein Witz-Gast ohne Lachente zu Besuch,
+  stürzte der Server bei jedem Witz ab. Der Startknopf bleibt in der Lobby jetzt immer sichtbar (auch am Handy), der
+  Quotenbalken ist auch mit acht Leuten lesbar, und wer schon einige Schichten hinter sich hat, sieht die Erklärung in der
+  Lobby nicht mehr. Eine ganze Woche gemessen: bis Tag 3 gleich schwer wie 2.5, an Tag 4 und 5 etwas freundlicher. Alles läuft
+  auch auf einem vierfach gebremsten Handy mit 60 Bildern pro Sekunde. Die Konkurrenz kommt erst an Tag 3, weil Tag 2 schon
+  voll ist.
 
 ## Runden für Fehler, Tempo und Handy
 

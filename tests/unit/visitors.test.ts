@@ -52,6 +52,22 @@ describe("visitors in the armchair", () => {
     expect((await start(["vesper"])).seconds - plain.seconds).toBe(VISIT.seconds * 1000);
   });
 
+  it("whoever loves jokes laughs along, with or without a duck at the office", async () => {
+    const g = await office(["dezibel"]);
+    g.inner.io.brain = { respond: async () => ({ reply: "Haha!", delta: 4, hangUp: false, pays: false, amount: 0, notes: ["+ Witz"], landed: ["joke"], flopped: [] }) };
+    g.inner.io.firstCallers = ["gustav"];
+    g.inner.queue = [];
+    g.inner.nextSpawnAt = 0;
+    g.wait(1);
+    const callId = g.state().queue[0].id;
+    await g.go({ t: "answer", callId });
+    await g.go({ t: "scheme", callId, schemeId: "toaster" });
+    await g.go({ t: "say", callId, text: "Ein Witz!" });
+    const said = g.state().calls[0].messages.find((m) => m.from === "player")!;
+    expect(said.delta).toBe(4 + VISIT.joke);
+    expect(said.notes!.join()).toContain("Dezibel lacht mit");
+  });
+
   it("three stories, then a present, only once", async () => {
     const g = await office(["wilma"]);
     const before = g.state().bucks;
