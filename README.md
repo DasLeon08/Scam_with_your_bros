@@ -265,6 +265,12 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
+**🪞 Der Kleiderschrank.** Jeder gestaltet seinen Bro: 14 Frisuren, zehn Haarfarben, acht Hauttöne (auch grün und blau), acht
+Gesichter (Brille, Bart, Sommersprossen, Stern-Schminke …) und zwölf Pullover, dazu ein Würfel für Unentschlossene. Zu finden auf
+dem Titelbild und als kleiner Spiegel auf der eigenen Karte in der Lobby; die Freunde sehen jede Änderung sofort. Das ganze
+Aussehen steckt als kurzer Code im alten Feld `hair` (`curls:2:4:1`), alte Profile gelten weiter. Auswahl: `shared/src/look.ts`,
+Zeichnung: `bro()` in `client/src/art.ts`.
+
 **🎬 Der Werbespot.** Ab Tag 3 gibt es im Bro-Shop ein Studio: Das Team sucht Star, Ort, Handlung und Slogan aus (je zehn, täglich
 fünf davon), der Host ruft «Action!», und der Spot läuft bei allen im Fernseher: Taube Gudrun jongliert mit Toastern auf Zorp 7.
 Am Schluss erscheint das eigene Firmenlogo, dazu spielt die selbst komponierte Warteschleife. Jedes Teil hat einen von fünf
@@ -627,6 +633,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Kleiderschrank:** Alles wechseln, die Freundin sieht es sofort, und nach dem Verlassen ist es noch da.
 - **Der Werbespot:** Zu zweit aussuchen, «Action!», beide schauen zu, und am nächsten Tag kennt ihn DJ Dezibel.
 - **Der heisse Draht:** Richtig, falsch, die Tastatur, das Ende mit Rekord und eine neue Runde.
 - **Firmenlogo:** Zu zweit malen, einen Strich zurück, eine Vorlage, und es hängt überall, auch bei der Konkurrenz.

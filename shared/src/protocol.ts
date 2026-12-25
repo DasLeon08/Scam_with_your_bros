@@ -925,5 +925,5 @@ export const CLOSE = {
   badRequest: 4000,
 } as const;
 
-export const COLORS = ["#ffc63b", "#ff5d8f", "#5be3b0", "#7cc8ff", "#9b7bff", "#ff9a3c"];
+export const COLORS = ["#ffc63b", "#ff5d8f", "#5be3b0", "#7cc8ff", "#9b7bff", "#ff9a3c", "#e8433f", "#2f9e6b", "#3f5bb5", "#a5673f", "#f7f1e3", "#4a4460"];
 export const HAIRS = ["cap", "bun", "glasses", "none"];

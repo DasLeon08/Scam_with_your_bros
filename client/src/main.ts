@@ -83,7 +83,8 @@ import {
   HORNS,
   CUSTOM,
   FINALE,
-  HAIRS,
+  cleanLook,
+  randomLook,
   HATS,
   LANGS,
   LEVELS,
@@ -139,6 +140,7 @@ import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
+import { dress, surprise, wardrobe, type WearPart } from "./wardrobe";
 import { playSpot, spotRuns, stopSpot, studioHtml } from "./spot";
 import { mountRush } from "./rush";
 import { faxHtml, poachChip, rivalPin, rivalText } from "./rival";
@@ -213,10 +215,10 @@ function loadProfile(): Profile {
     return {
       name: typeof p.name === "string" ? p.name.slice(0, 16) : "",
       color: COLORS.includes(p.color) ? p.color : COLORS[Math.floor(Math.random() * COLORS.length)],
-      hair: HAIRS.includes(p.hair) ? p.hair : HAIRS[Math.floor(Math.random() * HAIRS.length)],
+      hair: cleanLook(p.hair) ?? randomLook(Math.random),
     };
   } catch {
-    return { name: "", color: COLORS[0], hair: HAIRS[0] };
+    return { name: "", color: COLORS[0], hair: "cap" };
   }
 }
 let profile = loadProfile();
@@ -981,7 +983,7 @@ function mountTitle(): Mounted {
       <label for="name">${L("Dein Name", "Your name")}</label>
       <input id="name" class="input" maxlength="16" placeholder="${L("z. B.", "e.g.")} ${esc(funName)}" value="${esc(profile.name)}">
       <label>${L("Dein Bro", "Your Bro")}</label>
-      <div class="colors" id="colors"></div><div class="hairs" id="hairs"></div>
+      <div class="me-row"><button type="button" class="me-pic" id="me-pic" data-act="wardrobe" title="${L("Bro gestalten", "Style your Bro")}" aria-label="${L("Bro gestalten", "Style your Bro")}"></button><div><button type="button" class="btn sm" data-act="wardrobe">🪞 ${L("Bro gestalten", "Style your Bro")}</button><button type="button" class="btn sm ghost" data-act="surprise" title="${L("Überrasch mich", "Surprise me")}" aria-label="${L("Überrasch mich", "Surprise me")}">🎲</button><div class="colors" id="colors"></div></div></div>
       <div class="create-row"><button type="button" class="btn ${invited ? "ghost" : "pink"}" data-act="create">📞 ${invited ? L("Lieber eigenen Raum erstellen", "Open my own room instead") : L("Raum erstellen", "Create a room")}</button>${invited ? "" : dailyButton()}</div>
       <div class="or">${L("– oder mit Code beitreten –", "– or join with a code –")}</div>
       <input id="code" class="input code-in" maxlength="5" placeholder="CODE" value="${esc(linkCode())}" aria-label="${L("Raumcode", "Room code")}">
@@ -1001,8 +1003,8 @@ function mountTitle(): Mounted {
   return {
     key: "title",
     update() {
-      $("#colors")!.innerHTML = COLORS.map((c) => `<button type="button" data-act="color" data-v="${c}" class="${c === profile.color ? "sel" : ""}" style="background:${c}" aria-label="${L("Farbe", "Colour")} ${c}"></button>`).join("");
-      $("#hairs")!.innerHTML = HAIRS.map((h) => `<button type="button" data-act="hair" data-v="${h}" class="${h === profile.hair ? "sel" : ""}" aria-label="${L("Frisur", "Hair")} ${h}">${art.bro(profile.color, h, 40)}</button>`).join("");
+      $("#me-pic")!.innerHTML = art.bro(profile.color, profile.hair, 92, wornHat());
+      $("#colors")!.innerHTML = COLORS.slice(0, 6).map((c) => `<button type="button" data-act="color" data-v="${c}" class="${c === profile.color ? "sel" : ""}" style="background:${c}" aria-label="${L("Farbe", "Colour")} ${c}"></button>`).join("");
       renderTitleError(titleError);
     },
   };
@@ -1083,7 +1085,7 @@ function mountLobby(): Mounted {
       const online = s.players.filter((p) => p.connected);
       $("#count")!.textContent = `${online.length} / ${RULES.maxPlayers}`;
       const cards = online.map(
-        (p) => `<div class="pcard ${p.id === me ? "me" : ""}" data-act="bro" data-v="${p.id}" data-bro="${p.id}" role="button" title="${p.id === me ? L("Das bist du: Mach eine Geste", "That's you: make a gesture") : L("High Five!", "High five!")}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}${pinned(p.pin)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
+        (p) => `<div class="pcard ${p.id === me ? "me" : ""}" data-act="bro" data-v="${p.id}" data-bro="${p.id}" role="button" title="${p.id === me ? L("Das bist du: Mach eine Geste", "That's you: make a gesture") : L("High Five!", "High five!")}">${p.host ? `<div class="crown">${art.crown()}</div>` : ""}${p.id === me ? `<button type="button" class="me-edit" data-act="wardrobe" title="${L("Bro gestalten", "Style your Bro")}" aria-label="${L("Bro gestalten", "Style your Bro")}">🪞</button>` : ""}${art.bro(p.color, p.hair, online.length > 4 ? 58 : 76, p.hat)}${pinned(p.pin)}<b>${esc(p.name)}${p.id === me ? ` ${L("(du)", "(you)")}` : ""}</b><small class="lvl">⭐${p.level} ${levelName(p.level)}</small>
           <span class="chip" style="background:${p.host ? "var(--mustard)" : "var(--mint)"}">${p.host ? "Host" : L("Bereit", "Ready")}</span></div>`,
       );
       if (online.length === 1) cards.push(`<div class="pcard intern" data-act="bro" data-v="paul" data-bro="paul" role="button" title="${L("High Five!", "High five!")}">${art.intern(76)}<b>${world().intern.name}</b><span class="chip">${L(`Hilft, solange du alleine bist`, `Helps as long as you're alone`)}</span></div>`);
@@ -2489,6 +2491,21 @@ function watchSpot(cut: SpotCut) {
   playSpot(box, cut, esc, S.logo, () => render());
   render();
 }
+function showWardrobe() {
+  const box = $("#overlay");
+  if (!box) return;
+  const top = box.querySelector(".wd-modal")?.scrollTop ?? 0;
+  box.innerHTML = `<div class="overlay"><div class="dim" data-act="wardrobeclose"></div><div class="panel modal wd-modal" role="dialog" aria-label="${L("Der Kleiderschrank", "The wardrobe")}">${wardrobe(profile, wornHat(), profile.name || funName, esc)}</div></div>`;
+  box.querySelector(".wd-modal")!.scrollTop = top;
+}
+/** Something new to wear: remember it, show it, and tell the others. */
+function changedLook() {
+  sfx.tap();
+  saveProfile();
+  if (S) send({ t: "look", ...look() });
+  else screen?.update();
+  if ($(".wd-modal")) showWardrobe();
+}
 let painter: ReturnType<typeof mountLogo> | null = null;
 function openPainter() {
   const box = $("#overlay");
@@ -2715,10 +2732,19 @@ stage.addEventListener("click", async (e) => {
       saveProfile();
       screen?.update();
       break;
-    case "hair":
-      profile.hair = v;
-      saveProfile();
-      screen?.update();
+    case "wardrobe":
+      showWardrobe();
+      break;
+    case "wear":
+      Object.assign(profile, dress(profile, el.dataset.kind as WearPart, v));
+      changedLook();
+      break;
+    case "surprise":
+      Object.assign(profile, surprise());
+      changedLook();
+      break;
+    case "wardrobeclose":
+      $("#overlay")!.innerHTML = "";
       break;
     case "lang":
     case "roomlang":

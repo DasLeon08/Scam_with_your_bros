@@ -19,7 +19,9 @@ test("the break room: a hit, a miss, the others see the streak, and it closes wh
   await A.locator("[data-act=toss]").click();
   await B.locator("[data-act=toss]").tap();
   const drag = async (p: Page, dx: number, dy: number) => {
-    const box = (await p.locator("#ts-box svg").boundingBox())!;
+    // the window pops up: measure it when it has arrived
+    let box = (await p.locator("#ts-box svg").boundingBox())!;
+    for (let before = 0; Math.abs(before - box.width) > 0.1; ) { before = box.width; await p.waitForTimeout(150); box = (await p.locator("#ts-box svg").boundingBox())!; }
     const k = box.width / TOSS.w;
     const [x, y] = [box.x + 300 * k, box.y + 180 * k];
     await p.mouse.move(x, y);

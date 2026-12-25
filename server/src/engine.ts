@@ -1,4 +1,5 @@
 import {
+  cleanLook,
   SEEN,
   SPOT,
   SPOT_GRADES,
@@ -737,8 +738,8 @@ export class GameEngine {
     if (!this.players.size && this.phase === "lobby" && isLang(hello.lang)) this.setLang(hello.lang);
     const id = `p${++this.seq}`;
     const token = this.randomToken();
-    const color = typeof hello.color === "string" && COLORS.includes(hello.color) ? hello.color : COLORS[this.players.size % COLORS.length];
-    const hair = typeof hello.hair === "string" && HAIRS.includes(hello.hair) ? hello.hair : HAIRS[this.players.size % HAIRS.length];
+    const color = typeof hello.color === "string" && COLORS.includes(hello.color) ? hello.color : COLORS[this.players.size % 6];
+    const hair = cleanLook(hello.hair) ?? HAIRS[this.players.size % HAIRS.length];
     this.players.set(id, {
       id,
       token,
@@ -850,7 +851,7 @@ export class GameEngine {
         break;
       case "look":
         if (COLORS.includes(msg.color)) p.color = msg.color;
-        if (HAIRS.includes(msg.hair)) p.hair = msg.hair;
+        p.hair = cleanLook(msg.hair) ?? p.hair;
         p.hat = hatOf(msg.hat);
         p.level = levelOf(msg.level);
         p.pin = badgeOf(msg.pin)?.id ?? "";

@@ -1,4 +1,4 @@
-import type { Season } from "@bros/shared";
+import { FACES, SKINS, TINTS, parseLook, type Season } from "@bros/shared";
 /** All game art: original SVG figures drawn in code. */
 import { figure } from "./figures";
 import { INK, S } from "./svg";
@@ -41,23 +41,51 @@ const hats: Record<string, string> = {
 };
 export const hatArt = (id: string, w: number) => S(w, `<g transform="translate(0,38)">${FACE.includes(id) ? `<g transform="translate(0,-38)">${hats[id]}</g>` : hats[id] || `<path d="M34 -6 L66 26 M66 -6 L34 26" stroke="#b9a982" stroke-width="6"/>`}</g>`, "12 10 76 58");
 
+/** Hair in front of the face, and what hangs behind it. k = colour. */
+const CUT: Record<string, { own: string; front?: (k: string) => string; back?: (k: string) => string; tall?: true }> = {
+  cap: { own: INK, front: (k) => `<path d="M24 40 Q26 16 50 15 Q74 16 76 40 Z" fill="${k}"/><path d="M50 15 Q74 16 76 40 L90 42 Q92 36 80 33" fill="${k}"/><circle cx="50" cy="16" r="3" fill="#fff"/>` },
+  bun: { own: "#6b3b2a", front: (k) => `<path d="M24 44 Q22 18 50 18 Q78 18 76 44 Q66 30 50 30 Q34 30 24 44Z" fill="${k}"/><circle cx="50" cy="12" r="10" fill="${k}"/>` },
+  glasses: { own: "#e8b04a", front: (k) => `<path d="M26 40 Q30 18 50 19 Q70 18 74 40 Q62 28 50 30 Q38 28 26 40Z" fill="${k}"/>` },
+  none: { own: INK, front: () => `<path d="M27 38 Q32 20 50 20 Q68 20 73 38" fill="none" stroke-width="5"/>` },
+  curls: { own: "#6b3b2a", front: (k) => [[25, 42, 7], [27, 31, 8], [35, 22, 9], [47, 17, 9], [59, 18, 9], [69, 25, 9], [75, 35, 8], [76, 44, 6], [42, 28, 7], [55, 27, 7], [65, 31, 6], [33, 34, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${k}" stroke-width="3"/>`).join("") },
+  long: { own: "#6b3b2a", back: (k) => `<path d="M22 44 Q18 13 50 13 Q82 13 78 44 L84 80 Q72 87 66 74 H34 Q28 87 16 80Z" fill="${k}"/>`, front: (k) => `<path d="M24 46 Q24 18 50 18 Q76 18 76 46 Q70 32 56 27 Q44 38 24 46Z" fill="${k}"/>` },
+  tail: { own: "#e8b04a", back: (k) => `<path d="M70 26 Q98 18 95 50 Q94 70 82 72 Q88 52 72 44Z" fill="${k}"/>`, front: (k) => `<path d="M24 44 Q22 18 50 18 Q78 18 76 44 Q66 28 46 29 Q32 32 24 44Z" fill="${k}"/><path d="M76 25 l6 6" stroke="#ff5d8f" stroke-width="7"/>` },
+  braids: { own: "#d2562a", back: (k) => [18, 82].map((x) => `<circle cx="${x}" cy="60" r="7" fill="${k}"/><circle cx="${x}" cy="71" r="6.500" fill="${k}"/><circle cx="${x}" cy="81" r="6" fill="${k}"/><path d="M${x - 5} 88 h10" stroke="#5be3b0" stroke-width="6"/>`).join(""), front: (k) => `<path d="M23 48 Q20 18 50 18 Q80 18 77 48 Q72 32 50 26 Q28 32 23 48Z M50 18 V27" fill="${k}"/>` },
+  afro: { own: INK, back: (k) => `<path d="M50 -1 Q70 -4 80 10 Q95 18 90 36 Q92 54 76 58 H24 Q8 54 10 36 Q5 18 20 10 Q30 -4 50 -1Z" fill="${k}"/>`, front: (k) => `<path d="M25 42 Q27 21 50 21 Q73 21 75 42 Q66 30 50 30 Q34 30 25 42Z" fill="${k}" stroke="none"/>`, tall: true },
+  bowl: { own: "#6b3b2a", front: (k) => `<path d="M22 52 Q18 15 50 15 Q82 15 78 52 H71 Q73 39 68 38 H32 Q27 39 29 52Z" fill="${k}"/>` },
+  quiff: { own: INK, front: (k) => `<path d="M25 42 Q22 25 34 22 Q28 6 52 5 Q82 2 80 20 Q74 14 66 18 Q78 26 75 42 Q66 29 50 29 Q34 29 25 42Z" fill="${k}"/><path d="M40 18 Q48 10 62 11" fill="none" stroke="#fff" stroke-width="2.500" opacity=".5"/>`, tall: true },
+  spikes: { own: "#e8b04a", front: (k) => `<path d="M23 43 L15 27 L28 28 L27 11 L40 20 L48 3 L57 19 L71 9 L71 27 L85 26 L77 43 Q64 29 50 29 Q36 29 23 43Z" fill="${k}"/>`, tall: true },
+  mohawk: { own: "#ff5d8f", front: (k) => `<path d="M28 34 Q34 21 42 20 M72 34 Q66 21 58 20" fill="none" stroke-width="2.500" opacity=".6"/><path d="M40 28 L36 8 L44 13 L46 0 L53 10 L60 1 L60 14 L67 10 L60 28 Q50 23 40 28Z" fill="${k}"/>`, tall: true },
+  scarf: { own: "#9b7bff", back: (k) => `<path d="M20 48 Q16 13 50 13 Q84 13 80 48 Q84 78 68 86 H32 Q16 78 20 48Z" fill="${k}"/>`, front: (k) => `<path fill-rule="evenodd" d="M22 48 Q18 15 50 15 Q82 15 78 48 Q80 70 62 78 Q50 82 38 78 Q20 70 22 48Z M50 29 Q31 30 31 49 Q32 69 50 70 Q68 69 69 49 Q69 30 50 29Z" fill="${k}"/><path d="M60 77 Q70 82 66 92" fill="none"/>` },
+};
+const FACE_MORE = [
+  () => "",
+  () => `<circle cx="40" cy="50" r="8" fill="rgba(255,255,255,.35)"/><circle cx="60" cy="50" r="8" fill="rgba(255,255,255,.35)"/><path d="M48 50 H52"/>`,
+  () => [[31, 54], [35, 57], [39, 55.500], [61, 55.500], [65, 57], [69, 54]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.500" fill="#a5562c" stroke="none"/>`).join(""),
+  (k: string) => `<path d="M26 52 Q26 76 50 78 Q74 76 74 52 Q68 58 62 56 Q50 51 38 56 Q32 58 26 52Z M41 62 Q50 69 59 62 Q50 60 41 62Z" fill="${k}" fill-rule="evenodd" stroke-width="3"/>`,
+  () => [[35, 62], [39, 66], [44, 68], [50, 69.500], [56, 68], [61, 66], [65, 62], [47, 65], [53, 65]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.100" fill="${INK}" stroke="none" opacity=".55"/>`).join(""),
+  () => `<path d="M33 47 L29 44 M35 44 L32 40 M39 43 L38 38 M67 47 L71 44 M65 44 L68 40 M61 43 L62 38" stroke-width="2.200"/>`,
+  () => `<g transform="rotate(-24 65 38)"><rect x="56" y="34" width="18" height="8" rx="4" fill="#ffc9a3" stroke-width="2.500"/><path d="M62 38 h.1 M65 38 h.1 M68 38 h.1" stroke-width="2.500"/></g>`,
+  () => `<path d="M60 38 L62.500 45 L70 45 L64 50 L66 57 L60 53 L54 57 L56 50 L50 45 L57.500 45Z" fill="#ff5d8f" stroke-width="2.500"/>`,
+];
+/** hair: the whole look as a code (see shared/src/look.ts). */
 export function bro(color: string, hair: string, w = 100, hat = "none"): string {
-  const hairs: Record<string, string> = {
-    cap: `<path d="M24 40 Q26 16 50 15 Q74 16 76 40 Z" fill="${INK}"/><path d="M50 15 Q74 16 76 40 L90 42 Q92 36 80 33" fill="${INK}"/><circle cx="50" cy="16" r="3" fill="#fff"/>`,
-    bun: `<path d="M24 44 Q22 18 50 18 Q78 18 76 44 Q66 30 50 30 Q34 30 24 44Z" fill="#6b3b2a"/><circle cx="50" cy="12" r="10" fill="#6b3b2a"/>`,
-    glasses: `<path d="M26 40 Q30 18 50 19 Q70 18 74 40 Q62 28 50 30 Q38 28 26 40Z" fill="#e8b04a"/><circle cx="40" cy="50" r="8" fill="none"/><circle cx="60" cy="50" r="8" fill="none"/><path d="M48 50 L52 50" />`,
-    none: `<path d="M27 38 Q32 20 50 20 Q68 20 73 38" fill="none" stroke-width="5"/>`,
-  };
-  const r = hair === "glasses" ? 2.5 : 3.5;
+  const x = parseLook(hair) ?? { cut: "none", skin: 0, tint: 0, face: 0 };
+  // under a hat tall hair lies flat
+  const cut = CUT[hats[hat] && !FACE.includes(hat) && CUT[x.cut].tall ? "glasses" : x.cut];
+  const k = TINTS[x.tint] || CUT[x.cut].own;
+  const specs = x.cut === "glasses" || FACES[x.face].id === "specs";
+  const r = specs ? 2.5 : 3.5;
   return S(
     w,
-    `<path d="M14 100 Q16 76 50 74 Q84 76 86 100Z" fill="${color}"/>
+    `${cut.back?.(k) ?? ""}<path d="M14 100 Q16 76 50 74 Q84 76 86 100Z" fill="${color}"/>
     <path d="M42 74 L50 86 L58 74" fill="#fff"/>
-    <circle cx="50" cy="46" r="26" fill="#ffd9b0"/>
-    ${hairs[hair] ?? ""}
+    <circle cx="50" cy="46" r="26" fill="${SKINS[x.skin]}"/>
+    <circle cx="33" cy="57" r="3" fill="#ff7a92" stroke="none" opacity=".75"/><circle cx="67" cy="57" r="3" fill="#ff7a92" stroke="none" opacity=".75"/>
+    ${FACES[x.face].id === "star" ? FACE_MORE[x.face](k) : ""}${cut.front?.(k) ?? ""}
+    ${specs ? FACE_MORE[1](k) : ""}${FACES[x.face].id === "beard" ? FACE_MORE[x.face](x.tint ? k : x.cut === "scarf" || x.cut === "mohawk" ? "#6b3b2a" : k) : ""}
     <circle cx="40" cy="50" r="${r}" fill="${INK}" stroke="none"/><circle cx="60" cy="50" r="${r}" fill="${INK}" stroke="none"/>
-    <path d="M40 60 Q50 68 60 60" fill="none"/>
-    <circle cx="33" cy="57" r="3" fill="#ff9aa8" stroke="none"/><circle cx="67" cy="57" r="3" fill="#ff9aa8" stroke="none"/>
+    ${FACES[x.face].id === "beard" ? "" : `<path d="M40 60 Q50 68 60 60" fill="none"/>`}${["freckles", "stubble", "lashes", "plaster"].includes(FACES[x.face].id) ? FACE_MORE[x.face](k) : ""}
     <path d="M22 46 Q22 22 50 21 Q78 22 78 46" fill="none" stroke-width="4"/>
     <rect x="16" y="42" width="10" height="16" rx="4" fill="${color}"/>
     <path d="M21 58 Q24 68 38 66" fill="none"/><circle cx="39" cy="66" r="3" fill="${INK}"/>${hats[hat] ?? ""}`,

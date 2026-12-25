@@ -10,6 +10,9 @@ es, ohne etwas zu lesen?
 
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
+53. **🔀 Neue Rollen:** Beim Weiterverbinden gibt es nur vier Rollen, obwohl man es in jeder Schicht braucht. Vier weitere mit
+    eigenem Ton.
+54. **👑 Zwei neue Grosskunden:** Das Finale kennt erst vier. Neue mit eigener Laune, eigener Masche und eigenem Trick.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
 44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
@@ -138,6 +141,9 @@ es, ohne etwas zu lesen?
 - **🎬 Der Werbespot** · ab Tag 3 im Bro-Shop. Star, Ort, Handlung und Slogan aussuchen, dann läuft der Spot bei allen im
   Fernseher, mit eurem Logo und eurer Warteschleife. Am nächsten Tag kennen euch die Anrufer. 10 000 Möglichkeiten.
   *Malt zuerst ein Logo und komponiert eine Warteschleife, dann ist es euer eigener Film.*
+- **🪞 Der Kleiderschrank** · bisher gab es 4 Frisuren, 6 Farben und nur eine Hautfarbe. Jetzt: 14 Frisuren, 10 Haarfarben, 8
+  Hauttöne, 8 Gesichter, 12 Pullover, ein Würfel. Dazu passt die ganze Lobby jetzt auf einen Handy-Bildschirm, mit Startknopf.
+  *Auf dem Titelbild auf «Bro gestalten».*
 
 ## Runden für Fehler, Tempo und Handy
 
