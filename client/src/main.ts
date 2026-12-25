@@ -1,5 +1,10 @@
 import "./style.css";
 import {
+  SPOT_GRADES,
+  judgeSpot,
+  spotPlot,
+  type SpotCut,
+  type SpotSlot,
   NO_LOGO,
   paintAt,
   pixel,
@@ -134,6 +139,7 @@ import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
+import { playSpot, spotRuns, stopSpot, studioHtml } from "./spot";
 import { mountRush } from "./rush";
 import { faxHtml, poachChip, rivalPin, rivalText } from "./rival";
 import { brand, logoSvg, mountLogo, setLogo } from "./logo";
@@ -323,6 +329,7 @@ function float(emoji: string, name: string) {
 function tune(): Tune {
   if (!S) return "lounge";
   if (S.phase === "swap" || S.phase === "post" || S.phase === "paper") return "office";
+  if (spotRuns()) return /[1-9a-f]/.test(S.jingle) ? "ours" : "hold";
   if (S.phase === "rush") return S.rush?.stage === "play" ? (S.rush.lives <= 1 || S.rush.combo >= 15 ? "tension" : "office") : "lounge";
   if (S.phase === "escape") return S.escape?.stage === "play" ? (S.escape.endsAt - now() < 60_000 ? "tension" : "night") : "lounge";
   if (S.phase === "sing") return S.sing?.stage === "ready" || S.sing?.stage === "sing" ? "" : "lounge"; // we are the music
@@ -585,6 +592,9 @@ function onEvent(e: GameEvent) {
       toast(L(`🔓 ${e.intern ? `${world().intern.name} hat` : mine ? "Du hast" : `${who} hat`} Intel gefunden!`, `🔓 ${e.intern ? world().intern.name : mine ? "You" : who} found intel!`), "good");
       break;
     }
+    case "spot":
+      watchSpot(e.cut);
+      break;
     case "poached":
       sfx.down();
       toast(`🏁 ${L(`Schwipp & Schwager haben ${first(e.name)} weggeschnappt!`, `Cuz & Cousin have got ${first(e.name)}!`)} (+${e.amount} BB ${L("für die drüben", "for them")})`, "bad");
@@ -1764,7 +1774,7 @@ function officeView() {
   // who is ringing always comes first; on a small phone everything else would push them off the screen
   const around = `${onAirStrip()}${s.chief?.playerId === me ? "" : tapePanel(s.tape, esc, ask("tape"))}${phone && (s.night || s.redButton || s.branch === "volcano" || s.branch === "train") ? placePanel() : ""}${paulAsks()}${phone ? standinCard() + mottoPanel() : ""}`;
   const dead = !!s.happening?.menu && s.happening.menu.stage !== "human";
-  return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}${visitChip()}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
+  return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}${visitChip()}${s.aired ? `<span class="chip aired" title="${esc(`${L("Alle haben euren Spot gesehen", "Everybody has seen your commercial")}: ${spotPlot(s.aired, uiLang())}`)}">📺 ${SPOT_GRADES[judgeSpot(s.aired).grade].emoji}</span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
           .map((q, i) => `<div class="ringcard ${q.poach ? "poached" : ""} ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""} ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${q.poach ? poachChip() : ""}${callerBadges(q) || (q.poach ? "" : esc(q.tagline))}</div>
@@ -2434,7 +2444,7 @@ function showCourses() {
 
 /* ---------------- shop ---------------- */
 
-let shopTab: "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" | "site" = "upgrades";
+let shopTab: "spot" | "upgrades" | "cosy" | "schemes" | "here" | "cabinet" | "music" | "site" = "upgrades";
 let krimsSays = "";
 
 /** The painter's catalogue. Everybody may; the room behind it changes for the whole team. */
@@ -2471,6 +2481,13 @@ function visitChip() {
   if (!x) return "";
   const perk = VISIT_PERKS[x.perk];
   return `<button type="button" class="chip visit-chip" data-act="poke" data-v="visitor" title="${esc(`${world().persona(x.id)!.name} ${x.how[uiLang()]}. ${perk.text[uiLang()]}`)}">🛋️ ${esc(first(world().persona(x.id)!.name))} ${perk.emoji} ${perk.short}</button>`;
+}
+/** The commercial, with our own logo and our own hold music. */
+function watchSpot(cut: SpotCut) {
+  const box = $("#overlay");
+  if (!box || !S) return;
+  playSpot(box, cut, esc, S.logo, () => render());
+  render();
 }
 let painter: ReturnType<typeof mountLogo> | null = null;
 function openPainter() {
@@ -2529,7 +2546,7 @@ function mountShop(): Mounted {
           const votes = list.reduce((n, it) => n + (s.votes[it.id]?.length ?? 0), 0);
           return `<button class="tab ${shopTab === id ? "on" : ""}" data-act="shoptab" data-v="${id}">${label} <small>${list.filter((it) => s.owned.includes(it.id)).length}/${list.length}</small>${votes ? `<span class="chip">👍 ${votes}</span>` : ""}</button>`;
         })
-        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + (s.day >= PROJECT.fromDay ? `<button class="tab ${shopTab === "site" ? "on" : ""}" data-act="shoptab" data-v="site">🏗️ ${L("Baustelle", "Building site")}</button>` : "") + `<button class="tab ${shopTab === "music" ? "on" : ""}" data-act="shoptab" data-v="music">🎹 ${L("Warteschleife", "Hold music")}</button>` + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`);
+        .join("") + (cabinetTab ? `<button class="tab ${shopTab === "cabinet" ? "on" : ""}" data-act="shoptab" data-v="cabinet">🏺 ${L("Flohmarkt", "Flea market")} <small>${s.cabinet.length}</small></button>` : "") + (s.day >= PROJECT.fromDay ? `<button class="tab ${shopTab === "site" ? "on" : ""}" data-act="shoptab" data-v="site">🏗️ ${L("Baustelle", "Building site")}</button>` : "") + (s.spot ? `<button class="tab ${shopTab === "spot" ? "on" : ""}" data-act="shoptab" data-v="spot">🎬 ${L("Spot", "Spot")}</button>` : "") + `<button class="tab ${shopTab === "music" ? "on" : ""}" data-act="shoptab" data-v="music">🎹 ${L("Warteschleife", "Hold music")}</button>` + `${s.courseOffer.length ? `<button class="btn sm course-btn ${Object.values(s.courseVotes).some((v) => v.includes(me)) ? "ghost" : "mint"}" data-act="courses">🎓 ${L("Fortbildung", "Training")}${Object.values(s.courseVotes).some((v) => v.includes(me)) ? " ✔" : ""}</button>` : ""}`);
       $("#items")!.classList.toggle("music", shopTab === "music");
       if (shopTab === "music") {
         $("#items")!.classList.remove("many", "market");
@@ -2537,6 +2554,13 @@ function mountShop(): Mounted {
         return;
       }
       stopComposing();
+      if (shopTab === "spot" && !s.spot) shopTab = "upgrades";
+      if (shopTab === "spot") {
+        $("#items")!.classList.remove("many", "market");
+        $("#items")!.classList.add("music");
+        put($("#items")!, studioHtml(s, isHost(), esc));
+        return;
+      }
       if (shopTab === "site") {
         $("#items")!.classList.remove("many", "market");
         $("#items")!.classList.add("music");
@@ -2833,6 +2857,20 @@ stage.addEventListener("click", async (e) => {
     case "quizclose":
       quizClosed = `${S?.code}:${S?.day}`;
       $("#overlay")!.innerHTML = "";
+      break;
+    case "spotpick":
+      send({ t: "spot", do: "pick", slot: el.dataset.kind as SpotSlot, id: v });
+      break;
+    case "spotshoot":
+      send({ t: "spot", do: "shoot" });
+      break;
+    case "spotplay":
+      if (S?.spot?.shot) watchSpot(S.spot.shot);
+      break;
+    case "spotclose":
+      stopSpot();
+      $("#overlay")!.innerHTML = "";
+      render();
       break;
     case "logo":
       openPainter();
@@ -3198,7 +3236,7 @@ stage.addEventListener("click", async (e) => {
       send({ t: "toShop" });
       break;
     case "shoptab":
-      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" || v === "music" || v === "site" ? v : "upgrades";
+      shopTab = v === "schemes" || v === "here" || v === "cosy" || v === "cabinet" || v === "music" || v === "site" || v === "spot" ? v : "upgrades";
       render();
       break;
     case "vote":

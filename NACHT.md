@@ -9,7 +9,6 @@ Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die n�
 es, ohne etwas zu lesen?
 
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
-48. **🎬 Der Werbespot:** Star, Ort und Slogan aussuchen, den Spot anschauen, und am nächsten Tag sprechen Anrufer darüber.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
@@ -136,6 +135,9 @@ es, ohne etwas zu lesen?
   voll ist.
 - **⚡ Der heisse Draht** · neuer Modus «Blitz» in der Lobby: ein Anrufer, drei Sätze, ein paar Sekunden. Gemeinsame Leben,
   gemeinsame Serie, Rekord im eigenen Browser. *Das ist die Runde für zwischendurch. Ab 8000 Punkten ist die Leitung heiss.*
+- **🎬 Der Werbespot** · ab Tag 3 im Bro-Shop. Star, Ort, Handlung und Slogan aussuchen, dann läuft der Spot bei allen im
+  Fernseher, mit eurem Logo und eurer Warteschleife. Am nächsten Tag kennen euch die Anrufer. 10 000 Möglichkeiten.
+  *Malt zuerst ein Logo und komponiert eine Warteschleife, dann ist es euer eigener Film.*
 
 ## Runden für Fehler, Tempo und Handy
 

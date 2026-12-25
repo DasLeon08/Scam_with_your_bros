@@ -19,7 +19,7 @@ const bin = (w: number) => {
   const a = w / 2, b = a - 9, h = TOSS.tall;
   return `<path d="M${-a} 0 L${-b} ${h} H${b} L${a} 0Z" fill="#9fb4d8"/><path d="M${-a + 14} 4 L${-b + 9} ${h - 4} M${-a / 3} 4 L${-b / 3} ${h - 4} M${a / 3} 4 L${b / 3} ${h - 4} M${a - 14} 4 L${b - 9} ${h - 4} M${-a + 4} ${h / 3} H${a - 4} M${-b - 3} ${(h * 2) / 3} H${b + 3}" stroke-width="2" opacity=".5"/><ellipse rx="${a}" ry="7" fill="#5f7499"/>`;
 };
-const pigeon = `<g><path class="ts-wing" d="M-4 -4 Q-18 -30 -26 -10 Q-16 -2 -4 4Z" fill="#7a839b"/><ellipse rx="19" ry="13" fill="#9aa3b8"/><circle cx="16" cy="-10" r="9" fill="#9aa3b8"/><circle cx="19" cy="-12" r="2.200" fill="${INK}" stroke="none"/><path d="M24 -10 L34 -7 L24 -5Z" fill="#ffc63b"/><path d="M-18 2 L-32 8 L-18 9Z" fill="#7a839b"/></g>`;
+export const pigeon = `<g><path class="ts-wing" d="M-4 -4 Q-18 -30 -26 -10 Q-16 -2 -4 4Z" fill="#7a839b"/><ellipse rx="19" ry="13" fill="#9aa3b8"/><circle cx="16" cy="-10" r="9" fill="#9aa3b8"/><circle cx="19" cy="-12" r="2.200" fill="${INK}" stroke="none"/><path d="M24 -10 L34 -7 L24 -5Z" fill="#ffc63b"/><path d="M-18 2 L-32 8 L-18 9Z" fill="#7a839b"/></g>`;
 
 /** Everything that stands still for one throw. */
 function backdrop(s: TossScene, sign: string, esc: (x: unknown) => string): string {

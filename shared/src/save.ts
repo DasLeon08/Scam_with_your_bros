@@ -11,6 +11,7 @@ import { curioOf, type Owned } from "./curios";
 import { eveningOf } from "./evenings";
 import { cleanDuel, type Duel } from "./rival";
 import { cleanLogo } from "./logo";
+import { cleanCut, type SpotCut } from "./spot";
 import { cleanDecor, type Decor } from "./decor";
 import { cleanJingle } from "./jingle";
 import { HUNT, ROOMS, clueOf, left as roomsLeft, roomOf } from "./treasure";
@@ -76,6 +77,8 @@ export interface SaveGame {
   duel?: Duel;
   /** The company logo. */
   logo?: string;
+  /** The commercial for the next shift. */
+  spot?: SpotCut | null;
   best: BestLine | null;
   /** Everybody's numbers so far, by name. */
   totals: { name: string; stats: PlayerStats }[];
@@ -164,6 +167,7 @@ export function cleanSave(raw: unknown): SaveGame | null {
     evenings: [...new Set(list(s.evenings, 60).filter((id): id is string => !!eveningOf(id)))],
     duel: cleanDuel(s.duel),
     logo: cleanLogo(s.logo),
+    spot: cleanCut(s.spot),
     best: typeof best.text === "string" ? { name: sanitizeName(best.name), caller: sanitizeText(best.caller, 40, lang).text, text: sanitizeText(best.text, 220, lang).text, delta: int(best.delta, 0, 99), ...(PERSONAS.some((p) => p.id === best.personaId) ? { personaId: best.personaId as string } : {}) } : null,
     totals: list(s.totals, 16).map((x) => ({ name: sanitizeName(obj(x).name), stats: Object.fromEntries(STATS.map((k) => [k, int(obj(obj(x).stats)[k], k === "bucks" ? -99_999 : 0, 9_999_999, 0)])) as unknown as PlayerStats })),
   };

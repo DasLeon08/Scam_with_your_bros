@@ -25,6 +25,7 @@ import type { StandinId } from "./standins";
 import type { SnackId } from "./snacks";
 import type { EscRoom, EscapeView } from "./escape";
 import type { RushView } from "./rush";
+import type { SpotCut, SpotSlot, SpotView } from "./spot";
 import type { ButtonView, PrankId } from "./button";
 import type { Hit, SingView } from "./karaoke";
 import type { Decor, DecorPart } from "./decor";
@@ -633,6 +634,9 @@ export interface RoomState {
   /** The competition: what they have earned today. */
   rival: { bucks: number } | null;
   duel: Duel;
+  /** The studio in the shop, and the spot that everybody saw last night. */
+  spot: SpotView | null;
+  aired: SpotCut | null;
   /** 16 × 16 pixels (see logo.ts). */
   logo: string;
   /** Somebody sits in the armchair today. */
@@ -836,6 +840,9 @@ export type ClientMsg =
   | { t: "paul"; id: string }
   | { t: "evening"; do: "vote"; choice: number }
   | { t: "evening"; do: "go" }
+  /** The commercial: choose a part, or shoot it (host). */
+  | { t: "spot"; do: "pick"; slot: SpotSlot; id: string }
+  | { t: "spot"; do: "shoot" }
   /** Paint pixels of the company logo. */
   | { t: "logo"; px: number[] }
   /** The break room: a paper ball, in or not. */
@@ -860,6 +867,8 @@ export type GameEvent =
   /** The competition has got them; or a Bro was faster. */
   | { kind: "poached"; name: string; amount: number }
   | { kind: "snatched"; name: string }
+  /** The commercial is on, for everybody. */
+  | { kind: "spot"; cut: SpotCut }
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
   | { kind: "curio"; id: string; playerId: string; /** 0: put into the cabinet; otherwise sold for this. */ price: number }

@@ -1,4 +1,14 @@
 import {
+  SEEN,
+  SPOT,
+  SPOT_GRADES,
+  SPOT_SLOTS,
+  cleanCut,
+  judgeSpot,
+  spotOffer,
+  spotPlot,
+  type SpotCut,
+  type SpotView,
   NO_LOGO,
   cleanLogo,
   paintLogo,
@@ -526,6 +536,10 @@ export class GameEngine {
   private rival: { bucks: number; deals: { at: number; amount: number }[]; tries: number[]; ahead: boolean; saidAt: number } | null = null;
   private duel: Duel = noDuel();
   private logo = NO_LOGO;
+  /** The commercial: the studio in the shop, the finished spot, and the one that everybody has seen today. */
+  private studio: SpotView | null = null;
+  private spot: SpotCut | null = null;
+  private aired: SpotCut | null = null;
   /** Who sits in the armchair today, and who has been there lately. */
   private visit: VisitView | null = null;
   private visits: string[] = [];
@@ -1181,6 +1195,15 @@ export class GameEngine {
         if (msg.do === "vote") this.voteEvening(p, msg.choice);
         else if (msg.do === "go" && host && this.phase === "evening" && this.evening?.stage === "result") this.afterEvening();
         break;
+      case "spot": {
+        const x = this.phase === "shop" ? this.studio : null;
+        if (!x || x.shot) break;
+        if (msg.do === "pick" && SPOT_SLOTS.includes(msg.slot) && x.offer[msg.slot].includes(msg.id)) x.pick = { ...x.pick, [msg.slot]: msg.id };
+        else if (msg.do === "shoot" && host) this.shootSpot();
+        else break;
+        this.touch();
+        break;
+      }
       case "logo": {
         if (this.phase === "day") break; // nobody paints at work
         const next = paintLogo(this.logo, msg.px);
@@ -1306,6 +1329,8 @@ export class GameEngine {
     }
     this.candles = 0;
     this.placeButton();
+    this.aired = this.spot;
+    this.spot = this.studio = null;
     this.startRival(now, seconds);
     this.invite();
     this.notes = new ShiftNotes();
@@ -1750,7 +1775,7 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.deputy?.trust ?? 0) + (this.duel.cup === "us" && !this.daily ? RIVAL.cupTrust : 0) + (q.poach ? -RIVAL.doubt : 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.deputy?.trust ?? 0) + (this.duel.cup === "us" && !this.daily ? RIVAL.cupTrust : 0) + this.fameWith(persona) + (q.poach ? -RIVAL.doubt : 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + (RULES.callSeconds + this.petHelp.seconds + (this.deputy?.seconds ?? 0) + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
@@ -1818,6 +1843,7 @@ export class GameEngine {
     if (call.pair && !call.regular) call.pair.halves.forEach((h, half) => call.messages.push({ from: "caller", half, text: this.pick(h.persona.lines.greet), at: this.io.now() }));
     else call.messages.push({ from: "caller", ...(call.pair ? { half: 0 } : {}), text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
     if (call.snatched && !call.pair && !call.gimmick) call.messages.at(-1)!.text = this.pick(CONFUSED[this.lang]);
+    else if (this.aired && !call.pair && !call.gimmick && !call.want && !this.finale && judgeSpot(this.aired).fans.includes(call.persona.id)) call.messages.at(-1)!.text = this.pick(SEEN[this.lang]).replace("{plot}", spotPlot(this.aired, this.lang));
     if (this.hold && call.listened && !call.regular && !call.pair && !call.gimmick && !call.want && !this.finale && this.io.random() < 0.6) call.messages.at(-1)!.text = `${this.pick(this.hold.heard)[this.lang]} ${call.messages.at(-1)!.text}`;
     if (call.gimmick?.id === "navi") {
       call.gimmick.want = nextWay(() => this.io.random());
@@ -2909,6 +2935,7 @@ export class GameEngine {
       paul: this.talents,
       duel: this.duel,
       logo: this.logo,
+      spot: this.spot,
       rita: this.ritaWeek,
       jingle: this.jingle,
       decor: this.decor,
@@ -2948,6 +2975,7 @@ export class GameEngine {
     this.cabinet = s.cabinet;
     this.evenings = s.evenings;
     this.duel = cleanDuel(s.duel);
+    this.spot = cleanCut(s.spot);
     if (cleanLogo(s.logo) !== NO_LOGO) this.logo = cleanLogo(s.logo);
     this.talents = s.paul;
     this.ritaWeek = s.rita;
@@ -3010,6 +3038,7 @@ export class GameEngine {
     this.duel = noDuel();
     this.visit = null;
     this.visits = [];
+    this.studio = this.spot = this.aired = null;
     this.talents = [];
     this.paulOffer = [];
     this.ritaWeek = 0;
@@ -4466,6 +4495,12 @@ export class GameEngine {
     this.touch();
     return line;
   }
+  /** Who likes the commercial trusts the Bros from the start. */
+  private fameWith(p: Persona): number {
+    if (!this.aired || this.daily || p.baiter || p.complaint) return 0;
+    const x = judgeSpot(this.aired);
+    return x.fans.includes(p.id) ? x.bonus : x.rest;
+  }
   /** A paper ball: only while nobody has to work. */
   private onToss(p: Player, hit: boolean) {
     if (this.phase !== "lobby" && this.phase !== "shop" && this.phase !== "review") return;
@@ -4475,6 +4510,24 @@ export class GameEngine {
     const streak = hit ? this.toss.streak + 1 : 0;
     this.toss = { streak, best: Math.max(this.toss.best, streak), n: this.toss.n + 1, by: p.id, hit };
     this.touch();
+  }
+
+  /** The studio opens with the shop. */
+  private openStudio() {
+    this.studio = null;
+    if (this.daily || this.day < SPOT.fromDay) return;
+    const offer = spotOffer(() => this.io.random());
+    this.studio = { offer, pick: { star: offer.star[0], place: offer.place[0], action: offer.action[0], slogan: offer.slogan[0] }, shot: null };
+  }
+  private shootSpot() {
+    const x = this.studio!;
+    const cost = eveningMoney(SPOT.cost, this.priceFactor);
+    if (this.wallet < cost) return;
+    this.wallet -= cost;
+    x.shot = this.spot = { ...x.pick };
+    this.event({ kind: "spot", cut: x.shot });
+    this.systemChat(`🎬 ${this.L("Unser Spot", "Our commercial")}: ${spotPlot(x.shot, this.lang)}. ${SPOT_GRADES[judgeSpot(x.shot).grade].emoji} ${SPOT_GRADES[judgeSpot(x.shot).grade].name[this.lang]}`);
+    this.handOutSave();
   }
 
   /* ---------------- the competition ---------------- */
@@ -4705,6 +4758,7 @@ export class GameEngine {
   /** The flea market opens with the shop. */
   private openShop() {
     this.phase = "shop";
+    this.openStudio();
     this.priceFactor = teamFactor(this.crewSize) * (this.alone && this.talents.includes("saver") ? TALENT.saver : 1);
     for (const x of this.cabinet) this.prices[x.id] ??= Math.max(10, Math.round((x.worth * this.pick(CURIO.moods) * (curioOf(x.id)!.kind === this.wish ? CURIO.wish : 1)) / 10) * 10);
   }
@@ -5131,6 +5185,8 @@ export class GameEngine {
       queue: this.queue,
       rival: this.rival && this.phase === "day" && !this.finale ? { bucks: this.rival.bucks } : null,
       duel: this.duel,
+      spot: this.phase === "shop" ? this.studio : null,
+      aired: this.phase === "day" && !this.finale ? this.aired : null,
       logo: this.logo,
       visitor: this.phase === "day" && !this.finale ? this.visit : null,
       toss: this.toss,

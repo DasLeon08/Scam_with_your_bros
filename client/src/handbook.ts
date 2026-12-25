@@ -68,6 +68,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
   {
     title: ["Nach der Schicht", "After the shift"],
     pages: [
+      p("spot", "📺", ["Der Werbespot", "The commercial"], ["Ab Tag 3 im Bro-Shop: Sucht Star, Ort, Handlung und Slogan aus, und der Host ruft «Action!». Jedes Teil hat einen Geschmack, das kleine Zeichen in der Ecke. Je mehr gleiche, desto besser. Am nächsten Tag haben alle den Spot gesehen, und wer den Geschmack mag, ist schon halb überzeugt. Am Schluss seht ihr euer eigenes Logo und hört eure Warteschleife.", "From day 3 in the Bro Shop: choose a star, a place, what happens and a slogan, and the host calls “action!”. Every part has a flavour, the little sign in the corner. The more of the same, the better. On the next day everybody has seen the spot, and those who like the flavour are half convinced already. At the end you see your own logo and hear your own hold music."]),
       p("visitor", "🛋️", ["Besuch im Büro", "Visitors"], ["Wer zufrieden mit euch war, kommt ab Tag 3 manchmal vorbei und sitzt eine Schicht lang im Sessel. Alle helfen auf ihre Art, das steht oben neben «Es klingelt». Tippt den Besuch zwischendurch an: Er hat drei Dinge zu erzählen und lässt danach ein Geschenk da.", "From day 3 people who were happy with you drop by now and then and sit in the armchair for a shift. Everybody helps in their own way, you can see it at the top. Tap the visitor when you have a moment: they have three things to tell and then leave a present."]),
       p("rival", "🏁", ["Schwipp & Schwager", "Cuz & Cousin"], ["Ab Tag 3 telefoniert gegenüber die Konkurrenz. Der schmale Balken unter eurer Quote zeigt, wie viel sie schon verdient haben. Manchmal rufen sie einen eurer Anrufer an: Wer schnell abnimmt, schnappt ihn zurück, und er zahlt 25 % mehr. Wer am Abend vorne liegt, gewinnt den Tag, und nach dem fünften Tag bekommt die bessere Woche den Wanderpokal.", "From day 3 the competition across the street is on the phone, too. The thin bar below your quota shows how much they have earned. Sometimes they ring up one of your callers: pick up quickly to snatch them back, and they pay 25% more. Whoever is ahead in the evening wins the day, and after the fifth day the better week gets the challenge cup."]),
       p("courses", "🎓", ["Fortbildungen", "Training courses"], ["Nach jeder Schicht wählt das Team eine von drei Karten. Jede hilft für den Rest des Spiels, aber jede hat auch einen Haken.", "After every shift the team picks one of three cards. Each helps for the rest of the game, but each has a catch."]),
@@ -160,6 +161,7 @@ export function pagesOf(s: RoomState, me: string): string[] {
     music: s.phase === "shop" || s.hold,
     parcel: s.evening?.parcel,
     visitor: s.visitor,
+    spot: s.spot || s.aired,
     rival: s.rival || s.review?.rival,
     evening: s.evening && !s.evening.days?.length && !s.evening.parcel,
     finale: s.finale || (s.phase === "review" && s.finaleNext),

@@ -265,6 +265,13 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
+**🎬 Der Werbespot.** Ab Tag 3 gibt es im Bro-Shop ein Studio: Das Team sucht Star, Ort, Handlung und Slogan aus (je zehn, täglich
+fünf davon), der Host ruft «Action!», und der Spot läuft bei allen im Fernseher: Taube Gudrun jongliert mit Toastern auf Zorp 7.
+Am Schluss erscheint das eigene Firmenlogo, dazu spielt die selbst komponierte Warteschleife. Jedes Teil hat einen von fünf
+Geschmäckern. Vier gleiche sind Kult (+11 Vertrauen bei allen, die das mögen), drei ein Hit, zwei Paare gefallen zwei Gruppen,
+und wenn gar nichts zusammenpasst, ist es Kunst (+3 bei allen). Am nächsten Tag sprechen die Fans euch darauf an. Teile, Fans
+und Zahlen: `shared/src/spot.ts`, der Film: `client/src/spot.ts`.
+
 **⚡ Der heisse Draht.** Der schnelle Modus für «nur noch eine Runde»: ein Anrufer, drei Sätze, ein paar Sekunden. Welchen will er
 hören? Die Schilder unter dem Namen verraten es, denn es zählt derselbe Geschmack wie in einer normalen Schicht: Das Gehirn des
 Spiels beurteilt jeden Satz (der richtige gefällt klar, die falschen sind die schlechtesten aus neun). Ab der zweiten Stufe
@@ -620,6 +627,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Der Werbespot:** Zu zweit aussuchen, «Action!», beide schauen zu, und am nächsten Tag kennt ihn DJ Dezibel.
 - **Der heisse Draht:** Richtig, falsch, die Tastatur, das Ende mit Rekord und eine neue Runde.
 - **Firmenlogo:** Zu zweit malen, einen Strich zurück, eine Vorlage, und es hängt überall, auch bei der Konkurrenz.
 - **Besuch im Büro:** Oma Lotte sitzt im Sessel, erzählt zwei Bros drei Dinge und lässt ein Geschenk da.
