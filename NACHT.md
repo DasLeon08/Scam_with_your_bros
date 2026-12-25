@@ -9,12 +9,10 @@ Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die n�
 es, ohne etwas zu lesen?
 
 48. **🎬 Der Werbespot:** Star, Ort und Slogan aussuchen, den Spot anschauen, und am nächsten Tag sprechen Anrufer darüber.
-49. **📣 Brunos Rede:** Jeder steckt heimlich Wörter hinein, dann hält Bruno die Rede vor allen.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
 44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
-27. **🗑️ Papierkorb-Werfen:** Im Bro-Shop abwechselnd Papierkugeln werfen, mit gemeinsamer Serie.
 
 ## Erledigt
 
@@ -28,7 +26,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 63 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 64 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -123,6 +121,8 @@ es, ohne etwas zu lesen?
 - **🏁 Schwipp & Schwager** · ab Tag 3 gibt es eine Konkurrenz gegenüber, vom Spiel gesteuert. Sie läuft im Quotenbalken mit,
   ruft eure Anrufer an (schnell abnehmen!) und schickt abends freche Faxe. Nach fünf Tagen geht es um einen Wanderpokal.
   *Das gibt auch alleine ein Rennen. Lass einmal absichtlich verlieren und lies das Fax.*
+- **🗑️ Der Pausenraum** · Papierkugeln werfen, während man in der Lobby oder im Bro-Shop wartet. Ziehen und loslassen, eine
+  gemeinsame Serie fürs Team, und jeder Treffer macht den nächsten Wurf seltsamer. *In der Lobby auf «🗑️ Pause» tippen.*
 
 ## Runden für Fehler, Tempo und Handy
 

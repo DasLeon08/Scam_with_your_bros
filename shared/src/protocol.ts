@@ -13,6 +13,7 @@ import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { ParcelView } from "./parcel";
 import type { Duel, RivalResult } from "./rival";
+import type { TossView } from "./toss";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
@@ -630,6 +631,8 @@ export interface RoomState {
   /** The competition: what they have earned today. */
   rival: { bucks: number } | null;
   duel: Duel;
+  /** The break room: the streak of paper balls. */
+  toss: TossView;
   /** The intern of a lone player: what he can do, and what he could learn today. */
   paul: { talents: TalentId[]; offer: TalentId[]; ask: number } | null;
   /** Radio Coo is on air; and the word of the hour that wins Bro-Bucks. */
@@ -823,6 +826,8 @@ export type ClientMsg =
   | { t: "paul"; id: string }
   | { t: "evening"; do: "vote"; choice: number }
   | { t: "evening"; do: "go" }
+  /** The break room: a paper ball, in or not. */
+  | { t: "toss"; hit: boolean }
   /** The parcel: examine it, cross something out, or say what it is. */
   | { t: "parcel"; do: "test" | "cross" | "pick"; id: string }
   /** The curiosity instead of the money; and in the shop: sell it. */

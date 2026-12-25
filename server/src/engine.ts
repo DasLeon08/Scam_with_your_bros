@@ -1,4 +1,6 @@
 import {
+  TOSS,
+  type TossView,
   CONFUSED,
   LEAD,
   RIVAL,
@@ -512,6 +514,9 @@ export class GameEngine {
   /** The competition across the street: their money, their next deals, whom they are ringing up. */
   private rival: { bucks: number; deals: { at: number; amount: number }[]; tries: number[]; ahead: boolean; saidAt: number } | null = null;
   private duel: Duel = noDuel();
+  /** Paper balls in the break room (just for fun, so everybody counts their own hits). */
+  private toss: TossView = { streak: 0, best: 0, n: 0, by: "", hit: false };
+  private tossAt = new Map<string, number>();
   /** What has been in a parcel already. */
   private parcels: string[] = [];
   /** What the evening means for the next shift, and for the one that is running. */
@@ -1146,6 +1151,9 @@ export class GameEngine {
       case "evening":
         if (msg.do === "vote") this.voteEvening(p, msg.choice);
         else if (msg.do === "go" && host && this.phase === "evening" && this.evening?.stage === "result") this.afterEvening();
+        break;
+      case "toss":
+        this.onToss(p, msg.hit === true);
         break;
       case "parcel":
         this.onParcel(p, msg.do, msg.id);
@@ -4368,6 +4376,17 @@ export class GameEngine {
     this.touch();
   }
 
+  /** A paper ball: only while nobody has to work. */
+  private onToss(p: Player, hit: boolean) {
+    if (this.phase !== "lobby" && this.phase !== "shop" && this.phase !== "review") return;
+    const now = this.io.now();
+    if (now - (this.tossAt.get(p.id) ?? 0) < TOSS.pause * 1000) return;
+    this.tossAt.set(p.id, now);
+    const streak = hit ? this.toss.streak + 1 : 0;
+    this.toss = { streak, best: Math.max(this.toss.best, streak), n: this.toss.n + 1, by: p.id, hit };
+    this.touch();
+  }
+
   /* ---------------- the competition ---------------- */
 
   /** They are always about as good as the team has been lately. */
@@ -5019,6 +5038,7 @@ export class GameEngine {
       queue: this.queue,
       rival: this.rival && this.phase === "day" && !this.finale ? { bucks: this.rival.bucks } : null,
       duel: this.duel,
+      toss: this.toss,
       redButton: this.red && this.phase === "day" && !this.finale ? { stake: this.red.stake, line: this.red.line, tier: this.red.tier, pressed: this.red.pressed } : null,
       night: this.phase === "day" && this.ghostly ? { candles: this.candles } : null,
       calls,

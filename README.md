@@ -149,7 +149,7 @@ seinem Hofnarren oder Mutter Moni mit Teenager Pit. Jede Hälfte hat einen eigen
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 63 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 64 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -264,6 +264,12 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🗑️ Der Pausenraum.** Wer in der Lobby oder im Bro-Shop auf die anderen wartet, wirft Papierkugeln: zurückziehen wie ein
+Gummiband, loslassen (oder Pfeiltasten und Leertaste). Die Serie gehört dem ganzen Team, ein Fehlwurf beendet sie für alle. Mit
+jedem Treffer wird der nächste Wurf schwieriger: Aktenschrank, Ventilator, Lampe, Taube Gudrun und ein Papierkorb auf dem
+verliebten Staubsauger. Brunos Schild an der Wand ändert mit der Zeit seine Meinung. Flugbahn und Szenen stehen in
+`shared/src/toss.ts`; ein Test wirft auf jede Szene und prüft, dass sie zu schaffen ist.
 
 **🏁 Schwipp & Schwager.** Ab Tag 3 telefoniert gegenüber eine Konkurrenz, die alles nachmacht. Das Spiel steuert sie, darum gibt
 es auch alleine ein Rennen: Der schmale Balken unter der Quote zeigt, wie viel sie schon haben. Zweimal pro Schicht rufen sie
@@ -596,6 +602,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Der Pausenraum:** Treffen, daneben werfen, der andere sieht die Serie, und bei Schichtbeginn geht der Raum zu.
 - **Schwipp & Schwager:** Ein Anrufer wird abgeworben und zurückgeschnappt, das Fax am Abend, der Pokal im Regal.
 - **Das Paket:** Zu zweit untersuchen, jeder weiss etwas anderes, wegtippen, einig werden, öffnen.
 - **Maschen mit Nebenwirkung:** Kaufen, zuoberst in der Liste finden, und ein schlechter Satz kostet nur 4 Vertrauen.

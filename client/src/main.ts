@@ -130,6 +130,7 @@ import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
 import { faxHtml, poachChip, rivalPin, rivalText } from "./rival";
+import { mountToss } from "./toss";
 import { mountEscape } from "./escape";
 import { cardFront, mailHtml } from "./postcard";
 import { buttonPanel, playPrank, stopPrank } from "./button";
@@ -808,6 +809,7 @@ function render(again = false) {
   }
   screen.update();
   if ($(".photo-modal")) booth?.update();
+  if (breakRoom) S!.phase === "lobby" || S!.phase === "shop" || S!.phase === "review" ? breakRoom.update() : breakRoom.close();
   if ($(".hunt") && S) drawMap($("#overlay")!, S, isHost(), esc);
   // the quiz lies on top for everybody, until they close it
   if (S?.quiz && quizClosed !== `${S.code}:${S.day}`) {
@@ -1038,7 +1040,7 @@ function mountLobby(): Mounted {
       <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px" id="lobby-start"></div>
     </div>
     <div class="panel players">
-      <div class="row"><h1 style="font-size:40px">${L("Die Belegschaft", "The staff")}</h1><span class="staff-fun"><button class="btn ghost xs" data-act="photo" title="${L("Teamfoto", "Team photo")}" aria-label="${L("Teamfoto", "Team photo")}">📸 <span class="lbl">${L("Teamfoto", "Team photo")}</span></button><button class="btn ghost xs" data-act="compose" title="${L("Warteschleife komponieren", "Compose the hold music")}" aria-label="${L("Warteschleife komponieren", "Compose the hold music")}">🎹 <span class="lbl">${L("Warteschleife", "Hold music")}</span></button></span><span class="chip" id="count"></span></div>
+      <div class="row"><h1 style="font-size:40px">${L("Die Belegschaft", "The staff")}</h1><span class="staff-fun">${tossButton()}<button class="btn ghost xs" data-act="photo" title="${L("Teamfoto", "Team photo")}" aria-label="${L("Teamfoto", "Team photo")}">📸 <span class="lbl">${L("Teamfoto", "Team photo")}</span></button><button class="btn ghost xs" data-act="compose" title="${L("Warteschleife komponieren", "Compose the hold music")}" aria-label="${L("Warteschleife komponieren", "Compose the hold music")}">🎹 <span class="lbl">${L("Warteschleife", "Hold music")}</span></button></span><span class="chip" id="count"></span></div>
       <div class="pgrid" id="pgrid"></div>
       <div class="bossbox" id="bossbox"></div>
       ${chatPanel(0).replace('class="panel teamchat" style="height:0px"', 'class="teamchat" style="flex:1; min-height:0; height:auto; border:3px solid var(--ink); border-radius:14px; background:#fff"')}
@@ -1101,7 +1103,7 @@ function mountLobby(): Mounted {
         ${other ? "" : `<div class="row extras">${difficultyRow()}${moleRow(online.length)}${chairRow(online.length)}</div>`}
         ${isHost()
           ? `<button class="btn pink" style="font-size:26px; padding:8px 22px" data-act="start" ${swap && online.length < SWAP.minPlayers ? "disabled" : ""}>▶ ${swap ? L("Rollentausch starten", "Start role swap") : daily ? L("Tagesschicht starten", "Start today's shift") : repair ? L("Zum Einsatz", "Off we go") : paper ? L("Zeitung drucken", "Print the paper") : flight ? L("Abheben!", "Take off!") : sing ? L("Auf die Bühne!", "On stage!") : escape ? L("Licht aus!", "Lights out!") : post ? L("Stift raus!", "Pens out!") : s.resume ? L("Weiterspielen", "Continue") : alone ? L("Solo-Schicht starten", "Start solo shift") : L("Schicht starten", "Start shift")}</button>
-             <p class="hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Freunde können auch später noch dazukommen.", "Friends can also join later.") : online.length > 2 ? "" : `${online.length} ${L("von", "of")} ${RULES.maxPlayers} ${L("Bros da", "Bros here")}`}</p>`
+             <p class="hint start-hint" style="text-align:center">${swap && online.length < SWAP.minPlayers ? L(`Dafür braucht es mindestens ${SWAP.minPlayers} Bros.`, `You need at least ${SWAP.minPlayers} Bros for this.`) : alone ? L("Freunde können auch später noch dazukommen.", "Friends can also join later.") : ""}</p>`
           : `<p class="hint" style="text-align:center; font-size:17px">${L(`Warte, bis ${esc(host?.name ?? L("der Host", "the host"))} die Schicht startet…`, `Wait for ${esc(host?.name ?? L("der Host", "the host"))} to start the shift…`)}</p>`}`);
       updateChat();
     },
@@ -2439,6 +2441,14 @@ function showSnacks() {
     <div class="snack-grid">${SNACKS.map((x) => `<button class="scard" data-act="snack" data-v="${x.id}" ${can ? "" : "disabled"}><span class="em">${x.emoji}</span><b>${esc(x.name[uiLang()])}</b><span class="sub">${esc(x.effect[uiLang()])}</span></button>`).join("")}</div></div></div>`;
 }
 /** The camera, while it is open. */
+let breakRoom: ReturnType<typeof mountToss> | null = null;
+function openBreakRoom() {
+  const box = $("#overlay");
+  if (!box || !S) return;
+  breakRoom?.close();
+  breakRoom = mountToss(box, { view: () => S!.toss, me: () => me, name: (id) => player(id)?.name ?? "?", thrown: (hit) => send({ t: "toss", hit }), esc }, () => (breakRoom = null));
+}
+const tossButton = (size = "xs") => `<button class="btn ghost ${size} toss-btn" data-act="toss" title="${L("Pausenraum: Papierkugeln werfen", "Break room: throw paper balls")}" aria-label="${L("Pausenraum", "Break room")}">🗑️${size === "xs" ? ` <span class="lbl">${L("Pause", "Break")}</span>` : ""}</button>`;
 let booth: PhotoBooth | null = null;
 const openBooth = () => {
   const box = $("#overlay");
@@ -2469,7 +2479,7 @@ function mountShop(): Mounted {
       const s = S!;
       put($("#shop-h")!, `<span>${art.item.vending}</span>
         <div><h1>Bro-Shop</h1><div style="font-size:14px">${s.players.length === 1 ? L("Kauf Upgrades und neue Maschen für die nächste Schicht.", "Buy upgrades and new schemes for the next shift.") : L("Das Team kauft gemeinsam: Jeder stimmt ab, der Host kauft.", "The team buys together: everyone votes, the host pays.")}</div></div>
-        ${soundButton("sm")}<div class="wallet">💰 ${s.wallet} BB</div>${chairRow(s.players.filter((p) => p.connected).length)}
+        ${tossButton("sm")}${soundButton("sm")}<div class="wallet">💰 ${s.wallet} BB</div>${chairRow(s.players.filter((p) => p.connected).length)}
         ${isHost() ? `<button class="btn pink" data-act="nextday">${s.finaleNext ? L("🎬 Zum Finale", "🎬 To the finale") : `▶ ${L("Tag", "Day")} ${s.day + 1}`}</button>` : `<span class="hint">${L("Warte auf den Host…", "Waiting for the host…")}</span>`}`);
       const inTab = (tab: typeof shopTab) => world().shop.filter((it) => (tab === "here" ? it.branch === s.branch : !it.branch && (it.scheme ? "schemes" : it.cosy ? "cosy" : "upgrades") === tab));
       if (shopTab === "here" && s.branch === "office") shopTab = "upgrades";
@@ -2785,6 +2795,12 @@ stage.addEventListener("click", async (e) => {
     case "quizclose":
       quizClosed = `${S?.code}:${S?.day}`;
       $("#overlay")!.innerHTML = "";
+      break;
+    case "toss":
+      openBreakRoom();
+      break;
+    case "tossclose":
+      breakRoom?.close();
       break;
     case "photo":
       openBooth();
