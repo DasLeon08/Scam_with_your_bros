@@ -205,6 +205,7 @@ import {
   priceFor,
   quotaFor,
   roleFit,
+  offerRoles,
   sanitizeName,
   sanitizeText,
   shortName,
@@ -308,6 +309,14 @@ export interface EngineIO {
   firstCallers?: string[];
 }
 
+/** Dice of its own for things that are only looked up, so that looking never changes the game. */
+function luckOf(name: string): () => number {
+  let s = [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 2147483647, 7) || 1;
+  const roll = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 5; i++) roll();
+  return roll;
+}
+
 interface Player {
   /** The snack machine: what can be heard, and how many they have had today. */
   snack?: { id: SnackId; left: number } | null;
@@ -348,6 +357,8 @@ interface Player {
 }
 
 interface Call {
+  /** The roles that are free to take over. */
+  roles?: string[];
   /** The competition had them on the phone a moment ago. */
   snatched?: boolean;
   /** Called back: the scheme they talked about on the answering machine. */
@@ -5163,6 +5174,7 @@ export class GameEngine {
       suspect: !c.dark && (this.has("detective") || this.knows("nose")) && !!c.persona.baiter,
       mottoUsed: [...c.mottoUsed],
       drifting: !c.ended && this.at("moon") && !this.finale && c.quiet >= (this.owned.includes("boots") ? MOON.graceBoots : MOON.grace),
+      roles: (c.roles ??= offerRoles(c.persona.id, luckOf(`${this.code}${this.game}${this.day}${c.id}`))),
       role: c.role && { id: c.role.def.id, emoji: c.role.def.emoji, title: c.role.title, fit: c.role.fit, playerId: c.role.playerId },
       offer: c.offer && { role: { id: c.offer.def.id, emoji: c.offer.def.emoji, title: c.offer.title }, byId: c.offer.byId, endsAt: c.offer.endsAt },
       story: ((s) => s && { id: s.id, emoji: s.emoji, title: s.title[this.lang], choices: (c.story!.flip ? [1, 0] : [0, 1]).map((choice) => ({ choice, text: s.steps[this.stories.get(s.id)?.step ?? 0].choices[choice].text[this.lang] })) })(c.story ? storyById(c.story.id)! : null),

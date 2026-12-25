@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { HACK_KINDS, PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg } from "../../shared/src";
+import { HACK_KINDS, PERSONAS, pack, priceFor, quotaFor, roleFit, seasonOf, type RoomState, type ServerMsg, ROLES, ROLE_FIT, ROLE_OFFER, offerRoles } from "../../shared/src";
 import { SmartBrain, createMind, voiceOf } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 import { rightTap, wrongTap } from "../hacker";
@@ -713,6 +713,25 @@ describe("GameEngine", () => {
       await h.eng.handle(ids[0], { t: "transfer", callId, role: "show" });
       expect(call()).toMatchObject({ playerId: ids[0], offer: null, role: { fit: "good", playerId: ids[0] } });
       expect(call().suggest[0]).toMatch(/du bekommst|Du bekommst/); // Kiki says du
+    });
+
+    it("eight roles, four on offer: at least one suits the caller, and one doesn't have to", () => {
+      expect(ROLES.de.map((r) => r.id)).toEqual(ROLES.en.map((r) => r.id));
+      expect(new Set(ROLES.de.map((r) => r.emoji)).size).toBe(8);
+      const seen = new Set<string>();
+      for (const p of pack("de").personas.filter((x) => !x.baiter && !x.complaint)) for (let i = 0; i < 12; i++) {
+        let s = i * 99 + 7;
+        const offer = offerRoles(p.id, () => ((s = (s * 16807) % 2147483647) / 2147483647));
+        expect(new Set(offer).size, p.id).toBe(ROLE_OFFER);
+        const good = offer.filter((r) => roleFit(r, p.id) === "good").length;
+        expect(good, p.id).toBeGreaterThan(0);
+        expect(good, p.id).toBeLessThan(3);
+        offer.forEach((r) => seen.add(r));
+      }
+      expect(seen.size).toBe(8);
+      expect(offerRoles("nobody", () => 0.5)).toHaveLength(ROLE_OFFER); // two on one line, big clients
+      // nobody is both
+      for (const f of Object.values(ROLE_FIT)) expect(f.good.filter((x) => f.bad.includes(x))).toEqual([]);
     });
 
     it("every caller has a role that convinces them, in both languages", async () => {

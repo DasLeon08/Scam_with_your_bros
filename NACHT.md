@@ -10,8 +10,6 @@ es, ohne etwas zu lesen?
 
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
-53. **🔀 Neue Rollen:** Beim Weiterverbinden gibt es nur vier Rollen, obwohl man es in jeder Schicht braucht. Vier weitere mit
-    eigenem Ton.
 54. **👑 Zwei neue Grosskunden:** Das Finale kennt erst vier. Neue mit eigener Laune, eigener Masche und eigenem Trick.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
@@ -144,6 +142,9 @@ es, ohne etwas zu lesen?
 - **🪞 Der Kleiderschrank** · bisher gab es 4 Frisuren, 6 Farben und nur eine Hautfarbe. Jetzt: 14 Frisuren, 10 Haarfarben, 8
   Hauttöne, 8 Gesichter, 12 Pullover, ein Würfel. Dazu passt die ganze Lobby jetzt auf einen Handy-Bildschirm, mit Startknopf.
   *Auf dem Titelbild auf «Bro gestalten».*
+- **🔀 Vier neue Rollen** · Beim Weiterverbinden gibt es jetzt acht Rollen statt vier: die Oma von nebenan, der Geheimdienst,
+  der grösste Fan und Käpt'n Kundendienst. Pro Anruf sind vier frei, mindestens eine passt. *Verbinde den Yeti mit dem
+  Geheimdienst.*
 
 ## Runden für Fehler, Tempo und Handy
 

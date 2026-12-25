@@ -2550,3 +2550,4 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .wd-rows { text-align: left; } .me-row > div { flex: 1; min-width: 0; } .phone .me-row { gap: 11px; } .phone .me-row .colors { gap: 6px; } .phone .me-row .colors button { width: 33px; height: 33px; }
 .phone .modes { grid-template-columns: repeat(5, 1fr); gap: 6px; } .phone .modes button { padding: 5px 1px 6px; min-width: 0; } .phone .modes button { font-size: 10.5px; } .phone .modes button span { font-size: 22px; } .phone .join-card .row.two { flex-wrap: wrap; justify-content: center; gap: 7px; } .phone .join-card .row.two .btn { font-size: 13.5px; padding: 7px 10px; }
 .phone .me-edit { width: 40px; height: 40px; font-size: 20px; right: 4px; top: 4px; }
+.pcard:has(.emotes) .me-edit { display: none; }

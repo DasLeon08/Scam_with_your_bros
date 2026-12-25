@@ -1,3 +1,4 @@
+import { ROLES } from "../../shared/src";
 import { expect, test, type Page } from "@playwright/test";
 import { CLIENT, SERVER } from "../../playwright.config";
 
@@ -55,15 +56,21 @@ test("three Bros: a call is put through, the mole disrupts, the team votes", asy
   await X.locator("[data-act=scheme]").first().click();
   await X.locator("[data-act=pickrole]").click();
   await expect(X.locator(".rgrid button")).toHaveCount(4);
-  await X.locator("[data-act=transfer][data-v=comfort]").click();
+  const offered = await X.locator(".rgrid button").first().getAttribute("data-v");
+  // four of the eight roles are free, take the first one
+  const role = ROLES.de.find((r) => r.id === offered)!;
+  const title = role.title.split(" {things}")[0];
+  await X.locator(`[data-act=transfer][data-v=${role.id}]`).click();
   await expect(X.locator(".hold")).toBeVisible();
   await Y.locator(".panel.offer [data-act=take]").click();
   await expect(X.locator(".office")).toBeVisible();
   const hello = Y.locator(".sugg .chip.say").first();
-  await expect(hello).toContainText("Trost-Telefon");
+  // the first suggestion is the greeting of this role (some callers are spoken to with "du")
+  const said = (await hello.textContent())!;
+  expect([role.hello, role.helloDu!].some((x) => said.includes(x.split("{player}")[1].slice(0, 12))), said).toBe(true);
   await hello.click();
   await Y.press("#say", "Enter");
-  await expect(Y.locator(".msg.me .who")).toContainText("Das Trost-Telefon");
+  await expect(Y.locator(".msg.me .who")).toContainText(title);
 
   // the mole waits for the first disruption, then plays pan pipes
   const pipes = M.locator("[data-act=sabotage][data-v=pipes]:not([disabled])");

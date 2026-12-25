@@ -21,7 +21,8 @@ keine echten Firmen, keine echten Methoden, kein Echtgeld.
    Vorschlag. Sagt er ihn, gibt es +3 Vertrauen, und der Flüsterer bekommt den Punkt (Auszeichnung
    «🤫 Souffleur des Tages»).
    **«Ich verbinde Sie weiter»:** Einmal pro Anruf kann man ihn an einen Kollegen geben, der eine Rolle spielt:
-   🩺 Dr. Dr. (für Fakten-Fans), 🛋️ das Trost-Telefon, 👔 die Chefetage oder 🎤 die Gewinnshow. Wer frei ist, hat
+   🩺 Dr. Dr. (für Fakten-Fans), 🛋️ das Trost-Telefon, 👔 die Chefetage, 🎤 die Gewinnshow, 🧶 die Oma von nebenan, 🕶️ der
+   Geheimdienst, 🤩 der grösste Fan oder 🏴‍☠️ Käpt'n Kundendienst (vier davon pro Anruf, mindestens eine passt). Wer frei ist, hat
    12 Sekunden zum Übernehmen, solange läuft die Warteschleife. Passt die Rolle zum Anrufer, gibt es +10 Vertrauen
    und einen Bonus auf jeden guten Satz, passt sie gar nicht, sind es −8. Alleine verstellt man die eigene Stimme.
 4. **Fake-Hacking (Minigame):** Kollegen hacken den Comic-Desktop eines Anrufers. Es gibt zehn Varianten,

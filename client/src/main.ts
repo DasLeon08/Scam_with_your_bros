@@ -1946,7 +1946,7 @@ function updateCall(c: CallView) {
 function rolePicker(c: CallView) {
   const things = world().scheme(c.schemeId!)!.things;
   return `<div class="roles"><div class="row"><b>${S!.intern ? L("Welche Stimme verstellst du?", "Which voice will you put on?") : L("Mit wem verbindest du? Ein Kollege spielt die Rolle.", "Who do you put them through to? A colleague plays the role.")}</b><button class="btn xs ghost" data-act="pickrole" data-v="">✕</button></div>
-    <div class="rgrid">${world().roles.map((r) => `<button data-act="transfer" data-v="${r.id}"><span>${r.emoji}</span><b>${esc(r.title.replace("{things}", things))}</b><small>${esc(r.hint)}</small></button>`).join("")}</div></div>`;
+    <div class="rgrid">${world().roles.filter((r) => c.roles.includes(r.id)).map((r) => `<button data-act="transfer" data-v="${r.id}"><span>${r.emoji}</span><b>${esc(r.title.replace("{things}", things))}</b><small>${esc(r.hint)}</small></button>`).join("")}</div></div>`;
 }
 
 /** Waiting for a colleague to take over. */

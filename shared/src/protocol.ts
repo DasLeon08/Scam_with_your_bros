@@ -135,6 +135,8 @@ export interface FoundIntel {
 export type CallOutcome = "paid" | "hangup" | "timeout" | "dropped" | "baited" | "exposed" | "calmed" | "refund" | "played";
 
 export interface CallView {
+  /** Who is free to take over: four of the eight roles. */
+  roles: string[];
   id: string;
   personaId: string;
   name: string;
