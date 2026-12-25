@@ -1,0 +1,31 @@
+{
+  "title": "Scam with your Bros",
+  "slug": "scam-with-your-bros",
+  "description": "A co-op comedy game for 1–8 players. You work at Bros Inc., the most absurd (and completely fictional) call center in the world. Smart fictional callers phone in with their own personalities and a trust bar. Talk them into the silliest stories (\"Your toaster has a virus!\"), hack their cartoon desktop in ten minigames, hit the daily quota and survive the boss's review. In the evening you decide together what happens next, and after five days comes the finale: you never know which of six big clients is going to call. Then Bros Inc. moves, to the moon for example. Want something else? Escape from the office at night, repair crazy machines over the phone, sing karaoke, fly a pigeon through the city, or swap roles: one of you plays the caller. Every day there's a shift that's the same for everyone. Style your Bro, collect badges and climb the career ladder. In English and German. Plays on computers and phones. Rooms are private: create one and share the 5-character code.",
+  "description_de": "Koop-Comedy-Spiel für 1–8 Spieler. Ihr arbeitet bei Bros Inc., dem absurdesten (und komplett erfundenen) Callcenter der Welt. Schlaue, fiktive Anrufer mit eigener Persönlichkeit und Vertrauensbalken rufen an. Überzeugt sie mit den lächerlichsten Geschichten («Ihr Toaster hat einen Virus!»), hackt ihren Comic-Desktop in zehn Minispielen, knackt die Tagesquote und übersteht die Chef-Bewertung. Am Abend entscheidet ihr gemeinsam, wie es weitergeht. Nach fünf Tagen wartet das Finale: Welcher der sechs Grosskunden ruft an? Danach zieht Bros Inc. um, zum Beispiel auf den Mond. Lust auf etwas anderes? Entkommt nachts aus dem Büro, repariert verrückte Geräte am Telefon, singt Karaoke, fliegt eine Taube durch die Stadt oder tauscht die Rollen. Jeden Tag gibt es eine Schicht, die für alle gleich ist. Gestaltet euren Bro, sammelt Abzeichen und steigt auf. Auf Deutsch und Englisch, am Computer und am Handy. Räume sind privat: Erstelle einen und teile den 5-stelligen Code.",
+  "controls": "Mouse/touch: pick up calls, choose a scheme, hack (tap the codes in order). Keyboard: type your pitch and press Enter. Room code to join.",
+  "category": "other",
+  "engine": "HTML/TypeScript (Vite)",
+  "version": "3.0",
+  "update_title": "Nach Feierabend geht es weiter",
+  "notes": [
+    "Neu: Sieben Modi! Entkommt nachts aus dem Büro, repariert Geräte am Telefon, spielt Stille Post, singt Karaoke, fliegt mit Taube Gudrun und mehr",
+    "Neu: Ab Tag 2 hat jede Schicht ein Motto, zum Beispiel nur reimen. Dazu Besuch im Büro, eine freche Konkurrenzfirma und Tage ohne Bruno",
+    "Neu: Nach Feierabend entscheidet ihr gemeinsam, dreht einen Werbespot oder öffnet ein Paket ohne Absender",
+    "Neu: Sechs Anrufer mit eigener Spielregel, fünf Doppelanrufe, ein Nachtzug als Filiale und zwei neue Grosskunden, darunter ein Riese",
+    "Neu: Gestaltet euren Bro und malt euer Firmenlogo. Dazu 65 Abzeichen und 40 Postkarten zum Sammeln",
+    "Spiel gerade offen? Einmal neu laden, dann ist alles da. Karriere und Spielstand bleiben"
+  ],
+  "cover_image": "cover.png",
+  "screenshots": [
+    "shots/1.png",
+    "shots/2.png",
+    "shots/3.png",
+    "shots/4.png"
+  ],
+  "multiplayer": true,
+  "max_players": 8,
+  "join_param": "room",
+  "score_order": "high",
+  "score_format": "points"
+}
