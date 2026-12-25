@@ -995,7 +995,7 @@ function mountTitle(): Mounted {
       <input id="code" class="input code-in" maxlength="5" placeholder="CODE" value="${esc(linkCode())}" aria-label="${L("Raumcode", "Room code")}">
       <button type="submit" class="btn ${invited ? "pink" : ""}" id="join-btn">${invited ? L(`Raum ${invited} beitreten`, `Join room ${invited}`) : L("Beitreten", "Join")}</button>
       <div class="err" id="title-err" role="status"></div>
-      <div class="row two"><button type="button" class="btn ghost sm" data-act="career">⭐ ${L("Karriere", "Career")} · ${L("Stufe", "level")} ${level()}${career.unseen ? ` · 🏅 +${career.unseen}` : ""}</button><button type="button" class="btn ghost sm" data-act="tutorial">${L("❓ So geht's", "❓ How to play")}</button><button type="button" class="btn ghost sm fbtn" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm fbtn")}</div>
+      <div class="row two"><button type="button" class="btn ghost sm" data-act="career" title="${L("Karriere, Stufe", "Career, level")} ${level()}">⭐ ${L("Karriere", "Career")} ${level()}${career.unseen ? `<em class="btn-count" title="${L("Neue Abzeichen", "New badges")}">+${career.unseen}</em>` : ""}</button><button type="button" class="btn ghost sm" data-act="tutorial">${L("❓ So geht's", "❓ How to play")}</button><button type="button" class="btn ghost sm fbtn" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm fbtn")}</div>
     </form>
   </section>`;
   const codeIn = $<HTMLInputElement>("#code")!;

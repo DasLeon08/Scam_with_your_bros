@@ -190,10 +190,8 @@ es, ohne etwas zu lesen?
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
    50 pro Modul. Zu ändern in `REPAIR` in `shared/src/repair.ts`.
-2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 40 neue Sachen, darunter sechs neue Modi. Angenommen habe ich: Du entscheidest
-   später, der Branch bleibt liegen. Mein Vorschlag wäre eine Version 3.0 mit allem. Vor dem Mergen braucht es in `toki.json`
-   und `toki/listing.md` die neue Versionsnummer, neue Update-Notizen und «zehn Minispiele» statt «sieben» in der
-   Beschreibung. Ich habe daran nichts geändert.
+2. ~~Alles auf einmal veröffentlichen, oder in Portionen?~~ **Entschieden:** alles zusammen als Version 3.0. Nummer, Update-Notizen,
+   Beschreibung und die vier Bilder für Toki sind vorbereitet. Es fehlt nur noch das Zusammenführen mit `main`.
 3. **Ist Gudruns Flug zu schwer oder zu leicht?** Meine Testpiloten kommen auf 170 bis 560 Meter, echte Hände kann ich nicht
    simulieren. Angenommen habe ich 75 Sekunden und den Mond ab 360 Metern. Alles steht oben in `shared/src/flight.ts`.
 4. **Ist eine freie Malfläche für dich in Ordnung?** Beim Firmenlogo kann man malen, was man will. Angenommen habe ich: Ja, denn

@@ -5,7 +5,7 @@ Ihr arbeitet bei **Bros Inc.**, einem absurden, komplett erfundenen Callcenter, 
 mit lächerlichen Maschen weich («Ihr Toaster hat einen Virus»). Alles ist überzeichnet und Fantasie:
 keine echten Firmen, keine echten Methoden, kein Echtgeld.
 
-![Gespräch mit einem Anrufer](client/public/shots/2.png)
+![Gespräch mit einem Anrufer](client/public/shots/1.png)
 
 ## Spielablauf
 
@@ -789,7 +789,7 @@ TOKI_KEY=toki_... npm run toki:upload
 
 ### Screenshots neu machen
 
-Mit laufendem `npm run dev`:
+Mit laufendem `SEASON=none FINALE=ulf npm run dev` (dauert etwa zwei Minuten):
 
 ```bash
 node scripts/screenshots.mjs

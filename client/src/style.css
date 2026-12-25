@@ -396,7 +396,9 @@ td svg { vertical-align: middle; margin-right: 6px; }
 .langs { display: inline-flex; border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; margin-bottom: 14px; background: #fff; }
 .langs button { font: 800 13px "Nunito", system-ui, sans-serif; border: 0; background: none; padding: 3px 12px; cursor: pointer; color: var(--ink); }
 .langs button.on { background: var(--mustard); }
-.row.two { gap: 8px; }
+.row.two { gap: 8px; flex-wrap: wrap; }
+.row.two .btn { position: relative; }
+.btn-count { position: absolute; right: -7px; top: -10px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 99px; background: #ff5d8f; color: #fff; font: 900 12px/16px "Nunito", system-ui, sans-serif; }
 .row.two .btn { flex: 1; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .pcard .lvl { font-size: 11px; font-weight: 800; color: var(--muted); }
 
