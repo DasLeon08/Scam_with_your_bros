@@ -99,6 +99,7 @@ test("a fortune teller and a man who means the opposite: forbidden words and den
   await p.locator("[data-act=scheme]").first().tap();
   const bar = p.locator("#gimmick");
   const call = () => engine.calls.at(-1);
+  await expect.poll(() => call()?.gimmick?.want ?? "").not.toBe(""); // the tap has arrived
   const [word] = call().gimmick.want.split("|");
   await expect(p.locator("#msgs")).toContainText(`«${word}»`);
   await p.fill("#say", `Guten Tag, ${word} von Bros Inc.`);

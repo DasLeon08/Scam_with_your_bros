@@ -27,7 +27,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 64 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 65 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -134,6 +134,8 @@ es, ohne etwas zu lesen?
   Lobby nicht mehr. Eine ganze Woche gemessen: bis Tag 3 gleich schwer wie 2.5, an Tag 4 und 5 etwas freundlicher. Alles läuft
   auch auf einem vierfach gebremsten Handy mit 60 Bildern pro Sekunde. Die Konkurrenz kommt erst an Tag 3, weil Tag 2 schon
   voll ist.
+- **⚡ Der heisse Draht** · neuer Modus «Blitz» in der Lobby: ein Anrufer, drei Sätze, ein paar Sekunden. Gemeinsame Leben,
+  gemeinsame Serie, Rekord im eigenen Browser. *Das ist die Runde für zwischendurch. Ab 8000 Punkten ist die Leitung heiss.*
 
 ## Runden für Fehler, Tempo und Handy
 
@@ -167,7 +169,7 @@ es, ohne etwas zu lesen?
 
 1. **Zeit im Notdienst:** Reichen 2:50 bis 4:30 pro Gerät, wenn ihr miteinander sprecht? Angenommen habe ich 70 Sekunden plus
    50 pro Modul. Zu ändern in `REPAIR` in `shared/src/repair.ts`.
-2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 40 neue Sachen, darunter fünf neue Modi. Angenommen habe ich: Du entscheidest
+2. **Alles auf einmal veröffentlichen, oder in Portionen?** Es sind über 40 neue Sachen, darunter sechs neue Modi. Angenommen habe ich: Du entscheidest
    später, der Branch bleibt liegen. Mein Vorschlag wäre eine Version 3.0 mit allem. Vor dem Mergen braucht es in `toki.json`
    und `toki/listing.md` die neue Versionsnummer, neue Update-Notizen und «zehn Minispiele» statt «sieben» in der
    Beschreibung. Ich habe daran nichts geändert.

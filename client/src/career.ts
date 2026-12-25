@@ -35,6 +35,8 @@ interface Career {
   week: Record<string, number>;
   /** Friends I played with, and their weeks as I last saw them. Stays on this device. */
   mates: Mate[];
+  /** My best score on the hot line. */
+  rush: number;
   /** The last logo I have worked on: a new room of mine starts with it. */
   logo: string;
   /** Postcards I have read (caller ids). */
@@ -53,7 +55,7 @@ interface Career {
   unseen: number;
 }
 
-const empty = (): Career => ({ xp: 0, logo: NO_LOGO, mail: [], flight: 0, decor: { ...PLAIN_DECOR }, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
+const empty = (): Career => ({ xp: 0, rush: 0, logo: NO_LOGO, mail: [], flight: 0, decor: { ...PLAIN_DECOR }, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -62,6 +64,7 @@ function load(): Career {
     const c = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       xp: Number.isFinite(c.xp) && c.xp > 0 ? Math.floor(c.xp) : 0,
+      rush: Number.isFinite(c.rush) && c.rush > 0 ? Math.floor(c.rush) : 0,
       logo: cleanLogo(c.logo),
       mail: texts(c.mail),
       decor: cleanDecor(c.decor),
@@ -224,6 +227,14 @@ export const xpForPost = (hearts: number, extras: number, most: boolean) => 30 +
 export const xpForRepair = (won: number, rounds: number) => 15 * rounds + 25 * won + (won === rounds ? 40 : 0);
 export const xpForFlight = (metres: number, letters: number) => 15 + Math.min(80, Math.round(metres / 4)) + letters * 2;
 export const xpForSong = (share: number) => 15 + Math.round(share * 0.7);
+export const xpForRush = (score: number) => 10 + Math.min(70, Math.round(Math.sqrt(score) / 1.6));
+/** True: a personal best. */
+export function rushed(score: number) {
+  if (score <= career.rush) return false;
+  career.rush = score;
+  save();
+  return true;
+}
 export const xpForEscape = (won: boolean, seconds: number, hints: number) => (won ? 70 + Math.max(0, Math.round((400 - seconds) / 8)) - Math.min(30, hints * 5) : 25);
 export const XP_MOLE = { escaped: 60, found: 25 };
 

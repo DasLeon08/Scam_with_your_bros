@@ -11,6 +11,7 @@ export type StatEvent =
   | { e: "flight"; metres: number; letters: number; players: number }
   | { e: "sing"; song: string; share: number; players: number }
   | { e: "escape"; won: boolean; seconds: number; hints: number; players: number }
+  | { e: "rush"; score: number; hits: number; best: number; players: number }
   | { e: "paper"; articles: number; hearts: number; players: number }
   | { e: "post"; stories: number; paid: number; players: number }
   /** What the team did after work, and how it ended; a thing instead of money (or sold: price > 0). */

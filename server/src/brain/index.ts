@@ -149,9 +149,24 @@ const CONCERN: Record<Lang, Record<Stage, string>> = {
   en: { who: "Who is this?", what: "What is this about?", proof: "Why should I believe that?", price: "What does it cost?", pay: "How do I pay?" },
 };
 
+/** Verbs that change when somebody says du. */
+const DU: Record<string, string> = {
+  sind: "bist", haben: "hast", können: "kannst", müssen: "musst", wollen: "willst", möchten: "möchtest", brauchen: "brauchst", werden: "wirst", bekommen: "bekommst",
+  backen: "backst", mögen: "magst", sollen: "sollst", dürfen: "darfst", wissen: "weisst", kennen: "kennst", sehen: "siehst", machen: "machst", gehen: "gehst", sparen: "sparst", zahlen: "zahlst",
+};
+const VERBS = Object.keys(DU).join("|");
+const du = (verb: string) => { const x = DU[verb.toLowerCase()]; return verb[0] === verb[0].toUpperCase() ? x[0].toUpperCase() + x.slice(1) : x; };
+
 /** "Ihr Toaster" → "Dein Toaster" for callers who say du. */
 export function duify(s: string): string {
   return s
+    // "…, dass Sie vorsichtig sind": the verb waits at the end
+    .replace(new RegExp(`\\b(dass|weil|wenn|ob|was|wie|wo) Sie\\b([^.,!?]*?) (${VERBS})(?=[.,!?]|$)`, "g"), (_, a: string, b: string, v: string) => `${a} du${b} ${du(v)}`)
+    .replace(new RegExp(`(?<![\\p{L}])(${VERBS}) Sie(?![\\p{L}])`, "giu"), (_, v: string) => `${du(v)} du`)
+    .replace(new RegExp(`(?<![\\p{L}])Sie (${VERBS})(?![\\p{L}])`, "gu"), (_, v: string) => `du ${du(v)}`)
+    .replace(/\bLassen Sie sich\b/g, "Lass dir")
+    .replace(/\bIhnen\b/g, "dir")
+    .replace(/\b(verstehe|höre|frage|kenne|mag|sehe|rufe|bitte|überrasche|beruhige) Sie\b/g, "$1 dich")
     .replace(/Hören Sie/g, "hörst du")
     .replace(/\bHaben Sie\b/g, "Hast du")
     .replace(/\berinnern Sie sich\b/g, "erinnerst du dich")

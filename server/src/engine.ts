@@ -247,6 +247,7 @@ import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { EscapeGame } from "./escape";
+import { RushGame } from "./rush";
 import { ParcelGame } from "./parcel";
 import { FlightGame } from "./flight";
 import { SingGame } from "./karaoke";
@@ -817,7 +818,7 @@ export class GameEngine {
         if (isLang(msg.lang) && msg.lang !== this.lang) this.setLang(msg.lang);
         if (typeof msg.mole === "boolean") this.moleMode = msg.mole;
         if (isDifficulty(msg.difficulty)) this.difficulty = msg.difficulty;
-        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper" || msg.mode === "flight" || msg.mode === "sing" || msg.mode === "escape") this.mode = msg.mode;
+        if (msg.mode === "shift" || msg.mode === "swap" || msg.mode === "daily" || msg.mode === "repair" || msg.mode === "post" || msg.mode === "paper" || msg.mode === "flight" || msg.mode === "sing" || msg.mode === "escape" || msg.mode === "rush") this.mode = msg.mode;
         this.touch();
         break;
       case "cool":
@@ -865,6 +866,10 @@ export class GameEngine {
         }
         if (this.mode === "sing") {
           this.startSing();
+          break;
+        }
+        if (this.mode === "rush") {
+          this.startRush();
           break;
         }
         if (this.mode === "escape") {
@@ -1045,6 +1050,16 @@ export class GameEngine {
       case "quiz":
         this.onQuiz(p, msg, host);
         break;
+      case "rush": {
+        if (this.phase !== "rush" || !this.rush) break;
+        if (msg.do === "pick") this.rush.answer(id, msg.n, msg.i);
+        else if (!host) break;
+        else if (msg.do === "stop") this.rush.finish();
+        else if (this.rush.view().stage === "end" && msg.do === "again") this.startRush();
+        else if (this.rush.view().stage === "end" && msg.do === "lobby") this.toLobby();
+        this.rushOver();
+        break;
+      }
       case "escape":
         if (this.phase !== "escape" || !this.escape) break;
         if (msg.do === "lobby" || msg.do === "again") {
@@ -1507,6 +1522,10 @@ export class GameEngine {
     if (this.phase === "review" && this.quiz) this.tickQuiz(now);
     if (this.phase === "swap") this.swap!.tick();
     else if (this.phase === "flight") this.pulse();
+    else if (this.phase === "rush") {
+      this.rush!.tick();
+      this.rushOver();
+    }
     else if (this.phase === "escape") {
       const before = this.escape!.view().stage;
       this.escape!.tick();
@@ -3054,6 +3073,22 @@ export class GameEngine {
     this.startDay();
   }
 
+  private rush: RushGame | null = null;
+  private rushDone = false;
+  private startRush() {
+    this.phase = "rush";
+    this.game++;
+    this.began();
+    this.rushDone = false;
+    this.rush = new RushGame({ now: () => this.io.now(), random: () => this.io.random(), lang: this.lang, crew: () => this.order.map((id) => this.players.get(id)!).filter(Boolean), touch: () => this.touch() });
+    this.touch();
+  }
+  private rushOver() {
+    const v = this.phase === "rush" && this.rush ? this.rush.view() : null;
+    if (!v || v.stage !== "end" || this.rushDone) return;
+    this.rushDone = true;
+    this.io.stat?.({ e: "rush", score: v.score, hits: v.hits, best: v.best, players: this.connectedCount });
+  }
   private escape: EscapeGame | null = null;
   private startEscape() {
     this.phase = "escape";
@@ -3202,6 +3237,7 @@ export class GameEngine {
     this.flight = null;
     this.sing = null;
     this.escape = null;
+    this.rush = null;
     this.io.pulse?.(false);
     for (const p of [...this.players.values()]) if (!p.connected) this.removePlayer(p.id);
     this.ensureHost();
@@ -5151,6 +5187,7 @@ export class GameEngine {
       repair: this.repair?.view() ?? null,
       post: this.post?.view() ?? null,
       paperGame: this.gazette?.view() ?? null,
+      rush: this.phase === "rush" ? (this.rush?.view() ?? null) : null,
       escape: this.phase === "escape" ? (this.escape?.view() ?? null) : null,
       sing: this.phase === "sing" ? (this.sing?.view() ?? null) : null,
       flight: this.phase === "flight" ? (this.flight?.view() ?? null) : null,

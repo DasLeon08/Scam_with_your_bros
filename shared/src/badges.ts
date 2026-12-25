@@ -36,6 +36,7 @@ export const BADGES: Badge[] = [
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
   b("office", "silver", "toss", "🗑️", 1, ["Papiertiger", "Trefft im Pausenraum zehnmal in Folge"], ["Paper Tiger", "Hit the bin ten times in a row in the break room"]),
+  b("phone", "gold", "rush", "🌩️", 1, ["Blitzableiter", "Schafft am heissen Draht eine Serie von 20"], ["Lightning Rod", "Reach a combo of 20 on the hot line"]),
   b("team", "gold", "cup", "🏆", 1, ["Pokalsieger", "Gewinnt den Wanderpokal gegen Schwipp & Schwager"], ["Cup Winner", "Win the challenge cup against Cuz & Cousin"]),
   b("team", "silver", "parcel", "📦", 3, ["Röntgenblick", "Errate dreimal, was im Paket ohne Absender ist"], ["X-Ray Eyes", "Guess three times what's in the parcel without a sender"]),
   b("team", "silver", "escape", "🔐", 1, ["Ausbrecher", "Entkommt nachts aus dem Büro, ohne Paul anzurufen"], ["Escape Artist", "Escape from the office at night without ringing up Paul"]),
@@ -143,6 +144,7 @@ export class BadgeWatcher {
       for (const x of c.suggest) m.tips.add(x);
     }
     if (!prev || prev.code !== next.code) return [];
+    if ((next.rush?.best ?? 0) >= 20 && (prev.rush?.best ?? 0) < 20) this.bump("rush");
     if (next.toss.streak >= 10 && prev.toss.streak < 10) this.bump("toss");
     if (next.review?.rival?.cup === "us" && !prev.review) this.bump("cup");
     if (next.evening?.parcel?.was && prev.evening?.parcel && !prev.evening.parcel.was && next.evening.parcel.said === next.evening.parcel.was) this.bump("parcel");

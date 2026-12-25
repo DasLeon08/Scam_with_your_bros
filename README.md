@@ -149,7 +149,7 @@ seinem Hofnarren oder Mutter Moni mit Teenager Pit. Jede Hälfte hat einen eigen
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 64 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 65 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -264,6 +264,13 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**⚡ Der heisse Draht.** Der schnelle Modus für «nur noch eine Runde»: ein Anrufer, drei Sätze, ein paar Sekunden. Welchen will er
+hören? Die Schilder unter dem Namen verraten es, denn es zählt derselbe Geschmack wie in einer normalen Schicht: Das Gehirn des
+Spiels beurteilt jeden Satz (der richtige gefällt klar, die falschen sind die schlechtesten aus neun). Ab der zweiten Stufe
+rufen auch Scambaiter an (auflegen!), ab der dritten Minka, Ottokar, Gerd, Navina und die Sphinx mit ihren eigenen Regeln. Jeder
+Bro hat eine eigene Leitung, Leben und Serie gehören allen, und jede fünfte richtige Antwort in Folge erhöht den Faktor (bis ×5).
+Die Zeit sinkt von 13 auf 6 Sekunden. Regeln: `shared/src/rush.ts`, Ablauf: `server/src/rush.ts`.
 
 **🖌️ Euer Firmenlogo.** In der Lobby, nach der Schicht und im Shop malen alle gleichzeitig auf ein Bild von 16 × 16 Pixeln: Stift,
 Füllen, Radierer, Spiegeln, Zurück und sechs Vorlagen für alle, die nicht malen können. Das Logo hängt oben links neben «Bros
@@ -613,6 +620,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Der heisse Draht:** Richtig, falsch, die Tastatur, das Ende mit Rekord und eine neue Runde.
 - **Firmenlogo:** Zu zweit malen, einen Strich zurück, eine Vorlage, und es hängt überall, auch bei der Konkurrenz.
 - **Besuch im Büro:** Oma Lotte sitzt im Sessel, erzählt zwei Bros drei Dinge und lässt ein Geschenk da.
 - **Der Pausenraum:** Treffen, daneben werfen, der andere sieht die Serie, und bei Schichtbeginn geht der Raum zu.
