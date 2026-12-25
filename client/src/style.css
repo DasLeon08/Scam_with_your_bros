@@ -2487,5 +2487,5 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 
 /* ---------------- visitors ---------------- */
 .thing.t-visitor { flex: 0 0 84px; position: relative; } .thing.t-visitor svg { max-height: 80px; } .thing.t-visitor.wants::after { content: "💬"; position: absolute; right: -2px; top: -6px; font: 19px/1 system-ui; animation: bob 1.4s ease-in-out infinite; } .phone .thing.t-visitor { flex-basis: 68px; }
-.chip.visit-chip { background: #ffd9c2; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px; min-height: 32px; } .bubble-say { z-index: 3; }
+.chip.visit-chip { background: #ffd9c2; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px; min-height: 30px; } .phone .chip.visit-chip { min-height: 38px; } .bubble-say { z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .thing.t-visitor.wants::after { animation: none; } }
