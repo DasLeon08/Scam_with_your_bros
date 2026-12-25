@@ -48,6 +48,7 @@ test("cooking together: the ingredients are in one pot for the whole team, the l
   await a.click("[data-act=start]");
   await expect(a.locator(".office")).toBeVisible();
   engine.day = 2;
+  engine.mission = null; // "pick up two calls quickly" would pay as well
   engine.motto = { id: "recipe", extra: "Gespenster-Gulasch|Nebel|Socke", step: 3 };
   engine.touch();
   for (const p of [a, b]) {
