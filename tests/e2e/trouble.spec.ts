@@ -55,13 +55,13 @@ test("rain, ants, ice and a cat: every event has its own hand movement", async (
   engine.flush();
   await expect(A.locator(".kitty")).toBeVisible();
   await A.waitForTimeout(700);
-  const taps = engine.happening.taps;
+  const taps = (engine.happening.taps = 90); // a patient cat: it must still be there when we look
   const box = (await A.locator(".kitty").boundingBox())!;
   for (let i = 0; i < 12; i++) {
     await A.mouse.move(box.x + (i % 2 ? box.width - 30 : 30), box.y + box.height / 2, { steps: 4 });
     await A.waitForTimeout(90);
   }
-  await expect.poll(() => engine.happening?.taps ?? 0).toBeLessThan(taps - 4);
+  await expect.poll(() => engine.happening.taps).toBeLessThan(taps - 4);
   engine.happening.taps = 1;
   for (let i = 0; i < 6; i++) {
     await A.mouse.move(box.x + (i % 2 ? box.width - 30 : 30), box.y + box.height / 2, { steps: 4 });

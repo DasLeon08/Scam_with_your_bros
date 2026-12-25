@@ -28,7 +28,7 @@ export function cardFront(c: Postcard, unmasked = false): string {
   const face = art.caller(who.avatar, 196, unmasked).replace("<svg ", '<svg x="142" y="104" ');
   const place = c.place[lang];
   const size = Math.min(40, Math.floor(660 / Math.max(10, place.length)));
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="${L("Grüsse aus", "Greetings from")} ${place}">${SCENES[c.scene]}<ellipse cx="240" cy="300" rx="104" ry="13" fill="rgba(0,0,0,.18)" stroke="none"/>${face}
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="${L("Grüsse aus", "Greetings from")} ${place}">${SCENES[c.scene]}<ellipse cx="240" cy="300" rx="104" ry="13" fill="rgba(0,0,0,.18)" stroke="none"/>${face}
     <g font-family="Lilita, system-ui, sans-serif" text-anchor="middle" paint-order="stroke" stroke-linejoin="round"><text x="240" y="36" font-size="21" fill="#fff" stroke="${INK}" stroke-width="7">${L("Grüsse aus", "Greetings from")}</text><text x="240" y="${42 + size}" font-size="${size}" fill="#ffd95e" stroke="${INK}" stroke-width="9">${place}</text></g></svg>`;
 }
 const back = (c: Postcard, name: string, esc: (x: unknown) => string) => {

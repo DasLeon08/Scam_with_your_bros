@@ -31,8 +31,13 @@ test("schemes with a side effect: bought, on top of the list for a fan, and the 
   const cards = p.locator(".scard[data-act=scheme]");
   await expect(cards).toHaveCount(7);
   await expect(cards.first()).toContainText("Ihre Treppe geht nur noch nach oben"); // the count loves it
-  await expect(cards.first().locator(".twist")).toContainText("Kein Satz kostet mehr als 4 Vertrauen");
-  await expect(p.locator(".twist")).toHaveCount(3);
+  await expect(cards.first().locator(".sidefx")).toContainText("Kein Satz kostet mehr als 4 Vertrauen");
+  await expect(p.locator(".sidefx")).toHaveCount(3);
+  // the label sits below the title, inside its card
+  const [card, title, label] = await Promise.all([cards.first(), cards.first().locator("b"), cards.first().locator(".sidefx")].map((x) => x.boundingBox()));
+  expect(label!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
+  expect(label!.y + label!.height).toBeLessThanOrEqual(card!.y + card!.height);
+  expect(label!.x + label!.width).toBeLessThanOrEqual(card!.x + card!.width);
   await cards.first().tap();
   engine.io.brain = { respond: async () => ({ reply: "Unerhört!", delta: -14, hangUp: false, pays: false, amount: 0, notes: [], landed: [], flopped: [] }) };
   await p.fill("#say", "Zahlen Sie einfach!");

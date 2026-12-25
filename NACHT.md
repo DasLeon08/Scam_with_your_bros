@@ -114,6 +114,10 @@ es, ohne etwas zu lesen?
   im Album unter «Post». *Du hast wahrscheinlich schon beim ersten Start einen ganzen Stapel.*
 - **🌀 Maschen mit Nebenwirkung** · Treppe (fängt Fehler ab), Montag (schenkt Zeit), WLAN (Hacks bringen Vertrauen), Echo
   (alles zählt anderthalbfach). Dazu: Lange Maschenlisten beginnen mit dem, was der Anrufer mag. *Kauf zuerst das Echo.*
+- **Runde nach 45:** 540 Zufallsschichten und 10 900 Escape-Runden mit Unsinn-Eingaben und Aussteigern, ohne Absturz. Gefunden
+  und behoben: Das Etikett «Nebenwirkung» lag schräg über den Karten, Postkarten hatten im Querformat weisse Ränder, drei
+  Abzeichen auf einmal verdeckten den halben Handy-Bildschirm (jetzt eines nach dem anderen), einige neue Figuren hiessen
+  gleich wie alte, und ein Test war zu langsam für eine schnelle Maus.
 
 ## Runden für Fehler, Tempo und Handy
 

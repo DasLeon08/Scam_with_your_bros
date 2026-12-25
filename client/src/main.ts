@@ -367,13 +367,14 @@ function celebrate(won: Badge[]) {
   won.forEach((b, i) => setTimeout(() => {
     const box = $("#toasts");
     if (!box) return;
+    if (phone) box.querySelectorAll(".medal").forEach((x) => x.remove()); // one at a time, there's little room
     sfx.badge();
     const el = document.createElement("div");
     el.className = "toast medal";
     el.innerHTML = `${art.medal(b, 62)}<div><small>${L("Neues Abzeichen", "New badge")}</small><b>${esc(b[uiLang()].title)}</b><span>${esc(b[uiLang()].how)}</span></div>`;
     box.append(el);
-    setTimeout(() => el.remove(), 5200);
-  }, 500 + i * 1500));
+    setTimeout(() => el.remove(), phone ? 3600 : 5200);
+  }, 500 + i * (phone ? 2600 : 1500)));
 }
 
 /* ================================================================== */
@@ -1815,7 +1816,7 @@ function schemePicker(c: CallView) {
     <div class="sgrid ${s.schemes.length > 3 ? "many" : ""}">${mine
       .map((sc) => {
         const fit = fitLabel(likes(sc.id), c.sold.includes(sc.id));
-        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span>${twistOf(sc.id) ? `<span class="twist">${twistOf(sc.id)!.emoji} ${esc(twistOf(sc.id)!.text[uiLang()])}</span>` : ""}</button>`;
+        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span>${twistOf(sc.id) ? `<span class="sidefx">${twistOf(sc.id)!.emoji} ${esc(twistOf(sc.id)!.text[uiLang()])}</span>` : ""}</button>`;
       })
       .join("")}${knows("workshop") ? `<button class="scard make" data-act="workshop" data-v="open"><span class="em">🧪</span><b>${L("Eigene Masche basteln", "Build your own scheme")}</b><span class="sub">${L(`Gegenstand + Problem + Lösung, bis ${CUSTOM.perfectAmount} Bro-Bucks`, `Thing + problem + solution, up to ${CUSTOM.perfectAmount} Bro-Bucks`)}</span></button>` : ""}</div>
     ${world().schemes.some((sc) => sc.shop && !s.schemes.includes(sc.id)) ? `<div class="locked"><span>${L("🔒 Im Bro-Shop:", "🔒 In the Bro Shop:")}</span>${world().schemes.filter((sc) => sc.shop && !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}

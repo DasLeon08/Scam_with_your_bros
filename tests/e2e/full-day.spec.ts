@@ -156,7 +156,7 @@ test("two browser windows play a complete day in one room", async ({ browser }) 
   await expect(A.locator("[data-item=earmuffs] .votes span")).toHaveCount(1);
   // the schemes are on their own tab
   await A.click("[data-act=shoptab][data-v=schemes]");
-  await expect(A.locator(".item")).toHaveCount(5);
+  await expect(A.locator(".item")).toHaveCount(9);
   await expect(A.locator(".item").first()).toContainText("Wolke");
   await A.click("[data-act=nextday]");
   await tearOff(A, B);
