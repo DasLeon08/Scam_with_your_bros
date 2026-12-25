@@ -265,7 +265,7 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
-**🏁 Schwipp & Schwager.** Ab Tag 2 telefoniert gegenüber eine Konkurrenz, die alles nachmacht. Das Spiel steuert sie, darum gibt
+**🏁 Schwipp & Schwager.** Ab Tag 3 telefoniert gegenüber eine Konkurrenz, die alles nachmacht. Das Spiel steuert sie, darum gibt
 es auch alleine ein Rennen: Der schmale Balken unter der Quote zeigt, wie viel sie schon haben. Zweimal pro Schicht rufen sie
 einen wartenden Anrufer an (nur wenn gerade ein Bro frei ist). Wer innert 16 Sekunden abnimmt, schnappt ihn zurück: Er ist
 verwirrt (−6 Vertrauen), zahlt aber 25 % mehr. Abends kommt ein Fax von Siggi Schwipp, und wer den Tag verliert, zahlt das

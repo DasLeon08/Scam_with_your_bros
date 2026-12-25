@@ -120,7 +120,7 @@ es, ohne etwas zu lesen?
   gleich wie alte, und ein Test war zu langsam für eine schnelle Maus.
 - **📦 Das Paket ohne Absender** · einmal pro Woche abends. Jeder darf es einmal untersuchen und weiss danach etwas, das die
   anderen nicht wissen. Gemeinsam wegtippen, was nicht passt, dann aufmachen. 14 Inhalte. *Zu zweit mit Sprachchat, ab Tag 4.*
-- **🏁 Schwipp & Schwager** · ab Tag 2 gibt es eine Konkurrenz gegenüber, vom Spiel gesteuert. Sie läuft im Quotenbalken mit,
+- **🏁 Schwipp & Schwager** · ab Tag 3 gibt es eine Konkurrenz gegenüber, vom Spiel gesteuert. Sie läuft im Quotenbalken mit,
   ruft eure Anrufer an (schnell abnehmen!) und schickt abends freche Faxe. Nach fünf Tagen geht es um einen Wanderpokal.
   *Das gibt auch alleine ein Rennen. Lass einmal absichtlich verlieren und lies das Fax.*
 

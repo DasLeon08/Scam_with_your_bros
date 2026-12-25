@@ -427,7 +427,7 @@ td svg { vertical-align: middle; margin-right: 6px; }
 .end-l .speech { position: relative; left: auto; top: auto; width: auto; font-size: 17px; }
 .tools { gap: 6px; }
 .tools .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; font-size: 14.5px; }
-#my-career { position: absolute; left: 12px; right: 12px; bottom: 14px; }
+.rv-foot { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 11px; pointer-events: none; } .rv-foot > * { pointer-events: auto; } #my-career { width: 100%; }
 #my-career .career-strip { flex-wrap: wrap; box-shadow: var(--shadow-s); }
 #my-career .new { order: -1; flex: 1 0 100%; justify-content: center; }
 
@@ -1006,7 +1006,7 @@ body.at-ship { background-color: #1d6fa5; background-image: radial-gradient(elli
 .phone .boss > *, .phone .shop > *, .phone .ending > *, .phone .meeting > * { flex: none; min-height: 0; }
 .phone .speech { position: relative; left: 0; width: auto; font-size: 16px; }
 .phone .boss-portrait, .phone .end-boss { display: none; }
-.phone #my-career { position: static; margin-top: 12px; }
+.phone .rv-foot { position: static; display: block; } .phone #my-career { margin-top: 12px; }
 .phone .report { padding: 16px 14px; overflow: visible; }
 .phone .report h1 { font-size: 28px; }
 .phone .stars svg { width: 28px; height: 28px; }
@@ -2467,9 +2467,9 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 /* ---------------- the competition across the street ---------------- */
 .quota .bar .rv-bar { position: absolute; left: 0; bottom: 0; height: 6px; background: #ff8a3b; border-top: 2px solid var(--ink); border-right: 2px solid var(--ink); transition: width .8s ease-out; } .quota .bar .rv-bar.ahead { background: var(--red); } .quota .bar .rv-bar[style^="width:0"] { display: none; } .quota .bar:has(.rv-bar) span { bottom: 5px; line-height: 1; display: grid; place-items: center; }
 .ringcard { min-width: 0; } .ringcard.poached, .ringcard.hot.poached { background: #ffd9b8; border-style: dashed; } .qitem.poached { background: #ffd9b8; border-radius: 9px; } .chip.poach { background: var(--ink); color: #fff; white-space: normal; animation: poach .4s ease-in-out infinite alternate; } @keyframes poach { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
-.boss-l.faxed .boss-portrait > svg { transform: translateY(-128px) scale(.82); } #rv-fax { position: absolute; right: 12px; bottom: 92px; width: 322px; z-index: 2; pointer-events: none; } .fax { background: #fffdf4; border: 3px solid var(--ink); border-bottom-style: dashed; box-shadow: var(--shadow); padding: 9px 13px 10px; transform: rotate(-2deg); animation: fax 1s steps(9) both; font-family: "Courier New", ui-monospace, monospace; color: var(--ink); } @keyframes fax { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(-8px -12px -12px -8px); } }
+.boss-l.faxed .boss-portrait > svg { transform: translateY(-128px) scale(.82); } #rv-fax { width: 322px; } #rv-fax:empty { display: none; } .fax { background: #fffdf4; border: 3px solid var(--ink); border-bottom-style: dashed; box-shadow: var(--shadow); padding: 9px 13px 10px; transform: rotate(-2deg); animation: fax 1s steps(9) both; font-family: "Courier New", ui-monospace, monospace; color: var(--ink); } @keyframes fax { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(-8px -12px -12px -8px); } }
 .fax-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; border-bottom: 2px dashed var(--ink); padding-bottom: 4px; } .fax-body { display: flex; gap: 9px; align-items: center; padding: 7px 0; } .fax-body p { margin: 0; font-size: 14.5px; line-height: 1.22; font-weight: 700; } .fax-body small { display: block; margin-top: 3px; font-size: 12px; font-style: italic; opacity: .75; } .fax-face { flex: none; line-height: 0; border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; background: #b9e3a0; } .fax-face svg { transform: scaleX(-1); filter: hue-rotate(95deg); }
 .fax-score { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 9px; font: 400 19px/1.15 "Lilita", system-ui, sans-serif; } .fax-score i { font-style: normal; } .fax-score b { font-weight: 400; opacity: .5; } .fax-score b.on { opacity: 1; background: #ffe27a; padding: 0 8px; border-radius: 7px; } .fax.won .fax-score b.on { background: var(--mint); } .fax-score small { flex-basis: 100%; text-align: center; font: 800 12.5px/1.2 "Nunito", system-ui, sans-serif; color: #1c7a4d; }
 .fax-week { margin-top: 5px; text-align: center; font: 800 12px/1.25 "Nunito", system-ui, sans-serif; } .fax.cup { background: #fff3c4; }
-.phone #rv-fax { position: static; width: auto; margin: 4px 6px 0; } .phone .fax { transform: rotate(-.6deg); }
+.phone #rv-fax { width: auto; margin: 4px 6px 0; } .phone .fax { transform: rotate(-.6deg); }
 @media (prefers-reduced-motion: reduce) { .fax, .chip.poach { animation: none; } }

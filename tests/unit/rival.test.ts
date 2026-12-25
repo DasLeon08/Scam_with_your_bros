@@ -3,7 +3,7 @@ import { CONFUSED, FAXES, LEAD, RIVAL, cleanDuel, faxOf, rivalGoal, type GameEve
 import { SmartBrain } from "../../server/src/brain";
 import { GameEngine } from "../../server/src/engine";
 
-async function shift(day = 2, names = ["Leon", "Mia"], first = ["gustav", "lotte"]) {
+async function shift(day = 3, names = ["Leon", "Mia"], first = ["gustav", "lotte"]) {
   let t = 1_000_000;
   let last: RoomState | null = null;
   let seed = 41;
@@ -43,9 +43,9 @@ describe("Schwipp & Schwager", () => {
     expect(rivalGoal(1000, [5000, 5000], 0.5)).toBeGreaterThan(4000);
   });
 
-  it("not on the first day, not in the shift of the day; from day 2 they earn money bit by bit", async () => {
+  it("not on the first day, not in the shift of the day; from day 3 they earn money bit by bit", async () => {
     expect((await shift(1)).state().rival).toBeNull();
-    const g = await shift(2);
+    const g = await shift(3);
     expect(g.state().rival).toEqual({ bucks: 0 });
     g.inner.rival.tries = [];
     const goal = g.inner.rival.deals.reduce((n: number, x: { amount: number }) => n + x.amount, 0);
@@ -66,7 +66,7 @@ describe("Schwipp & Schwager", () => {
   });
 
   it("they ring up somebody: whoever is too slow loses the caller, whoever is quick gets more", async () => {
-    const g = await shift(2);
+    const g = await shift(3);
     g.wait(5);
     g.inner.rival.deals = [];
     g.inner.rival.tries = [0];
@@ -80,7 +80,7 @@ describe("Schwipp & Schwager", () => {
     expect(g.state().rival!.bucks).toBeGreaterThan(0);
 
     // the second time a Bro is faster
-    const h = await shift(2, ["Leon"], ["wilma"]);
+    const h = await shift(3, ["Leon"], ["wilma"]);
     h.wait(5);
     h.inner.rival.tries = [0];
     h.wait(1);
@@ -97,7 +97,7 @@ describe("Schwipp & Schwager", () => {
   });
 
   it("they don't ring anybody up while all the Bros are busy", async () => {
-    const g = await shift(2, ["Leon"]);
+    const g = await shift(3, ["Leon"]);
     g.wait(1);
     await g.go({ t: "answer", callId: g.state().queue[0].id });
     g.inner.rival.tries = [0];

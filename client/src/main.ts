@@ -2322,7 +2322,7 @@ const deeds = () => [...(S!.review?.chief?.playerId === me ? ["boss"] : []), ...
 
 function mountReview(): Mounted {
   stage.innerHTML = `<section class="screen boss">
-    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div><div id="rv-fax"></div><div id="my-career"></div></div>
+    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div><div class="rv-foot"><div id="rv-fax"></div><div id="my-career"></div></div></div>
     <div class="panel report" id="report"></div>
   </section>`;
   return {

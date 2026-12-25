@@ -5,8 +5,8 @@
 import type { Lang } from "./lang";
 
 export const RIVAL = {
-  /** The first shift belongs to the Bros. */
-  fromDay: 2,
+  /** The first two shifts belong to the Bros; then there are three races in the first week, so somebody wins the cup. */
+  fromDay: 3,
   /** Their aim: what the team has earned lately, times something in between, but at least this share of the quota. */
   low: 0.3,
   tempo: [0.72, 1.18],
