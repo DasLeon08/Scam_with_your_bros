@@ -8,7 +8,7 @@ import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
 const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "snacks", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow", "scheme_stairs", "scheme_monday"];
-const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "scheme_wifi", "scheme_echo", "earmuffs"];
+const SHELF = ["pigeon", "cup", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "scheme_wifi", "scheme_echo", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
@@ -20,6 +20,7 @@ const LINES: Record<string, [de: string, en: string][]> = {
   ],
   pigeon: [["Taube Gudrun schaut dich an. Sie weiss alles.", "Gudrun the pigeon looks at you. She knows everything."], ["Gurr. (Das heisst: Mehr Brot.)", "Coo. (That means: more bread.)"], ["Gudrun hat ihr eigenes Callcenter. Es läuft besser.", "Gudrun runs her own call center. It's doing better."]],
   printer: [["Papierstau. In meinem Herzen.", "Paper jam. In my heart."], ["Ich drucke nur noch Katzen. Miau.", "I only print cats now. Meow."], ["Tinte leer. Ich habe sie getrunken.", "Out of ink. I drank it."], ["PIEP. Das war Absicht.", "BEEP. That was on purpose."]],
+  cup: [["Ich stehe hier sehr gern. Drüben roch es nach Fax.", "I love it here. Over there it smelled of fax."], ["Bitte nicht aus mir trinken. Ausser ihr habt Kakao.", "Please don't drink out of me. Unless you have cocoa."], ["Schwipp hat mich gestreichelt. Es war unangenehm.", "Cuz used to stroke me. It was unpleasant."]],
   headset: [["Ich habe Dinge gehört…", "I have heard things…"], ["Deluxe! Ich habe sogar einen zweiten Ohrhörer.", "Deluxe! I even have a second ear."], ["Hallo? Hallo! Ach so, ich bin aus.", "Hello? Hello! Oh, I'm switched off."]],
   coffee: [["Blubb. Das war der dritte Liter.", "Blub. That was the third litre."], ["Modell 3000: Ich mache auch Tee. Aber ungern.", "Model 3000: I make tea, too. Reluctantly."], ["Ich schlafe nie. NIE.", "I never sleep. NEVER."]],
   cactus: [["Kurt möchte heute nicht umarmt werden.", "Curt doesn't want a hug today."], ["Kurt findet, du machst das gut.", "Curt thinks you're doing well."], ["Kurt ist gewachsen. Um einen Stachel.", "Curt has grown. By one spine."]],
@@ -64,18 +65,18 @@ export const lineOf = (id: string, n: number, S?: RoomState | null) => {
 };
 export const talkers = Object.keys(LINES);
 
-export const drawing = (id: string): string => (id === "pigeon" ? art.pigeon : id === "printer" ? art.printer : art.item[SHOP.find((x) => x.id === id)?.art ?? ""] ?? "");
-const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
+export const drawing = (id: string): string => (id === "pigeon" ? art.pigeon : id === "printer" ? art.printer : id === "cup" ? art.cup : art.item[SHOP.find((x) => x.id === id)?.art ?? ""] ?? "");
+const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "cup" ? L("Der Wanderpokal", "The challenge cup") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.duel.cup, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
 
 export function office(s: RoomState, name: (id: string) => string, me = ""): string {
   const broTitle = (id: string) => (id === me ? L("Das bist du: Mach eine Geste", "That's you: make a gesture") : L("High Five!", "High five!"));
-  const have = [...OFFICE_BASICS, ...s.owned.filter((id) => (SHOP.find((x) => x.id === id)?.branch ?? s.branch) === s.branch)];
+  const have = [...OFFICE_BASICS, ...(s.duel.cup === "us" ? ["cup"] : []), ...s.owned.filter((id) => (SHOP.find((x) => x.id === id)?.branch ?? s.branch) === s.branch)];
   const sold = SHOP.filter((x) => !x.branch || x.branch === s.branch).length;
   const row = (ids: string[]) =>
     ids
@@ -95,7 +96,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const shelves = rows(SHELF, 9);
   const floors = rows(FLOOR, 6);
   const mine = s.branch === "office";
-  const sign = `<${mine ? `button type="button" data-act="decor" title="${L("Renovieren", "Redecorate")}"` : "span"} class="room-sign">${mine ? "🎨 " : ""}${mine ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length}/${sold}</${mine ? "button" : "span"}>`;
+  const sign = `<${mine ? `button type="button" data-act="decor" title="${L("Renovieren", "Redecorate")}"` : "span"} class="room-sign">${mine ? "🎨 " : ""}${mine ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length - (s.duel.cup === "us" ? 1 : 0)}/${sold}</${mine ? "button" : "span"}>`;
   return `<div style="${mine ? decorStyle(s.decor) : ""}" class="room b-${s.branch} ${mine ? "own" : ""} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
     ${mine ? `<i class="garland"></i>` : ""}${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}${s.hunt && !s.hunt.won ? `<button class="thing t-map" data-act="map" title="${L("Die Schatzkarte", "The treasure map")}" aria-label="${L("Die Schatzkarte", "The treasure map")}"><span>🗺️</span><i>${s.hunt.clues.length}/4</i></button>` : ""}`}</div>`).join("")}</div>${vitrine(s)}`;
 }

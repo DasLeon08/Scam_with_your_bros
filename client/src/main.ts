@@ -129,6 +129,7 @@ import { showHatch } from "./pets";
 import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
+import { faxHtml, poachChip, rivalPin, rivalText } from "./rival";
 import { mountEscape } from "./escape";
 import { cardFront, mailHtml } from "./postcard";
 import { buttonPanel, playPrank, stopPrank } from "./button";
@@ -574,6 +575,14 @@ function onEvent(e: GameEvent) {
       toast(L(`🔓 ${e.intern ? `${world().intern.name} hat` : mine ? "Du hast" : `${who} hat`} Intel gefunden!`, `🔓 ${e.intern ? world().intern.name : mine ? "You" : who} found intel!`), "good");
       break;
     }
+    case "poached":
+      sfx.down();
+      toast(`🏁 ${L(`Schwipp & Schwager haben ${first(e.name)} weggeschnappt!`, `Cuz & Cousin have got ${first(e.name)}!`)} (+${e.amount} BB ${L("für die drüben", "for them")})`, "bad");
+      break;
+    case "snatched":
+      sfx.up();
+      toast(`🏁 ${L(`${first(e.name)} zurückgeschnappt! Zahlt 25 % mehr.`, `Snatched ${first(e.name)} back! They pay 25% more.`)}`, "good");
+      break;
     case "missed":
       toast(L(`☎️ ${first(e.name)} hat zu lange gewartet und aufgelegt.`, `☎️ ${first(e.name)} waited too long and hung up.`), "bad");
       break;
@@ -1202,7 +1211,7 @@ function mountDay(): Mounted {
         <div class="logo-s">Bros Inc.<small>CALLCENTER</small></div>
         ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${todayKind() ? `<span title="${esc(dayName(todayKind()!, s.day, uiLang()))}">${todayKind()!.emoji}</span> ` : ""}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
         <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
-          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota} Bro-Bucks${s.bucks >= s.quota ? " ✔" : ""}</span></div></div>`}
+          <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota}${s.rival && phone ? " BB" : " Bro-Bucks"}${s.bucks >= s.quota ? " ✔" : ""}${rivalText(s)}</span>${rivalPin(s)}</div></div>`}
         <span class="roomchip" title="${L("Raumcode", "Room code")}">${esc(s.code)}</span>
         <div class="avs">${s.players.map((p) => `<span class="${p.connected ? "" : "off"}" title="${esc(p.name)}">${art.bro(p.color, p.hair, 38, p.hat)}</span>`).join("")}</div>
         ${isHost() && !s.finale ? `<button class="btn xs ghost" data-act="endday" title="${L("Schicht für alle beenden", "End the shift for everyone")}">🔔 <span class="lbl">${L("Feierabend", "End shift")}</span></button>` : ""}
@@ -1286,7 +1295,7 @@ function mountDay(): Mounted {
           s.queue.length
             ? s.queue
                 .slice(0, 4)
-                .map((q) => `<div class="qitem ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 30)}<div><b>${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="${L("Abnehmen", "Pick up")}">📞</button>` : ""}</div>`)
+                .map((q) => `<div class="qitem ${q.dark ? "shade" : ""} ${q.poach ? "poached" : ""}">${art.caller(q.avatar, 30)}<div><b>${q.poach ? "🏁 " : ""}${q.vip ? "👑 " : ""}${esc(q.name)}</b></div><span class="t" data-ends="${q.poach || q.expiresAt}"></span>${free ? `<button class="btn xs pink" data-act="answer" data-v="${q.id}" title="${L("Abnehmen", "Pick up")}">📞</button>` : ""}</div>`)
                 .join("")
             : `<p class="hint">${L("Gerade ruhig…", "Quiet right now…")}</p>`
         }${s.queue.length > 4 ? `<p class="disc">${L(`… und ${s.queue.length - 4} weitere`, `… and ${s.queue.length - 4} more`)}</p>` : free ? "" : `<p class="disc">${boss ? L("Dein Team soll abnehmen, nicht du.", "Your team should pick up, not you.") : L("Erst auflegen, dann abnehmen.", "Hang up first, then pick up.")}</p>`}</div>`}
@@ -1732,8 +1741,8 @@ function officeView() {
   return `<div class="row"><span>${art.phone(44)}</span><h2>${dead ? L("Die Leitung ist tot!", "The line is dead!") : s.queue.length ? L(`Es klingelt!`, `It's ringing!`) : L("Ruhe im Büro", "All quiet")}</h2>${s.hold ? `<span class="chip hold-chip" title="${esc(styleDef(s.hold)!.effect[uiLang()])}">🎹 ${styleDef(s.hold)!.emoji}<span class="lbl"> ${esc(styleDef(s.hold)!.name[uiLang()])}</span></span>` : ""}<span class="chip" style="margin-left:auto" title="${L("Anrufer in der Leitung", "Callers on the line")}">${phone ? `☎️ ${s.queue.length}` : L(`${s.queue.length} in der Leitung`, `${s.queue.length} on the line`)}</span></div>
     ${s.queue.length
       ? `<div class="ringing">${s.queue
-          .map((q, i) => `<div class="ringcard ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""} ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${callerBadges(q) || esc(q.tagline)}</div>
-            <div style="text-align:center"><div class="t" data-ends="${q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}" ${dead ? "disabled" : ""}>${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
+          .map((q, i) => `<div class="ringcard ${q.poach ? "poached" : ""} ${i === 0 ? "hot" : ""} ${q.vip ? "gold" : ""} ${q.dark ? "shade" : ""}">${art.caller(q.avatar, 54)}<div class="info"><b>${esc(q.name)}</b>${q.poach ? poachChip() : ""}${callerBadges(q) || (q.poach ? "" : esc(q.tagline))}</div>
+            <div style="text-align:center"><div class="t" data-ends="${q.poach || q.expiresAt}"></div><button class="btn xs pink" data-act="answer" data-v="${q.id}" ${dead ? "disabled" : ""}>${L("📞 Abnehmen", "📞 Pick up")}</button></div></div>`)
           .join("")}</div>`
       : `<div class="empty-note">${L(`Gerade klingelt nichts. Gleich geht's weiter!`, `Nothing is ringing right now. More in a moment!`)}</div>`}
     ${around ? `<div class="around">${around}</div>` : ""}
@@ -2313,7 +2322,7 @@ const deeds = () => [...(S!.review?.chief?.playerId === me ? ["boss"] : []), ...
 
 function mountReview(): Mounted {
   stage.innerHTML = `<section class="screen boss">
-    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div><div id="my-career"></div></div>
+    <div class="boss-l"><div class="panel speech" id="speech"></div><div class="boss-portrait">${art.bossBig()}</div><div id="rv-fax"></div><div id="my-career"></div></div>
     <div class="panel report" id="report"></div>
   </section>`;
   return {
@@ -2337,6 +2346,8 @@ function mountReview(): Mounted {
       }
       $("#speech")!.textContent = qu(r.line);
       $(".boss-portrait")!.innerHTML = r.chief && player(r.chief.playerId) ? art.bro(player(r.chief.playerId)!.color, player(r.chief.playerId)!.hair, 400, "mustache") : art.bossBig();
+      $(".boss-l")!.classList.toggle("faxed", !!r.rival);
+      put($("#rv-fax")!, r.rival ? faxHtml(r.rival, r.bucks, esc) : "");
       put($("#my-career")!, mine ? careerStrip(earn(r.daily ? `daily:${r.daily.date}` : dayKey(), xpForDay(mine.stats, r.stars, S!.mission?.done ?? false) + moleXp() + chiefXp() + (r.daily ? XP_DAILY : 0), false, deeds())) : "");
       put($("#report")!, `
         <div class="row" style="gap:16px">

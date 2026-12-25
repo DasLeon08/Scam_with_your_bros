@@ -1,4 +1,13 @@
 import {
+  CONFUSED,
+  LEAD,
+  RIVAL,
+  RIVAL_NAME,
+  cleanDuel,
+  noDuel,
+  rivalGoal,
+  type Duel,
+  type RivalResult,
   PARCEL,
   TWIST,
   BUTTON,
@@ -257,6 +266,8 @@ export interface EngineIO {
   button?: boolean;
   /** Somebody else is the boss now and then (default: like the happenings). */
   standins?: boolean;
+  /** The competition across the street (default: like the happenings). */
+  rival?: boolean;
   /** Callers who have got the wrong number (default: like the happenings). */
   wrong?: boolean;
   /** The evenings after work (default: like the happenings). */
@@ -313,6 +324,8 @@ interface Player {
 }
 
 interface Call {
+  /** The competition had them on the phone a moment ago. */
+  snatched?: boolean;
   /** Called back: the scheme they talked about on the answering machine. */
   want?: string;
   /** They have listened to the hold music for a while. */
@@ -496,6 +509,9 @@ export class GameEngine {
     return this.finale ? "" : (this.omen?.day ?? "");
   }
   private evenings: string[] = [];
+  /** The competition across the street: their money, their next deals, whom they are ringing up. */
+  private rival: { bucks: number; deals: { at: number; amount: number }[]; tries: number[]; ahead: boolean; saidAt: number } | null = null;
+  private duel: Duel = noDuel();
   /** What has been in a parcel already. */
   private parcels: string[] = [];
   /** What the evening means for the next shift, and for the one that is running. */
@@ -1244,6 +1260,7 @@ export class GameEngine {
     }
     this.candles = 0;
     this.placeButton();
+    this.startRival(now, seconds);
     this.notes = new ShiftNotes();
     if (this.motto) this.notes.motto = mottoDef(this.motto.id).name[this.lang];
     this.asked = [];
@@ -1421,6 +1438,7 @@ export class GameEngine {
       rows: rows.map((p) => ({ playerId: p.id, name: p.name, color: p.color, hair: p.hair, hat: p.hat, stats: { ...p.stats }, award: awards.get(p.id) ?? this.L("☕ Solide Schicht", "☕ Solid Shift") })),
       notes: notes.slice(0, 4),
       nextQuota: this.quotaOf(this.day + 1),
+      rival: this.raceOver(),
       best: this.dayBest,
       mole,
       chief: chief ? { playerId: chief.id, name: chief.name, orders: this.chief!.done, bestId: verdict?.best?.id ?? "" } : undefined,
@@ -1538,6 +1556,7 @@ export class GameEngine {
       this.calls = this.calls.filter((c) => !c.ended || now - c.endedAt < RULES.callLinger * 1000);
       if (this.calls.length !== before) this.touch();
 
+      this.tickRival(now);
       this.tickPlace(now);
       this.tickPaul(now);
       this.tickHacks(now);
@@ -1680,7 +1699,7 @@ export class GameEngine {
       persona,
       playerId: p.id,
       schemeId: null,
-      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.deputy?.trust ?? 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
+      trust: clamp(persona.startTrust + bonus + (this.finale ? 0 : (this.omen?.trust ?? 0) + (this.hold?.trust ?? 0) + this.petHelp.trust + (this.deputy?.trust ?? 0) + (this.duel.cup === "us" && !this.daily ? RIVAL.cupTrust : 0) + (q.poach ? -RIVAL.doubt : 0) + (this.daily ? 0 : PROJECT.trust * stagesOf(this.built, "wheel"))) - harder + memory + this.hard.trust, 5, 95),
       messages: [],
       intel: [],
       endsAt: now + (RULES.callSeconds + this.petHelp.seconds + (this.deputy?.seconds ?? 0) + (this.at("moon") && this.owned.includes("antenna") ? MOON.antenna : 0) + (this.owned.includes("clock") ? FURNITURE.clock : 0) + this.hard.seconds - (this.has("speed") ? COURSE.speedLess : 0) + (this.perk("tasty") ? CURIO_PERK.tastySeconds : 0)) * 1000,
@@ -1711,6 +1730,10 @@ export class GameEngine {
       const halves = persona.pair.halves.map((half) => ({ persona: half, mind: { ...createMind(this.io.random()), voiceId: half.id, done: { ...mind.done }, mood: mind.mood }, trust: clamp(call.trust + half.startTrust - persona.startTrust, 5, 95) }));
       call.pair = { halves, shown: call.trust };
       call.mind = halves[0].mind;
+    }
+    if (q.poach) {
+      call.snatched = true;
+      this.event({ kind: "snatched", name: shortName(q.name) });
     }
     if (q.dark) call.dark = this.inTheDark(persona);
     this.log.answered({ id: persona.id, name: shortName(persona.name) });
@@ -1743,6 +1766,7 @@ export class GameEngine {
     const greet = call.want ? CALLED_BACK[this.lang] : !call.regular ? call.persona.lines.greet : again ? lines.sold : call.regular === "happy" ? lines.happy : lines.angry;
     if (call.pair && !call.regular) call.pair.halves.forEach((h, half) => call.messages.push({ from: "caller", half, text: this.pick(h.persona.lines.greet), at: this.io.now() }));
     else call.messages.push({ from: "caller", ...(call.pair ? { half: 0 } : {}), text: this.pick(greet).replace("{goal}", last?.goal ?? this.L("Beratung", "advice")), at: this.io.now() });
+    if (call.snatched && !call.pair && !call.gimmick) call.messages.at(-1)!.text = this.pick(CONFUSED[this.lang]);
     if (this.hold && call.listened && !call.regular && !call.pair && !call.gimmick && !call.want && !this.finale && this.io.random() < 0.6) call.messages.at(-1)!.text = `${this.pick(this.hold.heard)[this.lang]} ${call.messages.at(-1)!.text}`;
     if (call.gimmick?.id === "navi") {
       call.gimmick.want = nextWay(() => this.io.random());
@@ -2145,12 +2169,13 @@ export class GameEngine {
       const lucky = this.owned.includes("pig") && !this.finale && this.deals % FURNITURE.pigEvery === 0;
       const heat = this.finale ? 0 : heatAt(this.eruptsAt, at);
       const wise = call.gimmick?.id === "riddle" && call.gimmick.used.length >= GIMMICK.riddles;
-      const factor = (wise ? GIMMICK.riddlePay : 1) * (1 + this.candles * GHOST.pay) * (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
+      const factor = (wise ? GIMMICK.riddlePay : 1) * (call.snatched ? RIVAL.pay : 1) * (1 + this.candles * GHOST.pay) * (1 + (doubled ? 1 : 0) + (call.vip ? 1 : 0)) * (call.pair ? PAIR.pay : 1) * (this.owned.includes("goldphone") ? UPGRADES.goldPhone : 1) * (this.perk("shiny") ? CURIO_PERK.shinyPay : 1) * (this.omen?.pay ?? 1) * (this.finale ? 1 : (this.hold?.pay ?? 1)) * this.petHelp.pay * (this.deputy?.pay ?? 1) * (this.finale || this.daily ? 1 : 1 + PROJECT.pay * stagesOf(this.built, "rocket")) * (this.chief && at < this.chief.cheerUntil ? CHIEF.shoutBonus : 1) * (duo ? 1 + duo.harmony * DUO.payEach : 1) * (lucky ? FURNITURE.pigPay : 1) * (1 + heat * VOLCANO.pay) * this.coursePay(call, at);
       const amount = Math.max(10, Math.round((reply.amount * persona.wallet * factor * this.hard.pay) / 10) * 10);
       call.trust = 100;
       call.amount = amount;
       call.messages.push({ from: "caller", text: this.pick(persona.lines.pay), at });
       call.messages.push(this.sys(`💸 ${persona.name} ${this.L("zahlt", "pays")} ${amount} Bro-Bucks!${doubled ? this.L(" (Chef hört mit: doppelt!)", " (Boss is listening: double!)") : ""}${call.vip ? this.L(" (VIP-Bonus!)", " (VIP bonus!)") : ""}`));
+      if (call.snatched) call.messages.push(this.sys(`🏁 ${this.L("Der Konkurrenz weggeschnappt", "Snatched from the competition")}: +${Math.round((RIVAL.pay - 1) * 100)} %`));
       if (wise) call.messages.push(this.sys(this.L("🗿 Drei Rätsel gelöst: +30 %", "🗿 Three riddles solved: +30%")));
       if (lucky) call.messages.push(this.sys(this.L("🐷 Oink! Gisela bringt Glück: +50 %", "🐷 Oink! Gisela brings luck: +50%")));
       if (heat > 0.05) call.messages.push(this.sys(`🌋 ${this.L("Hitze-Bonus", "Heat bonus")}: +${Math.round(heat * VOLCANO.pay * 100)} %`));
@@ -2829,6 +2854,7 @@ export class GameEngine {
       cabinet: this.cabinet,
       evenings: this.evenings,
       paul: this.talents,
+      duel: this.duel,
       rita: this.ritaWeek,
       jingle: this.jingle,
       decor: this.decor,
@@ -2867,6 +2893,7 @@ export class GameEngine {
     this.owned = s.owned;
     this.cabinet = s.cabinet;
     this.evenings = s.evenings;
+    this.duel = cleanDuel(s.duel);
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
@@ -2924,6 +2951,8 @@ export class GameEngine {
     this.cabinet = [];
     this.evenings = [];
     this.parcels = [];
+    this.rival = null;
+    this.duel = noDuel();
     this.talents = [];
     this.paulOffer = [];
     this.ritaWeek = 0;
@@ -3477,7 +3506,7 @@ export class GameEngine {
   /** Nobody can use the phone for a while: everything waits (or goes on earlier, with a negative number). */
   private pausePhones(ms: number) {
     for (const c of this.calls) if (!c.ended) c.endsAt += ms;
-    for (const q of this.queue) q.expiresAt += ms;
+    for (const q of this.queue) { q.expiresAt += ms; if (q.poach) q.poach += ms; }
   }
 
   /** Somebody catches a banknote, shoos the pigeon or congratulates the boss. */
@@ -3738,7 +3767,7 @@ export class GameEngine {
       this.menu = new Hotline(this.lang, () => ({ players: this.connectedCount, day: this.daily ? 99 : this.day }), () => this.io.random(), now, seconds < HOTLINE.short ? HOTLINE.shortSteps : HOTLINE.steps);
       this.happening.menu = { ...this.menu.view };
       // whoever is ringing already stays on the line
-      for (const q of this.queue) q.expiresAt += seconds * 1000;
+      for (const q of this.queue) { q.expiresAt += seconds * 1000; if (q.poach) q.poach += seconds * 1000; }
       this.setBoss(this.L("Warum klingelt es nicht?! Ruft jemanden an! IRGENDJEMANDEN!", "Why isn't it ringing?! Call somebody! ANYBODY!"));
     }
     if (id === "inspection") {
@@ -4223,7 +4252,7 @@ export class GameEngine {
       this.event({ kind: "horn", playerId: p.id, id: horn.id });
       if (++this.air.horns === RADIO.loud) this.report("horns");
     } else {
-      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "project" && this.project) || (event.id === "egg" && this.egg) || (/^pet\d$/.test(event.id) && this.pets[Number(event.id[3])]))) return;
+      if (typeof event.id !== "string" || !(OFFICE_BASICS.includes(event.id) || this.owned.includes(event.id) || (event.id === "cup" && this.duel.cup === "us") || (event.id === "project" && this.project) || (event.id === "egg" && this.egg) || (/^pet\d$/.test(event.id) && this.pets[Number(event.id[3])]))) return;
       this.advance("pet");
       if (event.id === "egg") this.warmEgg();
       if (event.id === "pigeon" && ++this.air.pokes === RADIO.pokes) this.report("pokes");
@@ -4337,6 +4366,76 @@ export class GameEngine {
     if (i >= 0) list.splice(i, 1);
     else list.push(p.id);
     this.touch();
+  }
+
+  /* ---------------- the competition ---------------- */
+
+  /** They are always about as good as the team has been lately. */
+  private startRival(now: number, seconds: number) {
+    this.rival = null;
+    if (!(this.io.rival ?? this.io.happenings !== false) || this.daily || this.day < RIVAL.fromDay) return;
+    if (this.day % FINALE.day === 1) this.duel = { ...noDuel(), cup: this.duel.cup };
+    const goal = rivalGoal(this.quota, this.history.slice(-2).map((x) => x.bucks), this.io.random());
+    const parts = Array.from({ length: RIVAL.deals }, () => 0.6 + this.io.random() * 0.8);
+    const sum = parts.reduce((a, b) => a + b, 0);
+    this.rival = {
+      bucks: 0, ahead: false, saidAt: now,
+      deals: parts.map((x, i) => ({ at: now + ((i + 0.35 + this.io.random() * 0.5) / RIVAL.deals) * seconds * 1000, amount: Math.max(10, Math.round((goal * x) / sum / 10) * 10) })),
+      tries: RIVAL.poach.map((x) => now + (x + this.io.random() * 0.12) * seconds * 1000),
+    };
+  }
+  private tickRival(now: number) {
+    const r = this.rival;
+    if (!r) return;
+    while (r.deals.length && now >= r.deals[0].at) {
+      r.bucks += r.deals.shift()!.amount;
+      this.touch();
+    }
+    // somebody has listened to them for too long
+    for (const q of this.queue.filter((x) => x.poach && now >= x.poach)) {
+      const amount = Math.max(10, Math.round((this.quota * RIVAL.loot) / 10) * 10);
+      this.queue = this.queue.filter((x) => x !== q);
+      r.bucks += amount;
+      this.event({ kind: "poached", name: shortName(q.name), amount });
+      this.systemChat(`🏁 ${RIVAL_NAME[this.lang]} ${this.L("haben", "have got")} ${shortName(q.name)}${this.L(" weggeschnappt", "")}: +${amount} BB ${this.L("für die drüben", "for them")}.`);
+      this.touch();
+    }
+    // they only try it when a Bro could pick up in time
+    if (r.tries.length && now >= r.tries[0] && !this.lineDead && !this.queue.some((q) => q.poach) && [...this.players.values()].some((p) => p.connected && !p.callId && !this.isChief(p))) {
+      const q = this.queue.find((x) => !x.claim && !x.dark && !this.world.persona(x.personaId)?.baiter && now - x.since >= RIVAL.after * 1000 && x.expiresAt - now > RIVAL.seconds * 1000);
+      if (q) {
+        r.tries.shift();
+        q.poach = now + RIVAL.seconds * 1000;
+        this.setBoss(this.L(`${RIVAL_NAME.de} rufen ${shortName(q.name)} an! SCHNELLER ABNEHMEN!`, `${RIVAL_NAME.en} are ringing up ${shortName(q.name)}! PICK UP FASTER!`));
+        this.touch();
+      }
+    }
+    const ahead = this.bucks > r.bucks;
+    if (ahead !== r.ahead && this.bucks !== r.bucks) {
+      r.ahead = ahead;
+      if (now - r.saidAt > 15_000) {
+        r.saidAt = now;
+        this.setBoss(this.pick(LEAD[ahead ? "ahead" : "behind"])[this.lang]);
+      }
+    }
+  }
+  /** After the shift: who has won the day, and on the last one, who gets the cup? */
+  private raceOver(): RivalResult | undefined {
+    const r = this.rival;
+    if (!r) return undefined;
+    for (const x of r.deals) if (x.at <= this.dayEndsAt) r.bucks += x.amount;
+    r.deals = [];
+    const won = this.bucks >= r.bucks;
+    if (won) this.duel.us++;
+    else this.duel.them++;
+    const lunch = won ? eveningMoney(RIVAL.lunch, this.priceFactor) : 0;
+    this.wallet += lunch;
+    let cup: RivalResult["cup"] = "";
+    if (this.day % FINALE.day === 0) {
+      cup = this.duel.us === this.duel.them ? "tie" : this.duel.us > this.duel.them ? "us" : "them";
+      if (cup !== "tie") this.duel.cup = cup;
+    }
+    return { bucks: r.bucks, won, lunch, duel: { ...this.duel }, cup, fax: Math.floor(this.io.random() * 60) };
   }
 
   /* ---------------- after work ---------------- */
@@ -4918,6 +5017,8 @@ export class GameEngine {
       now: this.io.now(),
       players,
       queue: this.queue,
+      rival: this.rival && this.phase === "day" && !this.finale ? { bucks: this.rival.bucks } : null,
+      duel: this.duel,
       redButton: this.red && this.phase === "day" && !this.finale ? { stake: this.red.stake, line: this.red.line, tier: this.red.tier, pressed: this.red.pressed } : null,
       night: this.phase === "day" && this.ghostly ? { candles: this.candles } : null,
       calls,

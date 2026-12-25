@@ -394,6 +394,8 @@ export const decoration = (season: Season) => {
   return `<div class="snow" aria-hidden="true">${{ xmas: flakes, newyear: fireworks(7), fasnacht: bits, valentine: hearts }[season]}${wire}</div>`;
 };
 
+/** The challenge cup: a little crooked, one handle has been glued. */
+export const cup = S(86, `<path d="M30 20 Q8 18 12 38 Q15 54 36 52" fill="none" stroke-width="7"/><path d="M70 20 Q92 18 88 38 Q85 54 64 52" fill="none" stroke-width="7"/><path d="M26 12 H74 Q74 58 50 62 Q26 58 26 12Z" fill="#ffc63b"/><path d="M34 20 Q34 44 44 52" fill="none" stroke="#fff3b8" stroke-width="5"/><path d="M45 61 H55 V76 H45Z" fill="#e8a818"/><path d="M30 76 H70 V90 H30Z" fill="#8a5a3c"/><path d="M50 24 L54 33 L63 34 L56 40 L58 49 L50 44 L42 49 L44 40 L37 34 L46 33Z" fill="#fff"/><path d="M80 25 l7 5 M79 31 l7 5" stroke="#fff" stroke-width="3"/>`);
 /** A badge on a ribbon. won: in colour; otherwise only a shadow, and a question mark for the secret ones. */
 const RIMS = { bronze: ["#e0935a", "#b8672f"], silver: ["#dfe3ee", "#9aa1b5"], gold: ["#ffd75e", "#e0a100"] };
 const RIBBONS = { phone: "#ff5d8f", office: "#5be3b0", team: "#7cc8ff", secret: "#9b7bff" };

@@ -149,7 +149,7 @@ seinem Hofnarren oder Mutter Moni mit Teenager Pit. Jede Hälfte hat einen eigen
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 62 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 63 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -264,6 +264,15 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**🏁 Schwipp & Schwager.** Ab Tag 2 telefoniert gegenüber eine Konkurrenz, die alles nachmacht. Das Spiel steuert sie, darum gibt
+es auch alleine ein Rennen: Der schmale Balken unter der Quote zeigt, wie viel sie schon haben. Zweimal pro Schicht rufen sie
+einen wartenden Anrufer an (nur wenn gerade ein Bro frei ist). Wer innert 16 Sekunden abnimmt, schnappt ihn zurück: Er ist
+verwirrt (−6 Vertrauen), zahlt aber 25 % mehr. Abends kommt ein Fax von Siggi Schwipp, und wer den Tag verliert, zahlt das
+Mittagessen. Nach dem fünften Tag bekommt die bessere Woche den Wanderpokal; solange er bei den Bros im Regal steht, beginnen
+alle Anrufer mit +3 Vertrauen. Ihr Tagesziel richtet sich nach dem, was das Team zuletzt verdient hat (gemessen: zu zweit
+gewinnt man gut die Hälfte der Tage, alleine etwas mehr). In der Schicht des Tages gibt es sie nicht. Zahlen und Faxe:
+`shared/src/rival.ts`.
 
 **📦 Das Paket ohne Absender.** Einmal pro Woche (am vierten, in geraden Wochen am zweiten Tag) steht statt eines Feierabends ein
 Paket vor der Tür. Jeder Bro darf es einmal untersuchen: schütteln, anklopfen, riechen, horchen, heben oder durchleuchten. Das
@@ -587,6 +596,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Schwipp & Schwager:** Ein Anrufer wird abgeworben und zurückgeschnappt, das Fax am Abend, der Pokal im Regal.
 - **Das Paket:** Zu zweit untersuchen, jeder weiss etwas anderes, wegtippen, einig werden, öffnen.
 - **Maschen mit Nebenwirkung:** Kaufen, zuoberst in der Liste finden, und ein schlechter Satz kostet nur 4 Vertrauen.
 - **Dankespost:** Ein Deal, am Abend eine Karte, umdrehen, im Album wiederfinden.

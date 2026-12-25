@@ -66,6 +66,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
   {
     title: ["Nach der Schicht", "After the shift"],
     pages: [
+      p("rival", "🏁", ["Schwipp & Schwager", "Cuz & Cousin"], ["Ab Tag 2 telefoniert gegenüber die Konkurrenz. Der schmale Balken unter eurer Quote zeigt, wie viel sie schon verdient haben. Manchmal rufen sie einen eurer Anrufer an: Wer schnell abnimmt, schnappt ihn zurück, und er zahlt 25 % mehr. Wer am Abend vorne liegt, gewinnt den Tag, und nach dem fünften Tag bekommt die bessere Woche den Wanderpokal.", "From day 2 the competition across the street is on the phone, too. The thin bar below your quota shows how much they have earned. Sometimes they ring up one of your callers: pick up quickly to snatch them back, and they pay 25% more. Whoever is ahead in the evening wins the day, and after the fifth day the better week gets the challenge cup."]),
       p("courses", "🎓", ["Fortbildungen", "Training courses"], ["Nach jeder Schicht wählt das Team eine von drei Karten. Jede hilft für den Rest des Spiels, aber jede hat auch einen Haken.", "After every shift the team picks one of three cards. Each helps for the rest of the game, but each has a catch."]),
       p("curio", "🏺", ["Vitrine und Flohmarkt", "Cabinet and flea market"], ["Manche Anrufer bieten ein Ding statt Geld an. Drei gleiche bringen einen Bonus, und abends kauft Frau Krimskrams sie, jeden Tag zu einem anderen Preis.", "Some callers offer a thing instead of money. Three of a kind bring a bonus, and in the evening Mrs Knickknack buys them, at a different price every day."]),
       p("calendar", "📆", ["Der Kalender", "The calendar"], ["An zwei Abenden pro Woche reisst das Team eins von zwei Kalenderblättern ab und bestimmt so, was für ein Tag morgen wird. Jedes hat einen Vorteil und einen Haken.", "On two evenings a week the team tears off one of two calendar sheets and so decides what kind of day tomorrow will be. Each has something good and a catch."]),
@@ -87,7 +88,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
       p("flight", "🐦", ["Gudruns Flugstunde", "Gudrun's flying lesson"], ["Taube Gudrun fliegt das Hochhaus hinauf, und jeder Bro steuert genau einen Flügel: links heisst links hoch, rechts heisst rechts hoch. Briefe bringen Punkte, Wecker mehr Zeit. Nach jedem Flug werden die Flügel getauscht. Alleine hast du beide.", "Gudrun the pigeon climbs the tower block, and every Bro controls exactly one wing: left means up and left, right means up and right. Letters bring points, alarm clocks more time. After each flight you swap wings. On your own you have both."]),
       p("paper", "🗞️", ["Abendzeitung", "Evening paper"], ["Jeder gibt blind ein paar Wörter ab, zum Beispiel ein Tier oder ein Geräusch. Daraus entstehen drei Artikel über euch, die Gudrun vorliest. Tippt auf das lustigste Wort. Geht auch alleine, dann hilft Paul.", "Everybody hands in a few words blind, for example an animal or a noise. They become three articles about you, read out by Gudrun. Tap the funniest word. It works alone, too, with a little help from Paul."]),
       p("post", "📜", ["Stille Post", "Pass it on"], ["Jeder schreibt einen Satz und sieht nur den davor. Am Schluss hört ein Anrufer die ganze Geschichte.", "Everybody writes one sentence and only sees the one before. In the end a caller hears the whole story."]),
-      p("badges", "🏅", ["Karriere und Abzeichen", "Career and badges"], ["Hüte, Album, Geschichten und 62 Abzeichen, sieben davon geheim. Eins kannst du anstecken, dann sehen es alle.", "Hats, album, stories and 62 badges, seven of them secret. You can wear one, then everybody sees it."]),
+      p("badges", "🏅", ["Karriere und Abzeichen", "Career and badges"], ["Hüte, Album, Geschichten und 63 Abzeichen, sieben davon geheim. Eins kannst du anstecken, dann sehen es alle.", "Hats, album, stories and 63 badges, seven of them secret. You can wear one, then everybody sees it."]),
     ],
   },
 ];
@@ -154,6 +155,7 @@ export function pagesOf(s: RoomState, me: string): string[] {
     wrong: s.calls.some((c) => c.place),
     music: s.phase === "shop" || s.hold,
     parcel: s.evening?.parcel,
+    rival: s.rival || s.review?.rival,
     evening: s.evening && !s.evening.days?.length && !s.evening.parcel,
     finale: s.finale || (s.phase === "review" && s.finaleNext),
     branches: s.phase === "day" && s.branch !== "office",

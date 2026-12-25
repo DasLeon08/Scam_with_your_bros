@@ -12,6 +12,7 @@ import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
 import type { ParcelView } from "./parcel";
+import type { Duel, RivalResult } from "./rival";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
@@ -100,6 +101,8 @@ export interface QueueItem {
   pair?: boolean;
   /** Wants so much money back. */
   claim?: number;
+  /** The competition is ringing them up, too: pick up before this moment. */
+  poach?: number;
 }
 
 export interface CallMsg {
@@ -580,6 +583,8 @@ export interface Review {
   rows: ReviewRow[];
   notes: string[];
   nextQuota: number;
+  /** The race against the competition. */
+  rival?: RivalResult;
   /** The best sentence of the day. */
   best: BestLine | null;
   mole?: MoleResult;
@@ -622,6 +627,9 @@ export interface RoomState {
   priceFactor: number;
   mission: Mission | null;
   evening: EveningView | null;
+  /** The competition: what they have earned today. */
+  rival: { bucks: number } | null;
+  duel: Duel;
   /** The intern of a lone player: what he can do, and what he could learn today. */
   paul: { talents: TalentId[]; offer: TalentId[]; ask: number } | null;
   /** Radio Coo is on air; and the word of the hour that wins Bro-Bucks. */
@@ -832,6 +840,9 @@ export type GameEvent =
   | { kind: "exposed"; callId: string; playerId: string; bonus: number }
   | { kind: "intel"; callId: string; playerId: string; label: string; /** The intern found it. */ intern?: boolean }
   | { kind: "missed"; name: string }
+  /** The competition has got them; or a Bro was faster. */
+  | { kind: "poached"; name: string; amount: number }
+  | { kind: "snatched"; name: string }
   | { kind: "mission"; title: string; reward: number }
   | { kind: "bought"; itemId: string }
   | { kind: "curio"; id: string; playerId: string; /** 0: put into the cabinet; otherwise sold for this. */ price: number }

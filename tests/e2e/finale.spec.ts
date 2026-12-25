@@ -56,7 +56,19 @@ test("in English: five days, the finale with both players, credits, career and o
       await read(A);
       await tearOff(A, B);
     }
-    if (day === 2 || day === 4) {
+    if (day === 4) {
+      // the parcel without a sender
+      await expect(A.locator(".pk-card")).toHaveCount(8);
+      await read(A);
+      await A.locator("[data-pk=test]").first().click();
+      await expect(A.locator(".pk-known")).toBeVisible();
+      await read(A);
+      for (const p of [A, B]) await p.locator("[data-pk=pick]").first().click();
+      await expect(A.locator(".ev-chips")).toBeVisible();
+      await read(A);
+      await A.click("[data-ev=go]");
+    }
+    if (day === 2) {
       // something happens at the office in the evening
       await expect(A.locator(".ev-choice").first()).toBeVisible();
       await read(A);
