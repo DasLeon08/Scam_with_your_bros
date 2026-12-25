@@ -37,8 +37,16 @@ test("the building site: a plinth, a mishap with Paul, and it stands at the offi
   await expect(B.locator(".site-plan li.done")).toHaveCount(1);
   engine.io.random = random;
   await reachable(A, "the building site");
-  // the tabs of the shop stay on one line on the computer
-  expect(await B.locator("#shop-tabs").evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && [...el.children].every((c) => c.getBoundingClientRect().height < 50))).toBe(true);
+  // the tabs of the shop stay on one line on the computer, even with a wider emoji font (every tab 10 px wider)
+  const lines = await B.locator("#shop-tabs").evaluate((el) => {
+    const tabs = [...el.children] as HTMLElement[];
+    for (const x of tabs) x.style.paddingRight = `${parseFloat(getComputedStyle(x).paddingRight) + 10}px`;
+    const rows = new Set(tabs.map((x) => Math.round(x.getBoundingClientRect().top))).size;
+    const fits = el.scrollWidth <= el.clientWidth + 1 && tabs.every((x) => x.getBoundingClientRect().height < 50);
+    for (const x of tabs) x.style.paddingRight = "";
+    return { rows, fits };
+  });
+  expect(lines).toEqual({ rows: 1, fits: true });
   await A.locator("[data-act=nextday]").tap();
   await expect(B.locator(".room .yard svg")).toBeVisible();
   await B.locator(".room .yard").click();

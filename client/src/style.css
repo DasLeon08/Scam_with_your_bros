@@ -2045,6 +2045,9 @@ button.desk-bro { border: 0; background: none; padding: 0; cursor: pointer; font
 
 /* seven tabs still fit side by side */
 .tabs { gap: 8px; }
+/* eight tabs in one line, with room for votes and for wider emoji fonts */
+body:not(.phone) #shop-tabs { gap: 6px; flex-wrap: wrap; }
+body:not(.phone) #shop-tabs .tab { font-size: 15px; padding-left: 9px; padding-right: 9px; white-space: nowrap; }
 .tab { font-size: 16.5px; padding: 6px 12px; gap: 6px; white-space: nowrap; }
 .tab small { font-size: 12.5px; }
 
