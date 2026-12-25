@@ -84,7 +84,12 @@ Ronny Rakete (Fitness-Coach), Petra Paragraf (Leiterin des Stempelamts), Graf Zw
 
 **Maschen:** Toaster-Virus, Kühlschrank-Heimweh und abgelaufene Socken gibt es von Anfang an. Volle Wolke,
 Goldfisch-Pokal, auswandernder Gartenzwerg, verliebter Staubsauger und falsch parkender Schatten kommen aus dem Shop.
-Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt.
+Bei der Auswahl steht, wie gut eine Masche zum Anrufer passt; ab sieben Maschen steht das Beliebteste zuoberst.
+
+**🌀 Maschen mit Nebenwirkung:** Vier Maschen aus dem Shop spielen sich auch anders. «Ihre Treppe geht nur noch nach oben»:
+Kein Satz kostet mehr als 4 Vertrauen. «Ihr Montag ist undicht»: Das Gespräch dauert 45 Sekunden länger. «Ihr WLAN
+schlafwandelt»: Jede gehackte Datei bringt sofort +8 Vertrauen. «Ihr Echo hat gekündigt»: Alles zählt anderthalbfach, auch
+Fehler. Zahlen und Vorlieben: `shared/src/twists.ts`.
 
 **🧪 Die Werkstatt:** Statt einer fertigen Masche kann man eine eigene basteln, aus Gegenstand, Problem und Lösung:
 «Ihr Regenschirm wird von einem Geist bewohnt» → «Geister-Umsiedlung». Das gibt 640 Kombinationen, und die Anrufer verstehen
@@ -575,6 +580,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Maschen mit Nebenwirkung:** Kaufen, zuoberst in der Liste finden, und ein schlechter Satz kostet nur 4 Vertrauen.
 - **Dankespost:** Ein Deal, am Abend eine Karte, umdrehen, im Album wiederfinden.
 - **Eingeschlossen:** Zwei Bros teilen sich auf und knacken die Tür; falscher Code, Tipp von Paul, neue Runde.
 - **Regen, Ameisen, Eis und Katze:** Eimer, verscheuchen, einander freiklopfen, streicheln, am Handy und am Computer.

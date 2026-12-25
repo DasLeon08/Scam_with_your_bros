@@ -7,8 +7,8 @@ import { nest } from "./pets";
 import { L, uiLang } from "./i18n";
 
 /** Where things stand; the rest is in the shop's order. */
-const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "snacks", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow"];
-const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "earmuffs"];
+const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "snacks", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow", "scheme_stairs", "scheme_monday"];
+const SHELF = ["pigeon", "clock", "portrait", "board", "disco", "pig", "twin", "parrot", "cactus", "radio", "tunnelradio", "headset", "goldphone", "orchestra", "scheme_goldfish", "scheme_cloud", "scheme_wifi", "scheme_echo", "earmuffs"];
 
 /** What things say. The server picks a number, so everybody hears the same line. */
 const LINES: Record<string, [de: string, en: string][]> = {
@@ -51,6 +51,10 @@ const LINES: Record<string, [de: string, en: string][]> = {
   scheme_goldfish: [["Blubb. Wo ist mein Pokal?", "Blub. Where is my trophy?"], ["Er hat vergessen, was er sagen wollte.", "He forgot what he wanted to say."]],
   scheme_gnome: [["Der Koffer ist gepackt. Es fehlt nur der Mut.", "The suitcase is packed. Only the courage is missing."], ["Er lernt schon eine Fremdsprache: Zwergisch mit Akzent.", "He's learning a foreign language: gnomish with an accent."]],
   scheme_vacuum: [["Hast du den Besen gesehen? Sieht er nicht toll aus?", "Have you seen the broom? Doesn't it look great?"], ["Seufz. Ich sauge heute nur Liebesbriefe.", "Sigh. I only pick up love letters today."]],
+  scheme_stairs: [["Aufwärts! Immer aufwärts!", "Upwards! Always upwards!"], ["Runter? Kenne ich nicht.", "Down? Never heard of it."]],
+  scheme_monday: [["Tropf. Tropf. Meeting.", "Drip. Drip. Meeting."], ["Ich bin eigentlich ganz nett. Ab Dienstag.", "I'm really quite nice. From Tuesday on."]],
+  scheme_wifi: [["Zzz … fünf Balken … zzz …", "Zzz … five bars … zzz …"], ["Wo bin ich? Beim Nachbarn? Schon wieder?", "Where am I? At the neighbours'? Again?"]],
+  scheme_echo: [["Ich sage nichts mehr. Mehr. Mehr.", "I'm not saying anything any more. More. More."], ["Mein letztes Wort: Wort. Wort.", "My last word: word. Word."]],
   scheme_shadow: [["Ich parke hier nur kurz.", "I'm only parking here for a minute."], ["Bei Sonne bin ich gesprächiger.", "I'm more talkative when it's sunny."]],
 };
 export const lineOf = (id: string, n: number, S?: RoomState | null) => {

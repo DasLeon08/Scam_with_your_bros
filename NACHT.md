@@ -112,6 +112,8 @@ es, ohne etwas zu lesen?
   *Mein Favorit der Nacht. Zu zweit aufteilen, und Herrn Kümmerling die Hand geben.*
 - **📬 Dankespost** · wer überzeugt wurde, schickt am Abend eine Postkarte aus einem erfundenen Ort. 38 Karten zum Sammeln,
   im Album unter «Post». *Du hast wahrscheinlich schon beim ersten Start einen ganzen Stapel.*
+- **🌀 Maschen mit Nebenwirkung** · Treppe (fängt Fehler ab), Montag (schenkt Zeit), WLAN (Hacks bringen Vertrauen), Echo
+  (alles zählt anderthalbfach). Dazu: Lange Maschenlisten beginnen mit dem, was der Anrufer mag. *Kauf zuerst das Echo.*
 
 ## Runden für Fehler, Tempo und Handy
 

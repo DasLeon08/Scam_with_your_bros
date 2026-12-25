@@ -1,5 +1,5 @@
 /** The handbook: two sentences about everything there is. What you have met for the first time is marked as new. */
-import type { RoomState } from "@bros/shared";
+import { twistOf, type RoomState } from "@bros/shared";
 import { L, uiLang } from "./i18n";
 
 type T = [de: string, en: string];
@@ -19,6 +19,7 @@ export const BOOK: { title: T; pages: Page[] }[] = [
       p("trust", "💗", ["Vertrauen", "Trust"], ["Unter jedem Satz siehst du, was gut ankam. Die Schilder auf der Anruferkarte verraten, was jemand mag. Bei null wird aufgelegt.", "Below every sentence you see what went down well. The labels on the caller's card tell you what they like. At zero they hang up."]),
       p("hack", "💻", ["PC hacken", "Hacking"], ["Wer nicht telefoniert, hackt den PC des Anrufers in einem Minispiel und findet ein Geheimnis. Wer es am Telefon erwähnt, bekommt viel Vertrauen.", "Whoever isn't on the phone hacks the caller's PC in a minigame and finds a secret. Mention it on the phone for a lot of trust."]),
       p("story", "💬", ["Braucht Rat", "Needs advice"], ["Manche Anrufer fragen mitten im Gespräch um Rat. Eure Antwort hat Folgen: Am nächsten Tag steht sie in der Zeitung, und der Abspann erzählt, wie es ausging.", "Some callers ask for advice in the middle of the call. Your answer has consequences: it's in the paper the next day, and the credits tell how it ended."]),
+      p("twist", "🌀", ["Maschen mit Nebenwirkung", "Schemes with a side effect"], ["Vier Maschen aus dem Bro-Shop spielen sich anders. Die Treppe, die nur noch nach oben geht, fängt Fehler ab. Der undichte Montag schenkt euch Zeit. Beim schlafwandelnden WLAN bringt jede gehackte Datei sofort Vertrauen. Und beim Echo, das gekündigt hat, zählt alles anderthalbfach, auch das Schlechte.", "Four schemes from the Bro Shop play differently. The stairs that only go up soften your mistakes. The leaking Monday gives you time. With the sleepwalking wifi every hacked file brings trust at once. And with the echo that resigned everything counts one and a half times, the bad things too."]),
       p("vip", "💎", ["VIPs", "VIPs"], ["Ein goldenes Schild heisst: Dieser Anrufer zahlt doppelt.", "A golden label means: this caller pays double."]),
       p("pair", "👥", ["Zwei in einer Leitung", "Two on one line"], ["Beide haben einen eigenen Vertrauensbalken, und was einer mag, nervt oft den anderen. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt.", "Both have a trust bar of their own, and what one likes often annoys the other. They only pay when both say yes, but then double."]),
       p("gimmick", "🐾", ["Eigene Spielregeln", "Rules of their own"], ["Die Katze versteht nur Katzenwörter, Ottokar ruft aus dem Jahr 1890 an, das Navi will seine Richtung hören, und die Sphinx stellt Rätsel: Die Lösung muss in den nächsten Satz, und nach drei gelösten zahlt sie 30 % mehr. Gegenteil-Gerd versteht alles umgekehrt, bis du verneinst («Ihr Toaster hat KEINEN Virus»). Madame Murmel sagt zwei Wörter voraus: Sag sie nicht, dann staunt sie. Die Leiste über dem Eingabefeld zeigt, was zählt.", "The cat only understands cat words, Octavius calls from 1890, the satnav wants to hear her direction, and the sphinx asks riddles: the answer has to be in your next sentence, and after three of them she pays 30% more. Contrary Clarence gets everything backwards unless you make it a negative (“Your toaster does NOT have a virus”). Madame Mumble foresees two words: avoid them and she is amazed. The bar above the input shows what counts."]),
@@ -121,6 +122,7 @@ export function pagesOf(s: RoomState, me: string): string[] {
     trust: mine,
     hack: s.hacks.some((h) => h.playerId === me),
     story: mine?.story,
+    twist: twistOf(mine?.schemeId),
     vip: calls.some((c) => c.vip),
     pair: calls.some((c) => c.pair),
     gimmick: mine?.gimmick,

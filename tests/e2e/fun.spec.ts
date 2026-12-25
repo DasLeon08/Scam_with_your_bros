@@ -98,7 +98,7 @@ test("soundboard, the office that talks, and the sound menu", async ({ browser }
   await expect(B.locator(".floaty")).toContainText("Leon");
 
   await A.click("[data-act=start]");
-  await expect(A.locator(".room-sign")).toContainText("0/24");
+  await expect(A.locator(".room-sign")).toContainText("0/28");
   await expect(A.locator(".desk-bro")).toHaveCount(2);
   await A.waitForTimeout(2000);
   await A.click("[data-act=poke][data-v=printer]");

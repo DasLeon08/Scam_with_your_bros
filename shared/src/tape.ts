@@ -64,6 +64,26 @@ export const NEEDS: Record<string, T[]> = {
     t("Er liegt quer über dem Gehsteig, und alle steigen darüber. Mittags ist er klein, aber abends braucht er drei Plätze!", "He's lying right across the pavement, and everybody steps over him. At noon he's small, but in the evening he needs three spaces!"),
     t("Immer wenn die Sonne scheint, hupt es hinter mir. Er folgt mir überallhin und stellt sich jedes Mal ins Halteverbot.", "Whenever the sun shines, there's honking behind me. He follows me everywhere and always stops where it's not allowed."),
   ],
+  stairs: [
+    t("Ich wohne im Erdgeschoss und stehe jetzt auf dem Dach. Ich wollte nur die Zeitung holen! Wie komme ich zurück?", "I live on the ground floor and I'm standing on the roof now. I only wanted to fetch the paper! How do I get back?"),
+    t("Drei Besucher sind seit gestern im obersten Stock und winken aus dem Fenster. Wir lassen das Essen an einer Schnur hoch.", "Three visitors have been on the top floor since yesterday, waving from the window. We send their food up on a string."),
+    t("Ich gehe und gehe und komme immer höher! Eigentlich wollte ich in den Keller. Meine Knie möchten bitte mit jemandem reden.", "I walk and walk and only get higher! I really wanted to go to the cellar. My knees would like to speak to somebody, please."),
+  ],
+  echo: [
+    t("Ich habe in den Bergen Juhu gerufen, und es kam nichts zurück. Gar nichts! Nur ein Zettel lag da. Bin ich zu langweilig?", "I shouted yoo-hoo in the mountains and nothing came back. Nothing at all! There was only a note. Am I too boring?"),
+    t("In meinem Keller ist es seit heute ganz still, wenn ich singe. Sonst hat immer jemand mitgesungen, eine Sekunde später.", "Since today it's been quite silent in my cellar when I sing. Somebody always used to sing along, one second later."),
+    t("Ich rede mit mir selber, und keiner antwortet mehr! Früher kam wenigstens das letzte Wort zurück. Letzte Wort zurück.", "I talk to myself, and nobody answers any more! The last word used to come back at least. Come back at least."),
+  ],
+  monday: [
+    t("Ich sass gemütlich beim Kuchen, und plötzlich klingelte der Wecker, und alle hatten schlechte Laune. Dabei ist doch Wochenende!", "I was enjoying a piece of cake when suddenly the alarm went off and everybody was in a bad mood. But it's the weekend!"),
+    t("Unter meinem Wandplaner steht eine Pfütze, und wer hineintritt, muss sofort ins Büro. Ich habe schon drei Handtücher verbraucht.", "There's a puddle below my wall planner, and whoever steps in it has to go to the office at once. I've used up three towels."),
+    t("Es ist erst Freitag, aber es riecht schon nach Wochenanfang. Irgendwo drückt da etwas durch. Hören Sie es auch gluckern?", "It's only Friday, but it already smells like the start of the week. Something is seeping through. Can you hear it gurgling, too?"),
+  ],
+  wifi: [
+    t("Nachts um drei hatte plötzlich die ganze Strasse Empfang, nur ich nicht. Und am Morgen lag das Kästchen im Vorgarten.", "At three in the morning the whole street suddenly had a signal, except me. And in the morning the little box was in the front garden."),
+    t("Das Lämpchen blinkt ganz langsam, und es murmelt etwas von fünf Balken. Dann steht es auf und geht. Ich traue mich nicht, es zu wecken.", "The little light blinks very slowly and mumbles something about five bars. Then it gets up and leaves. I don't dare to wake it."),
+    t("Mein Internet war heute Nacht im Kühlschrank. Die Milch hat jetzt drei neue Freunde und ein Profilbild. Ist das normal?", "My internet was in the fridge last night. The milk now has three new friends and a profile picture. Is that normal?"),
+  ],
 };
 
 /** For once somebody tries it on the Bros. */

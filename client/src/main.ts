@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  twistOf,
   POSTCARDS,
   prankOf,
   THINGY,
@@ -1803,15 +1804,18 @@ function schemePicker(c: CallView) {
   if (workshop && !c.dark) return workshopView(c);
   if (c.dark) return whoIsThere(c);
   if (c.place && !c.place.on) return wrongNumber(c);
+  const persona = world().persona(c.personaId)!;
+  const likes = (id: string) => affinity(persona, id) - (c.sold.includes(id) ? RULES.soldPenalty : 0);
+  const mine = world().schemes.filter((sc) => s.schemes.includes(sc.id));
+  // a long list starts with what this caller likes
+  if (mine.length > 6) mine.sort((a, b) => likes(b.id) - likes(a.id));
   return `<div class="schemes">
     <div class="row"><h2>${L("Wähle deine Masche für", "Choose your scheme for")} ${esc(first(c.name))}</h2><span class="timer display" style="margin-left:auto; font-size:20px">⏳ <span data-ends="${c.endsAt}"></span></span></div>
     <p class="hint">${esc(c.name)} ${L("ist dran und wartet. Welche absurde Geschichte erzählst du?", "is on the line, waiting. Which absurd story will you tell?")}</p>
-    <div class="sgrid ${s.schemes.length > 3 ? "many" : ""}">${world().schemes.filter((sc) => s.schemes.includes(sc.id))
+    <div class="sgrid ${s.schemes.length > 3 ? "many" : ""}">${mine
       .map((sc) => {
-        const again = c.sold.includes(sc.id);
-        const aff = affinity(world().persona(c.personaId)!, sc.id) - (again ? RULES.soldPenalty : 0);
-        const fit = fitLabel(aff, again);
-        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span></button>`;
+        const fit = fitLabel(likes(sc.id), c.sold.includes(sc.id));
+        return `<button class="scard" data-act="scheme" data-v="${sc.id}">${fit}<span class="em">${sc.emoji}</span><b>${qu(esc(sc.title))}</b><span class="sub">${L(`Ziel: ${sc.amount} Bro-Bucks für die`, `Goal: ${sc.amount} Bro-Bucks for the`)} ${esc(sc.goal)}</span>${twistOf(sc.id) ? `<span class="twist">${twistOf(sc.id)!.emoji} ${esc(twistOf(sc.id)!.text[uiLang()])}</span>` : ""}</button>`;
       })
       .join("")}${knows("workshop") ? `<button class="scard make" data-act="workshop" data-v="open"><span class="em">🧪</span><b>${L("Eigene Masche basteln", "Build your own scheme")}</b><span class="sub">${L(`Gegenstand + Problem + Lösung, bis ${CUSTOM.perfectAmount} Bro-Bucks`, `Thing + problem + solution, up to ${CUSTOM.perfectAmount} Bro-Bucks`)}</span></button>` : ""}</div>
     ${world().schemes.some((sc) => sc.shop && !s.schemes.includes(sc.id)) ? `<div class="locked"><span>${L("🔒 Im Bro-Shop:", "🔒 In the Bro Shop:")}</span>${world().schemes.filter((sc) => sc.shop && !s.schemes.includes(sc.id)).map((sc) => `<span class="chip">${sc.emoji} ${esc(sc.title)}</span>`).join("")}</div>` : ""}

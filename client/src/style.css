@@ -2444,3 +2444,6 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .wide .modal.mail-modal { width: 500px; } .wide .postcard { aspect-ratio: 1.7; } .wide .mailbox { grid-template-columns: repeat(6, 1fr); }
 @media (prefers-reduced-motion: reduce) { .pc-inner { transition: none; } .mail-chip { animation: none; } }
 .phone .pc-foot .hint { display: none; }
+
+/* schemes with a side effect */
+.scard .twist { display: block; margin-top: 5px; background: #e3d3ff; border: 2px solid var(--ink); border-radius: 9px; padding: 3px 8px; font-size: 12.5px; font-weight: 800; line-height: 1.2; }

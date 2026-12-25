@@ -27,7 +27,8 @@ function room(names = ["Leon"], seed = 7) {
 describe("the answering machine", () => {
   it("has messages for every normal scheme, in both languages, and never says the word itself", () => {
     expect(Object.keys(NEEDS).sort()).toEqual(SCHEMES.filter((s) => !s.season).map((s) => s.id).sort());
-    const taboo: Record<string, RegExp> = { toaster: /toaster/i, fridge: /kühlschrank|fridge/i, socks: /socken|socks/i, cloud: /wolke|cloud/i, goldfish: /goldfisch|goldfish/i, gnome: /zwerg|gnome/i, vacuum: /staubsauger|vacuum/i, shadow: /schatten|shadow/i };
+    const taboo: Record<string, RegExp> = { toaster: /toaster/i, fridge: /kühlschrank|fridge/i, socks: /socken|socks/i, cloud: /wolke|cloud/i, goldfish: /goldfisch|goldfish/i, gnome: /zwerg|gnome/i, vacuum: /staubsauger|vacuum/i, shadow: /schatten|shadow/i, stairs: /treppe|stufe|stair|\bsteps\b/i, echo: /echo/i, monday: /montag|monday/i, wifi: /wlan|wi-?fi|router/i };
+    expect(Object.keys(taboo).sort()).toEqual(Object.keys(NEEDS).sort());
     for (const [id, all] of Object.entries(NEEDS)) for (const x of all) for (const lang of ["de", "en"] as const) expect(x[lang], id).not.toMatch(taboo[id]);
     for (const x of [...Object.values(NEEDS).flat(), ...POCKET, ...TRAPS.map((y) => y.text)]) for (const lang of ["de", "en"] as const) {
       expect(x[lang].length, x.de).toBeGreaterThan(50);

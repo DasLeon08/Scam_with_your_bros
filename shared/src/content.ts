@@ -8,6 +8,7 @@ import { GUESTS, GUEST_SCHEMES } from "./guests";
 import type { BranchId } from "./branches";
 import { SPECIAL_CALLERS } from "./callers.special";
 import type { GimmickId } from "./gimmicks";
+import { TWIST_FANS, type TwistId } from "./twists";
 import type { Lang } from "./lang";
 import type { Season } from "./season";
 
@@ -501,6 +502,9 @@ export const PERSONAS: Persona[] = [
 ];
 
 
+// the schemes with a side effect came later: who likes them is written down in twists.ts
+for (const p of PERSONAS) for (const id of Object.keys(TWIST_FANS) as TwistId[]) p.schemeAffinity[id] ??= TWIST_FANS[id][p.id] ?? 0;
+
 export interface Scheme {
   id: string;
   lang?: Lang;
@@ -626,6 +630,58 @@ export const SCHEMES: Scheme[] = [
     shop: true,
   },
   {
+    id: "stairs",
+    title: "Ihre Treppe geht nur noch nach oben",
+    emoji: "🪜⬆️",
+    goal: "«Treppen-Wende»",
+    amount: 230,
+    keywords: ["treppe", "stufe", "stufen", "treppenhaus", "geländer", "hinunter", "herunter"],
+    echo: "meine Treppe geht nur noch nach oben",
+    things: "Treppen",
+    dept: "Treppenhaus-Medizin",
+    pitch: ["Ihre Treppe geht seit gestern nur noch nach oben, keiner kommt mehr herunter.", "Unsere Stufen-Sensoren melden es klar: Ihre Treppe geht nur noch nach oben!"],
+    shop: true,
+  },
+  {
+    id: "echo",
+    title: "Ihr Echo hat gekündigt",
+    emoji: "📢📄",
+    goal: "«Echo-Gehaltserhöhung»",
+    amount: 380,
+    keywords: ["echo", "gekündigt", "kündigung", "widerhall", "nachhall", "gehaltserhöhung"],
+    echo: "mein Echo hat gekündigt",
+    things: "Echos",
+    dept: "Echo-Personalabteilung",
+    pitch: ["Ihr Echo hat gekündigt, es will nicht immer das Gleiche sagen.", "Einmal laut Hallo rufen! Nichts? Eben. Ihr Echo hat gekündigt."],
+    shop: true,
+  },
+  {
+    id: "monday",
+    title: "Ihr Montag ist undicht",
+    emoji: "📅💧",
+    goal: "«Wochentags-Abdichtung»",
+    amount: 280,
+    keywords: ["montag", "undicht", "wochentag", "kalender", "abdichtung", "sonntag"],
+    echo: "mein Montag ist undicht",
+    things: "Montage",
+    dept: "Kalender-Klempnerei",
+    pitch: ["Ihr Montag ist undicht, er läuft schon in den Sonntag hinein.", "Haben Sie es gluckern gehört? Da läuft Montag in Ihren ganzen Kalender!"],
+    shop: true,
+  },
+  {
+    id: "wifi",
+    title: "Ihr WLAN schlafwandelt",
+    emoji: "📶🌙",
+    goal: "«WLAN-Nachtlicht»",
+    amount: 320,
+    keywords: ["wlan", "schlafwandelt", "schlafwandeln", "schlafwandler", "router", "nachtlicht"],
+    echo: "mein WLAN schlafwandelt",
+    things: "WLANs",
+    dept: "Funkwellen-Seelsorge",
+    pitch: ["Ihr WLAN schlafwandelt, heute Nacht war es beim Nachbarn in der Küche.", "Ist Ihr Router morgens immer so müde? Klarer Fall: Ihr WLAN schlafwandelt."],
+    shop: true,
+  },
+  {
     id: "tree",
     season: "xmas",
     title: "Ihr Christbaum hat Höhenangst",
@@ -709,6 +765,10 @@ export const SHOP: ShopItem[] = [
   { id: "scheme_gnome", title: "Masche: «Ihr Gartenzwerg will auswandern»", text: "Der Zwerg hat Fernweh und braucht dringend einen Koffer.", price: 400, art: "gnome", bg: "#b9e3a0", scheme: "gnome" },
   { id: "scheme_vacuum", title: "Masche: «Ihr Staubsauger ist verliebt»", text: "Er seufzt jede Nacht den Besen an. Da hilft nur eine Paartherapie.", price: 550, art: "vacuum", bg: "#ff8ac6", scheme: "vacuum" },
   { id: "scheme_shadow", title: "Masche: «Ihr Schatten parkt falsch»", text: "Die teuerste Masche: Auch Schatten brauchen eine Parkerlaubnis.", price: 700, art: "shadow", bg: "#c9c3e0", scheme: "shadow" },
+  { id: "scheme_stairs", title: "Masche: «Ihre Treppe geht nur noch nach oben»", text: "Nebenwirkung: Kein Satz kostet mehr als 4 Vertrauen.", price: 450, art: "stairs", bg: "#ffd9a8", scheme: "stairs" },
+  { id: "scheme_monday", title: "Masche: «Ihr Montag ist undicht»", text: "Nebenwirkung: Das Gespräch dauert 45 Sekunden länger.", price: 500, art: "monday", bg: "#bfe6ff", scheme: "monday" },
+  { id: "scheme_wifi", title: "Masche: «Ihr WLAN schlafwandelt»", text: "Nebenwirkung: Jede gehackte Datei bringt +8 Vertrauen.", price: 600, art: "wifi", bg: "#d6d0ff", scheme: "wifi" },
+  { id: "scheme_echo", title: "Masche: «Ihr Echo hat gekündigt»", text: "Nebenwirkung: Alles zählt anderthalbfach, auch Fehler.", price: 700, art: "echo", bg: "#ffc9dd", scheme: "echo" },
   { id: "earmuffs", title: "Chef-Ohrenschützer", text: "Chef Bruno brüllt nur noch halb so laut. Rein kosmetisch, aber herrlich.", price: 150, art: "earmuffs", bg: "#e6dcff" },
   { id: "boots", title: "Magnetstiefel", text: "Anrufer schweben auf dem Mond erst nach 30 statt 15 Sekunden davon.", price: 400, art: "boots", bg: "#c9c3e0", branch: "moon" },
   { id: "antenna", title: "Riesen-Antenne", text: "Endlich Empfang auf dem Mond: Jedes Gespräch dauert 40 Sekunden länger.", price: 500, art: "antenna", bg: "#7cc8ff", branch: "moon" },

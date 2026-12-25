@@ -1,4 +1,5 @@
 import {
+  TWIST,
   BUTTON,
   LURES,
   PRANKS,
@@ -1727,6 +1728,7 @@ export class GameEngine {
     const memory = this.known.get(call.persona.id);
     const again = !!memory?.sold.includes(scheme.id);
     call.trust = clamp(call.trust + affinity(call.persona, scheme.id) - (again ? RULES.soldPenalty : 0), 5, 95);
+    if (scheme.id === "monday") call.endsAt += TWIST.monday * 1000;
     call.messages.push(this.sys(this.L(`Masche gewählt: «${scheme.title}»`, `Scheme chosen: “${scheme.title}”`)));
     this.checkWant(p, call, scheme.id);
     const lines = REGULAR_LINES[this.lang === "en" ? "en" : this.voice(call).du ? "du" : "sie"];
@@ -2078,6 +2080,9 @@ export class GameEngine {
       if (this.owned.includes("parrot")) delta += SHIP.parrot;
       place.push(delta >= 0 ? this.L("+ von der Welle getragen 🌊", "+ carried by the wave 🌊") : this.L("− von der Welle erwischt 🌊", "− hit by the wave 🌊"));
     }
+    // the scheme itself has a say, last of all
+    if (call.schemeId === "echo") delta = Math.round(delta * TWIST.echo);
+    if (call.schemeId === "stairs") delta = Math.max(-TWIST.stairs, delta);
     call.quiet = 0;
     mine.delta = delta;
     mine.notes = [...extra, ...place, ...reply.notes].slice(0, duo || place.length ? 4 : 3);
@@ -4061,6 +4066,7 @@ export class GameEngine {
         h.found = intel.label;
         p.stats.hacks++;
         this.advance("hacks");
+        this.wifiGlows(call);
         call.messages.push(this.sys(`🔓 ${p.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
         this.event({ kind: "intel", callId: call.id, playerId: p.id, label: intel.label });
         this.report("hack", { p: p.name, c: shortName(call.persona.name) });
@@ -4299,6 +4305,7 @@ export class GameEngine {
     if (intel) {
       call.intel.push({ id: intel.id, label: intel.label, by: this.world.intern.name, used: false });
       this.findPiece(undefined);
+      this.wifiGlows(call);
       this.notes.files.push({ caller: shortName(call.persona.name), label: intel.label });
       call.messages.push(this.sys(`🔓 ${this.world.intern.name} ${this.L("hat etwas gefunden", "found something")}: ${intel.label}`));
       this.event({ kind: "intel", callId: call.id, playerId: call.playerId, label: intel.label, intern: true });
@@ -4545,6 +4552,13 @@ export class GameEngine {
     p.snack = { id: x.id, left: SNACK.lasts };
     this.event({ kind: "snack", playerId: p.id, id: x.id });
     this.touch();
+  }
+  /** "Your wifi is sleepwalking": every file from their own computer proves it. */
+  private wifiGlows(call: Call) {
+    if (call.schemeId !== "wifi") return;
+    call.trust = clamp(call.trust + TWIST.wifi, 0, 100);
+    for (const h of call.pair?.halves ?? []) h.trust = clamp(h.trust + TWIST.wifi, 0, 100);
+    call.messages.push(this.sys(`📶 ${this.L("Das WLAN murmelt im Schlaf mit: Alles wahr!", "The wifi mumbles along in its sleep: it's all true!")} (+${TWIST.wifi})`));
   }
   /** How it sounds with something in the mouth. If the result isn't fit to print, nobody has noticed anything. */
   private munch(p: Player, text: string): string {
