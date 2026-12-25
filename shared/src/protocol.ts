@@ -11,6 +11,7 @@ import type { DayId } from "./calendar";
 import type { CourseId } from "./courses";
 import type { CurioKind } from "./curios";
 import type { Effect } from "./evenings";
+import type { ParcelView } from "./parcel";
 import type { GimmickState } from "./gimmicks";
 import type { TalentId } from "./paul";
 import type { MenuView } from "./hotline";
@@ -322,6 +323,8 @@ export interface EveningView {
   curio: string;
   /** Two calendar sheets for tomorrow instead of a story. */
   days: DayId[];
+  /** Or a parcel at the door. */
+  parcel: ParcelView | null;
 }
 
 /** Only for the player who is the caller. */
@@ -812,6 +815,8 @@ export type ClientMsg =
   | { t: "paul"; id: string }
   | { t: "evening"; do: "vote"; choice: number }
   | { t: "evening"; do: "go" }
+  /** The parcel: examine it, cross something out, or say what it is. */
+  | { t: "parcel"; do: "test" | "cross" | "pick"; id: string }
   /** The curiosity instead of the money; and in the shop: sell it. */
   | { t: "trade"; callId: string }
   | { t: "sell"; id: string }

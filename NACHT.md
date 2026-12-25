@@ -8,8 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-40. **📦 Das Paket:** Ein Paket ohne Absender steht im Büro. Schütteln, klopfen, riechen, horchen: Jeder erfährt etwas anderes.
-    Öffnen oder zurückschicken?
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
@@ -28,7 +26,7 @@ es, ohne etwas zu lesen?
   Geschichte. Herzen für den besten Satz. Alleine schreibt Paul mit.
 - **👥 Doppelanruf** · ab Tag 3 ruft einmal pro Schicht ein Paar an (Hilde und Horst, oder ein zweiköpfiger Drache).
   Zwei Vertrauensbalken, beide müssen Ja sagen, dann zahlen sie doppelt.
-- **🏅 Abzeichen-Wand** · 61 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
+- **🏅 Abzeichen-Wand** · 62 Abzeichen unter «Karriere», neun davon geheim mit einem Rätsel. Eins kann man sich anstecken,
   dann sehen es die Freunde in der Lobby. Wer schon gespielt hat, bekommt die alten Deals angerechnet.
 - **🏺 Kuriositäten-Kabinett** · ab Tag 2 bieten Anrufer nach dem Deal ein Ding statt Geld an (20 Stück). Drei gleiche geben
   einen Bonus, im Shop gibt es dafür den Tab «Flohmarkt» mit täglich neuen Preisen.
@@ -118,6 +116,8 @@ es, ohne etwas zu lesen?
   und behoben: Das Etikett «Nebenwirkung» lag schräg über den Karten, Postkarten hatten im Querformat weisse Ränder, drei
   Abzeichen auf einmal verdeckten den halben Handy-Bildschirm (jetzt eines nach dem anderen), einige neue Figuren hiessen
   gleich wie alte, und ein Test war zu langsam für eine schnelle Maus.
+- **📦 Das Paket ohne Absender** · einmal pro Woche abends. Jeder darf es einmal untersuchen und weiss danach etwas, das die
+  anderen nicht wissen. Gemeinsam wegtippen, was nicht passt, dann aufmachen. 14 Inhalte. *Zu zweit mit Sprachchat, ab Tag 4.*
 
 ## Runden für Fehler, Tempo und Handy
 

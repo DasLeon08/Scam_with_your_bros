@@ -1,4 +1,5 @@
 import {
+  PARCEL,
   TWIST,
   BUTTON,
   LURES,
@@ -227,6 +228,7 @@ import { Quiz, ShiftNotes, questions, type Question } from "./quiz";
 import { lastNight, type Message } from "./tape";
 import { Hotline } from "./hotline";
 import { EscapeGame } from "./escape";
+import { ParcelGame } from "./parcel";
 import { FlightGame } from "./flight";
 import { SingGame } from "./karaoke";
 import { foresee, gimmickNotes, gimmickReply, nextRiddle, nextWay, sayForeseen, sayRiddle, sayWay } from "./gimmicks";
@@ -486,7 +488,7 @@ export class GameEngine {
   private contest: { word: (typeof WORDS)[number]; prize: number; until: number } | null = null;
   /** When the next programme starts, when the words of the hour come, and what has been counted for the news. */
   private air = { next: 0, contests: [] as number[], horns: 0, pokes: 0, quietSince: 0, half: 0, quota: false };
-  private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string; days: DayId[] } | null = null;
+  private evening: { def: Evening; stage: "vote" | "result"; endsAt: number; votes: Map<string, number>; choice: number; ending: number; coin: boolean; curio: string; days: DayId[]; parcel?: ParcelGame } | null = null;
   /** The calendar sheets that were on offer last. */
   private lastDays: DayId[] = [];
   /** What kind of day it is today ("" = like any other). */
@@ -494,6 +496,8 @@ export class GameEngine {
     return this.finale ? "" : (this.omen?.day ?? "");
   }
   private evenings: string[] = [];
+  /** What has been in a parcel already. */
+  private parcels: string[] = [];
   /** What the evening means for the next shift, and for the one that is running. */
   private tomorrow: Effect | null = null;
   private omen: Effect | null = null;
@@ -1126,6 +1130,9 @@ export class GameEngine {
       case "evening":
         if (msg.do === "vote") this.voteEvening(p, msg.choice);
         else if (msg.do === "go" && host && this.phase === "evening" && this.evening?.stage === "result") this.afterEvening();
+        break;
+      case "parcel":
+        this.onParcel(p, msg.do, msg.id);
         break;
       case "trade":
         this.onTrade(p, msg.callId);
@@ -2916,6 +2923,7 @@ export class GameEngine {
     this.owned = [];
     this.cabinet = [];
     this.evenings = [];
+    this.parcels = [];
     this.talents = [];
     this.paulOffer = [];
     this.ritaWeek = 0;
@@ -4339,6 +4347,7 @@ export class GameEngine {
     const weekday = ((this.day - 1) % FINALE.day) + 1;
     if (CALENDAR.days.includes(weekday)) return this.startCalendar();
     if (!EVENING.days.includes(weekday)) return false;
+    if (weekday === PARCEL.days[Math.floor((this.day - 1) / FINALE.day) % 2]) return this.startParcel();
     const pool = possibleEvenings({ branch: this.branch, cabinet: this.cabinet, owned: this.owned, wallet: this.wallet, factor: this.priceFactor, seen: this.evenings });
     if (!pool.length) return false;
     const def = this.pick(pool);
@@ -4364,6 +4373,33 @@ export class GameEngine {
     this.touch();
     return true;
   }
+  /** Somebody has rung the bell and gone: a parcel, and nobody knows what's inside. */
+  private startParcel() {
+    const parcel = new ParcelGame(() => [...this.players.values()].filter((x) => x.connected).map((x) => x.id), this.parcels, () => this.io.random());
+    this.parcels = [...this.parcels, parcel.was].slice(-9);
+    this.phase = "evening";
+    this.evening = { def: { id: "parcel", emoji: "📦", who: "", title: { de: "", en: "" }, text: { de: "", en: "" }, choices: [] }, stage: "vote", endsAt: this.io.now() + (this.connectedCount > 1 ? PARCEL.time : PARCEL.solo) * 1000, votes: new Map(), choice: -1, ending: 0, coin: false, curio: "", days: [], parcel };
+    this.touch();
+    return true;
+  }
+  private onParcel(p: Player, what: unknown, id: unknown) {
+    const x = this.phase === "evening" && this.evening?.stage === "vote" ? this.evening.parcel : undefined;
+    if (!x || (what !== "test" && what !== "cross" && what !== "pick") || !x[what](p.id, id)) return;
+    this.touch();
+    if (what === "pick" && x.agreed) this.openParcel();
+  }
+  private openParcel() {
+    const e = this.evening!;
+    const { right, coin } = e.parcel!.lift();
+    e.coin = coin;
+    e.ending = right ? 0 : 1;
+    this.settle(e.parcel!.outcome.effect);
+    this.io.stat?.({ e: "evening", id: "parcel", choice: 0, ending: e.ending, players: this.connectedCount });
+    e.stage = "result";
+    e.endsAt = this.io.now() + EVENING.result * 1000;
+    this.handOutSave();
+    this.touch();
+  }
   private voteEvening(p: Player, choice: number) {
     const e = this.evening;
     const c = e?.def.choices[choice];
@@ -4384,16 +4420,7 @@ export class GameEngine {
     const c = e.def.choices[e.choice];
     e.ending = this.io.random() < c.chance ? 0 : 1;
     const effect = c.endings[e.ending]!.effect;
-    if (effect.wallet) this.wallet = Math.max(0, this.wallet + eveningMoney(effect.wallet, this.priceFactor));
-    if (effect.curio) {
-      const free = CURIOS.filter((x) => !this.cabinet.some((y) => y.id === x.id) && !this.world.persona(x.id)?.season);
-      if (free.length) {
-        e.curio = this.pick(free).id;
-        this.cabinet.push({ id: e.curio, worth: 200 });
-      }
-    }
-    if (effect.loses) this.cabinet = this.cabinet.filter((x) => x.id !== effect.loses);
-    this.tomorrow = effect;
+    this.settle(effect);
     if (e.days.length) {
       // the sheet is torn off, and the day begins
       if (e.coin && this.connectedCount > 1) this.systemChat(this.L("🐦 Gleichstand: Gudrun hat das Kalenderblatt abgerissen.", "🐦 A tie: Gudrun has torn off the calendar sheet."));
@@ -4406,13 +4433,27 @@ export class GameEngine {
     this.handOutSave();
     this.touch();
   }
+  /** What the evening brings at once, and what it means for tomorrow. */
+  private settle(effect: Effect) {
+    const e = this.evening!;
+    if (effect.wallet) this.wallet = Math.max(0, this.wallet + eveningMoney(effect.wallet, this.priceFactor));
+    if (effect.curio) {
+      const free = CURIOS.filter((x) => !this.cabinet.some((y) => y.id === x.id) && !this.world.persona(x.id)?.season);
+      if (free.length) {
+        e.curio = this.pick(free).id;
+        this.cabinet.push({ id: e.curio, worth: 200 });
+      }
+    }
+    if (effect.loses) this.cabinet = this.cabinet.filter((x) => x.id !== effect.loses);
+    this.tomorrow = effect;
+  }
   private afterEvening() {
     this.day++;
     this.startDay();
   }
   private tickEvening(now: number) {
     if (now < this.evening!.endsAt) return;
-    if (this.evening!.stage === "vote") this.decideEvening();
+    if (this.evening!.stage === "vote") this.evening!.parcel ? this.openParcel() : this.decideEvening();
     else this.afterEvening();
   }
 
@@ -4906,7 +4947,7 @@ export class GameEngine {
       built: this.built,
       hold: this.phase === "day" ? (this.hold?.id ?? "") : "",
       evening: this.evening && this.phase === "evening" ? {
-        id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days,
+        id: this.evening.def.id, stage: this.evening.stage, endsAt: this.evening.endsAt, factor: this.priceFactor, choice: this.evening.choice, ending: this.evening.ending, coin: this.evening.coin, curio: this.evening.curio, days: this.evening.days, parcel: this.evening.parcel?.view() ?? null,
         votes: this.evening.def.choices.map((_, i) => [...this.evening!.votes].filter(([, v]) => v === i).map(([id]) => id)),
       } : null,
       votes: this.votes,

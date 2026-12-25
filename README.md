@@ -149,7 +149,7 @@ seinem Hofnarren oder Mutter Moni mit Teenager Pit. Jede Hälfte hat einen eigen
 eine mag, nervt meistens die andere. Erst wenn beide Ja sagen, zahlen sie, dafür doppelt. Der tiefere Balken zählt. Texte:
 `shared/src/pairs.ts`, Stimmen: `server/src/brain/voices.pairs.ts`.
 
-**🏅 Abzeichen-Wand.** In der Karriere hängen 61 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
+**🏅 Abzeichen-Wand.** In der Karriere hängen 62 Abzeichen. Die meisten gibt es für einen Moment, nicht für Fleiss: ein
 Deal mit höchstens vier Sätzen, eine Rettung bei 8 % Vertrauen, drei Paare einig, ein Gerät ohne Fehler repariert. Sieben
 sind geheim und verraten nur ein Rätsel. Eins kann man sich anstecken, dann sehen es die Freunde im Raum. Der Browser zählt
 selbst mit (`shared/src/badges.ts`), gespeichert wird bei der Karriere.
@@ -264,6 +264,13 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 übernimmt Oma Brüllmann, Chef 3000, Yogalehrerin Serena Säusel oder Paul. Jede Vertretung hat eine Regel mit Vorteil und
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
+
+**📦 Das Paket ohne Absender.** Einmal pro Woche (am vierten, in geraden Wochen am zweiten Tag) steht statt eines Feierabends ein
+Paket vor der Tür. Jeder Bro darf es einmal untersuchen: schütteln, anklopfen, riechen, horchen, heben oder durchleuchten. Das
+Ergebnis erfährt nur, wer es getan hat, also muss man reden. Auf acht Karten steht, was es sein könnte und was bei jeder
+Untersuchung herauskäme; gemeinsam wird weggetippt, was nicht passt. Wer es errät, ist vorbereitet und hat morgen einen
+Vorteil, sonst passiert etwas Lustiges. Alleine darf man zweimal: Mit klugen Fragen findet man es in 94 von 100 Fällen, mit
+blinden in 74. Die 14 Inhalte stehen in `shared/src/parcel.ts`.
 
 **📬 Dankespost.** Wer überzeugt (oder enttarnt) wurde, schickt nach der Schicht eine Postkarte aus einem erfundenen Ort:
 Möwenhafen, Bad Krümelsbach, Schloss Gähn. 38 gezeichnete Karten zum Umdrehen, jede mit eigenem Text und Aufkleber. Neue
@@ -580,6 +587,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Das Paket:** Zu zweit untersuchen, jeder weiss etwas anderes, wegtippen, einig werden, öffnen.
 - **Maschen mit Nebenwirkung:** Kaufen, zuoberst in der Liste finden, und ein schlechter Satz kostet nur 4 Vertrauen.
 - **Dankespost:** Ein Deal, am Abend eine Karte, umdrehen, im Album wiederfinden.
 - **Eingeschlossen:** Zwei Bros teilen sich auf und knacken die Tür; falscher Code, Tipp von Paul, neue Runde.

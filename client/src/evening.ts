@@ -3,6 +3,7 @@ import { choiceCost, curioOf, dayKind, dayName, weekday, effectChips, eveningMon
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
 import { drawing } from "./office";
+import { parcelMid, parcelMove, parcelScene } from "./parcel";
 import { sfx } from "./sound";
 
 export interface EveningDeps {
@@ -32,6 +33,11 @@ export function mountEvening(d: EveningDeps) {
     <div class="sw-right ev-right">${d.chatPanel(380)}</div>
   </section>`;
   d.stage.querySelector("#ev-mid")!.addEventListener("click", (e) => {
+    const k = (e.target as HTMLElement).closest<HTMLElement>("[data-pk]");
+    if (k && !k.hasAttribute("disabled")) {
+      sfx.tap();
+      return d.send({ t: "parcel", do: k.dataset.pk as "test" | "cross" | "pick", id: k.dataset.id! });
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ev]");
     if (!b || b.hasAttribute("disabled")) return;
     if (b.dataset.ev === "go") d.send({ t: "evening", do: "go" });
@@ -63,6 +69,26 @@ export function mountEvening(d: EveningDeps) {
     d.updateChat();
     d.tickTimers();
   };
+  /** Or a parcel at the door. */
+  let before: RoomState["evening"] = null;
+  let drawn = "";
+  const parcel = (s: RoomState) => {
+    top(s, `📦 ${L("Ein Paket ohne Absender", "A Parcel Without a Sender")}`);
+    if (shown !== "parcel") {
+      shown = "parcel";
+      d.stage.querySelector("#ev-window")!.innerHTML = parcelScene();
+      d.stage.querySelector("#ev-window")!.classList.add("pk-win");
+      sfx.intel();
+    }
+    const html = parcelMid(d, s);
+    const mid = d.stage.querySelector<HTMLElement>("#ev-mid")!;
+    mid.classList.toggle("pk-mid", s.evening!.stage === "vote");
+    if (html !== drawn) mid.innerHTML = drawn = html;
+    parcelMove(d, s, before);
+    before = s.evening;
+    d.updateChat();
+    d.tickTimers();
+  };
   const top = (s: RoomState, title: string) =>
     (d.stage.querySelector("#ev-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>${title}</h2><span class="chip">${L("Tag", "Day")} ${s.day}</span>
         <span class="chip sw-time">⏱ <span data-ends="${s.evening!.endsAt}"></span></span><span class="wallet">💰 ${s.wallet} BB</span>${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`);
@@ -74,6 +100,7 @@ export function mountEvening(d: EveningDeps) {
       const v = s.evening;
       const def = eveningOf(v?.id);
       if (v?.days.length) return calendar(s);
+      if (v?.parcel) return parcel(s);
       if (!v || !def) return;
       const lang = uiLang();
       const people = s.players.filter((p) => p.connected);

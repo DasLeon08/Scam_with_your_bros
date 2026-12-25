@@ -84,7 +84,10 @@ describe("after work", () => {
         g.eng.flush();
       } else if (g.state().phase === "evening") {
         evenings.push(day);
-        await g.vote(1);
+        // once a week it's a parcel instead of a story, see parcel.test.ts
+        const parcel = g.ev().parcel;
+        if (parcel) await g.do({ t: "parcel", do: "pick", id: parcel.list[0] });
+        else await g.vote(1);
         expect(g.ev().stage).toBe("result");
         expect(g.state().day).toBe(day);
         await g.do({ t: "evening", do: "go" });
@@ -93,7 +96,8 @@ describe("after work", () => {
       expect(!!g.state().omen).toBe(evenings.includes(day));
     }
     expect(evenings).toEqual(EVENING.days);
-    expect(new Set(g.inner.evenings).size).toBe(2);
+    expect(g.inner.evenings).toHaveLength(1);
+    expect(g.inner.parcels).toHaveLength(1);
   });
 
   it("everybody votes; a tie is for the pigeon, and nobody can go on before the end", async () => {

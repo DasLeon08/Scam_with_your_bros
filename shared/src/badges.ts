@@ -35,6 +35,7 @@ export const BADGES: Badge[] = [
   b("team", "silver", "treasure", "🗺️", 1, ["Schatzgräber", "Finde den Schatz von Käpt'n Bros"], ["Treasure Hunter", "Find Captain Bro's treasure"]),
   b("secret", "gold", "nose", "👃", 1, ["Riecher", "Finde den Schatz mit höchstens zwei Hinweisen"], ["Good Nose", "Find the treasure with two clues at most"], { de: "Wer braucht schon die ganze Karte?", en: "Who needs the whole map?" }),
   b("office", "silver", "standins", "👵", 4, ["Unter vielen Chefs", "Arbeite für alle vier Vertretungen von Bruno"], ["Many Bosses", "Work for all four people who stand in for Bruno"]),
+  b("team", "silver", "parcel", "📦", 3, ["Röntgenblick", "Errate dreimal, was im Paket ohne Absender ist"], ["X-Ray Eyes", "Guess three times what's in the parcel without a sender"]),
   b("team", "silver", "escape", "🔐", 1, ["Ausbrecher", "Entkommt nachts aus dem Büro, ohne Paul anzurufen"], ["Escape Artist", "Escape from the office at night without ringing up Paul"]),
   b("office", "silver", "resist", "🛑", 1, ["Eiserner Wille", "Lasst den roten Knopf eine Schicht lang in Ruhe"], ["Iron Will", "Leave the red button alone for a whole shift"]),
   b("office", "bronze", "press", "🔴", 1, ["Ups", "Drück den roten Knopf"], ["Oops", "Press the red button"]),
@@ -140,6 +141,7 @@ export class BadgeWatcher {
       for (const x of c.suggest) m.tips.add(x);
     }
     if (!prev || prev.code !== next.code) return [];
+    if (next.evening?.parcel?.was && prev.evening?.parcel && !prev.evening.parcel.was && next.evening.parcel.said === next.evening.parcel.was) this.bump("parcel");
     if (next.escape?.stage === "end" && prev.escape?.stage === "play" && next.escape.result?.won && !next.escape.hints) this.bump("escape");
     if (next.sing?.stage === "end" && prev.sing?.stage === "sing" && (next.sing.result?.share ?? 0) >= 92) this.bump("voice");
     if (next.flight?.stage === "end" && prev.flight?.stage === "fly" && (next.flight.result?.metres ?? 0) >= ZONES[2].from) this.bump("cloudnine");
