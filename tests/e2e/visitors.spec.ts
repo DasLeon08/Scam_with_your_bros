@@ -27,9 +27,15 @@ test("a visitor sits in the armchair, tells two Bros three things and leaves a p
   const bucks = engine.bucks;
   await A.locator(".t-visitor").click();
   for (const p of [A, B]) await expect(p.locator(".bubble-say")).toContainText("Ihr seid alle viel zu dünn");
-  await expect.poll(async () => { await B.locator(".t-visitor").tap(); return engine.visit.told; }, { timeout: 12_000, intervals: [1500] }).toBe(2);
+  /** One tap, one sentence: nobody has to wait between two taps here. */
+  const next = async (tap: () => Promise<void>, told: number) => {
+    for (const x of [engine, ...engine.players.values()]) x.lastFun = 0;
+    await tap();
+    await expect.poll(() => engine.visit.told).toBe(told);
+  };
+  await next(() => B.locator(".t-visitor").tap(), 2);
   await expect(A.locator(".bubble-say")).toContainText("mit dem Schnurrbart");
-  await expect.poll(async () => { await A.locator(".visit-chip").click(); return engine.visit.told; }, { timeout: 12_000, intervals: [1500] }).toBe(3);
+  await next(() => A.locator(".visit-chip").click(), 3);
   await expect(B.locator(".bubble-say")).toContainText("Mein Enkel ruft nie an");
   await expect(A.locator(".teamchat").first()).toContainText("Lotte lässt ein Geschenk da");
   expect(engine.bucks).toBe(bucks + engine.visit.gift);
