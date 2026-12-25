@@ -37,3 +37,36 @@ test("the motto of the day: the button lights up while typing, the sentence coun
   await expect(p.locator("#report")).toContainText("Reim-Tag: 1×");
   expect(errors).toEqual([]);
 });
+
+test("cooking together: the ingredients are in one pot for the whole team, the last one pays", async ({ browser }) => {
+  const errors: string[] = [];
+  const [a, b] = [await browser.newPage(), await browser.newPage()];
+  const code = await enter(a, srv, "Leon", errors);
+  const engine = srv.engine(code);
+  await enter(b, srv, "Mia", errors, code);
+  Object.assign(engine.io, { happenings: false, evenings: false, visitors: false, rival: false, firstCallers: ["gustav", "gustav"] });
+  await a.click("[data-act=start]");
+  await expect(a.locator(".office")).toBeVisible();
+  engine.day = 2;
+  engine.motto = { id: "recipe", extra: "Gespenster-Gulasch|Nebel|Socke", step: 3 };
+  engine.touch();
+  for (const p of [a, b]) {
+    await p.locator(".office [data-act=answer]").first().click();
+    await p.locator("[data-act=scheme]").first().click();
+    await expect(p.locator("#motto-row .chip")).toHaveText(["Nebel", "Socke"]);
+  }
+  await a.fill("#say", "Guten Tag, hier ist Leon mit einer");
+  await a.locator("#motto-row .chip", { hasText: "Socke" }).click();
+  await expect(a.locator("#motto-live")).toHaveClass(/ok/);
+  await a.press("#say", "Enter");
+  await expect(a.locator("#msgs")).toContainText("+ Rezept-Tag");
+  await expect(b.locator("#motto-row .chip")).toHaveText(["Nebel"]); // Mia sees what is still missing
+  await b.fill("#say", "Guten Tag, hier ist Mia, bei uns ist Nebel.");
+  await b.press("#say", "Enter");
+  for (const p of [a, b]) {
+    await expect(p.locator("#toasts")).toContainText("Gespenster-Gulasch ist fertig +60");
+    await expect(p.locator("#motto-row .chip")).toHaveCount(5); // the next dish
+  }
+  expect(engine.bucks).toBe(60);
+  expect(errors).toEqual([]);
+});

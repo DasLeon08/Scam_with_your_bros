@@ -4,12 +4,21 @@
  */
 import type { Lang } from "./lang";
 
-export type MottoId = "rhyme" | "question" | "telegram" | "word" | "letters" | "whisper" | "pirate" | "story" | "animal" | "name" | "key";
+export type MottoId = "rhyme" | "question" | "telegram" | "word" | "letters" | "whisper" | "pirate" | "story" | "animal" | "name" | "key" | "abc" | "recipe" | "count" | "parrot" | "double";
 export interface Motto {
   id: MottoId;
-  /** The word of the day, or the broken key ("" = not needed). */
+  /**
+   * The word of the day, or the broken key ("" = not needed). Mottos of the whole team remember here how far they are:
+   * the next letter (abc), the last number (count), the dish and what is still missing in it ("Dish|onion|fog").
+   */
   extra: string;
+  /** Mottos of the whole team: steps done towards the next prize (0 to MOTTO_TEAM.steps − 1). */
+  step?: number;
 }
+/** Every five steps the whole team gets a little money. */
+export const MOTTO_TEAM = { steps: 5, prize: 60 };
+/** These are worked through together: what one says, the next one carries on from. */
+export const teamMotto = (id: MottoId) => id === "abc" || id === "recipe" || id === "count";
 export interface MottoDef {
   id: MottoId;
   emoji: string;
@@ -33,9 +42,14 @@ export const MOTTOS: MottoDef[] = [
   { id: "animal", emoji: "🦆", trust: 5, name: { de: "Tier-Tag", en: "Animal Day" }, rule: { de: "In jedem Satz ein Tier, jedes Mal ein anderes.", en: "An animal in every sentence, a new one every time." }, example: { de: "Ihr Toaster hustet wie ein Walross.", en: "Your toaster coughs like a walrus." } },
   { id: "name", emoji: "🏷️", trust: 3, name: { de: "Namens-Tag", en: "Name Day" }, rule: { de: "Nennt den Anrufer in jedem Satz beim Namen.", en: "Call the caller by name in every sentence." }, example: { de: "Gustav, Ihr Toaster hat einen Virus, Gustav.", en: "Gustav, your toaster has a virus, Gustav." } },
   { id: "key", emoji: "⌨️", trust: 7, name: { de: "Die Taste klemmt", en: "The Key Is Stuck" }, rule: { de: "Schreibt ganz ohne den Buchstaben «{x}».", en: "Write without the letter “{x}”." }, example: { de: "", en: "" } },
+  { id: "abc", emoji: "🔠", trust: 5, name: { de: "ABC-Tag", en: "ABC Day" }, rule: { de: "Der nächste Satz beginnt mit «{x}», der danach mit dem nächsten Buchstaben. Alle zusammen!", en: "The next sentence starts with “{x}”, the one after that with the next letter. All together!" }, example: { de: "Alle Toaster husten heute.", en: "All toasters are coughing today." } },
+  { id: "recipe", emoji: "🍲", trust: 5, name: { de: "Rezept-Tag", en: "Recipe Day" }, rule: { de: "Schmuggelt die Zutaten in eure Sätze. Heute kocht ihr: {x}.", en: "Smuggle the ingredients into your sentences. Today you are cooking: {x}." }, example: { de: "", en: "" } },
+  { id: "count", emoji: "⏳", trust: 4, name: { de: "Countdown-Tag", en: "Countdown Day" }, rule: { de: "In jedem Satz eine Zahl, und zwar eine kleinere als die letzte im Team.", en: "A number in every sentence, and a smaller one than the team's last." }, example: { de: "Noch 57 Krümel, dann platzt er.", en: "Only 57 crumbs left and it will burst." } },
+  { id: "parrot", emoji: "🦜", trust: 4, name: { de: "Papageien-Tag", en: "Parrot Day" }, rule: { de: "Greift ein Wort auf, das der Anrufer gerade gesagt hat. Jedes Mal ein anderes.", en: "Pick up a word the caller has just said. A new one every time." }, example: { de: "", en: "" } },
+  { id: "double", emoji: "🧦", trust: 5, name: { de: "Doppelt-doppelt-Tag", en: "Double-double Day" }, rule: { de: "Sagt ein Wort gleich zweimal hintereinander. Jedes Mal ein anderes.", en: "Say one word twice in a row. A new one every time." }, example: { de: "Ihr Toaster hustet ganz, ganz schlimm.", en: "Your toaster has a very, very bad cough." } },
 ];
 export const mottoDef = (id: MottoId) => MOTTOS.find((m) => m.id === id)!;
-export const mottoText = (m: Motto, lang: Lang) => mottoDef(m.id).rule[lang].replace("{x}", m.extra);
+export const mottoText = (m: Motto, lang: Lang) => mottoDef(m.id).rule[lang].replace("{x}", m.id === "recipe" ? m.extra.split("|")[0] : m.extra);
 
 /** Words of the day, German and English side by side. */
 const WORDS: Record<Lang, string[]> = {
@@ -44,11 +58,31 @@ const WORDS: Record<Lang, string[]> = {
 };
 const KEYS: Record<Lang, string[]> = { de: ["u", "o", "m", "g", "k"], en: ["u", "m", "c", "g", "p"] };
 
+/** Dish and five ingredients, German and English side by side. */
+const RECIPES: Record<Lang, string[]> = {
+  de: ["Gespenster-Gulasch|Zwiebel|Nebel|Socke|Pfeffer|Mond", "Omas Notfallsuppe|Butter|Löffel|Kartoffel|Honig|Donner", "Piratenpizza|Käse|Anker|Tomate|Möwe|Schatz", "Büro-Eintopf|Kaffee|Stempel|Karotte|Keks|Drucker", "Raketen-Raclette|Gurke|Rakete|Senf|Stern|Schinken", "Kuchen des Grauens|Mehl|Spinne|Zucker|Gummistiefel|Kirsche"],
+  en: ["Ghost goulash|onion|fog|sock|pepper|moon", "Granny's emergency soup|butter|spoon|potato|honey|thunder", "Pirate pizza|cheese|anchor|tomato|seagull|treasure", "Office stew|coffee|stamp|carrot|biscuit|printer", "Rocket raclette|gherkin|rocket|mustard|comet|ham", "Cake of doom|flour|spider|sugar|wellies|cherry"],
+};
+/** No sentence starts with these three. */
+const ALPHABET = [..."abcdefghijklmnoprstuvwz"].map((x) => x.toUpperCase());
+
+/** Somebody has followed a motto of the whole team: where it goes on from here, and whether five steps are full. */
+export function mottoNext(m: Motto, key: string, lang: Lang): { motto: Motto; full: boolean } {
+  const step = (m.step ?? 0) + 1;
+  const full = step >= MOTTO_TEAM.steps;
+  const on = (extra: string): { motto: Motto; full: boolean } => ({ motto: { ...m, extra, step: full ? 0 : step }, full });
+  if (m.id === "abc") return on(ALPHABET[(ALPHABET.indexOf(m.extra) + 1) % ALPHABET.length]);
+  if (m.id === "count") return on(full ? "" : key);
+  const [dish, ...left] = m.extra.split("|");
+  const at = RECIPES[lang].findIndex((x) => x.startsWith(`${dish}|`));
+  return on(full ? RECIPES[lang][(at + 1) % RECIPES[lang].length] : [dish, ...left.filter((x) => x.toLowerCase() !== key)].join("|"));
+}
+
 /** Today's motto; never the same one twice in a row. */
 export function pickMotto(lang: Lang, random: () => number, last = "", fixed?: MottoId): Motto {
   const pool = MOTTOS.filter((m) => (fixed ? m.id === fixed : m.id !== last));
   const { id } = pool[Math.floor(random() * pool.length)];
-  const extras = id === "word" ? WORDS[lang] : id === "key" ? KEYS[lang] : [""];
+  const extras = id === "word" ? WORDS[lang] : id === "key" ? KEYS[lang] : id === "abc" ? ["A"] : id === "recipe" ? RECIPES[lang] : [""];
   return { id, extra: extras[Math.floor(random() * extras.length)] };
 }
 
@@ -107,7 +141,23 @@ const ZOO = new Set(ANIMALS.split(" "));
 /** "Rennschnecke" is a snail, too. */
 const animalIn = (words: string[]) => words.map((w) => (ZOO.has(w) ? w : [...ZOO].find((z) => z.length >= 5 && w.length > z.length + 2 && w.endsWith(z)) ?? "")).filter(Boolean);
 
+const NUMBERS: Record<Lang, Record<string, number>> = {
+  de: { null: 0, eins: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwanzig: 20, dreissig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100, tausend: 1000, million: 1e6 },
+  en: { zero: 0, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000, million: 1e6 },
+};
+/** Every number in the text, in digits or as a word: "1'000", "57", "zwölf". */
+const numbersIn = (text: string, lang: Lang): number[] => [
+  ...[...text.matchAll(/\d+(?:['’]\d{3})*/g)].map((x) => Number(x[0].replace(/\D/g, ""))).filter((n) => n < 1e12),
+  ...wordsOf(text.replace(/ß/g, "ss")).flatMap((w) => (Object.hasOwn(NUMBERS[lang], w) ? [NUMBERS[lang][w]] : [])),
+];
+/** The words of the caller that are worth picking up. */
+export const heardWords = (heard: string): string[] => [...new Set(wordsOf(heard))].filter((w) => w.length >= 4 && !SMALL.has(w));
+/** The same word, maybe with another ending: "Buch", "Büchern" no, "Toaster", "Toastern" yes. */
+const sameWord = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && Math.abs(a.length - b.length) <= 2 && (a.startsWith(b) || b.startsWith(a)));
+
 export interface MottoContext {
+  /** What the caller said last, for the parrot day. */
+  heard?: string;
   lang: Lang;
   /** The caller's name, for the name day. */
   caller: string;
@@ -145,6 +195,21 @@ export function mottoCheck(m: Motto, text: string, ctx: MottoContext): string | 
       const names = wordsOf(ctx.caller).filter((w) => w.length >= 3 && !SMALL.has(w) && !["herr", "frau", "oma", "tante", "graf", "prof", "mrs", "miss", "granny", "count", "auntie"].includes(w));
       return words.length >= 3 && names.some((n) => words.includes(n)) ? "" : null;
     }
+    case "abc":
+      return words.length >= 3 && words[0].normalize("NFD")[0].toUpperCase() === m.extra ? m.extra : null;
+    case "recipe":
+      return words.length >= 3 ? (m.extra.split("|").slice(1).map((x) => x.toLowerCase()).find((x) => words.some((w) => (x.length >= 5 ? w.includes(x) : w.startsWith(x) && w.length <= x.length + 2))) ?? null) : null;
+    case "count": {
+      if (words.length < 2) return null;
+      // the last ones have to leave some room below
+      const room = MOTTO_TEAM.steps - 1 - (m.step ?? 0);
+      const fit = numbersIn(text, ctx.lang).filter((n) => n >= room && (m.extra === "" || n < Number(m.extra)));
+      return fit.length ? String(Math.max(...fit)) : null;
+    }
+    case "parrot":
+      return words.length >= 3 ? firstNew(heardWords(ctx.heard ?? "").filter((h) => words.some((w) => sameWord(w, h)))) : null;
+    case "double":
+      return words.length >= 3 ? firstNew(words.filter((w, i) => w === words[i + 1] && !/^(der|die|das|den|dem|that|had)$/.test(w))) : null;
     case "key":
       return words.length >= 4 && !text.toLowerCase().includes(m.extra) ? "" : null;
   }

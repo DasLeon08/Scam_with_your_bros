@@ -67,6 +67,8 @@ import {
   mottoCheck,
   mottoDef,
   mottoText,
+  MOTTO_TEAM,
+  teamMotto,
   VOLCANO,
   heatAt,
   isBranch,
@@ -639,6 +641,10 @@ function onEvent(e: GameEvent) {
     case "word":
       sfx.cash();
       toast(`📻 ${e.word}! ${mine ? L("Du gewinnst", "You win") : `${who} ${L("gewinnt", "wins")}`} ${e.prize} Bro-Bucks!`, "good");
+      break;
+    case "motto":
+      sfx.cash();
+      toast(`${e.text} +${e.prize} Bro-Bucks`, "good");
       break;
     case "bought":
       toast(`🛒 ${L("Gekauft", "Bought")}: ${world().item(e.itemId)?.title ?? e.itemId}`, "good");
@@ -1538,7 +1544,28 @@ function mottoPanel() {
   if (!m) return "";
   const def = mottoDef(m.id);
   const example = def.example[S!.lang];
-  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} ${ask("motto")}<span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
+  return `<div class="panel motto"><b>${def.emoji} ${def.name[uiLang()]} ${ask("motto")}<span class="t">+${def.trust}</span></b><span>${esc(mottoText(m, uiLang()))}</span>${teamMotto(m.id) ? mottoSteps(m.step) : example ? `<i>${qu(esc(example))}</i>` : ""}${m.hits ? `<small>✔ ${m.hits}× ${L("eingehalten", "followed")}</small>` : ""}${omenChips()}</div>`;
+}
+/** Mottos of the whole team: how many of the five steps are done. */
+const mottoSteps = (step = 0) => `<span class="mt-steps" title="${L(`Fünf Schritte: +${MOTTO_TEAM.prize} Bro-Bucks`, `Five steps: +${MOTTO_TEAM.prize} Bro-Bucks`)}">${Array.from({ length: MOTTO_TEAM.steps }, (_, i) => `<i class="${i < step ? "is-on" : ""}"></i>`).join("")}<em>+${MOTTO_TEAM.prize}</em></span>`;
+/** Above the input: the next letter, the number to stay below, or what is still missing in the pot. */
+function mottoTeamLive(ok: string | null) {
+  const el = $("#motto-row");
+  if (!el || !S) return;
+  const m = S.motto;
+  const c = myCall();
+  el.hidden = !m || !c?.schemeId || c.ended || !teamMotto(m.id);
+  if (el.hidden || !m) return;
+  const [dish, ...left] = m.extra.split("|");
+  const what =
+    m.id === "abc"
+      ? `<b class="mt-big ${ok ? "is-ok" : ""}">${esc(m.extra)}</b><span>${L("ist der nächste Anfangsbuchstabe", "is the next first letter")}</span>`
+      : m.id === "count"
+        ? `<b class="mt-big ${ok ? "is-ok" : ""}">${m.extra ? `&lt; ${Number(m.extra).toLocaleString("de-CH")}` : "123"}</b><span>${m.extra ? L("Eine kleinere Zahl!", "A smaller number!") : L("Fangt mit irgendeiner Zahl an!", "Start with any number!")}</span>`
+        : `<span class="mt-pot" title="${esc(dish)}">🍲</span>${left.map((x) => `<button type="button" class="chip ${ok === x.toLowerCase() ? "is-ok" : ""}" data-act="word" data-v="${esc(x)}">${esc(x)}</button>`).join("")}`;
+  // what is left in the pot already says how far it is
+  const html = `${what}${m.id === "recipe" ? `<em class="mt-prize">+${MOTTO_TEAM.prize}</em>` : mottoSteps(m.step)}`;
+  if (el.innerHTML !== html) el.innerHTML = html;
 }
 /** Draws the word of the hour above the input, only when something has changed. */
 function contestLive() {
@@ -1580,9 +1607,12 @@ function mottoLive() {
   const m = S?.motto;
   const c = myCall();
   el.hidden = !m || !c;
-  if (!m || !c) return;
+  if (!m || !c) return mottoTeamLive(null);
   const text = $<HTMLInputElement>("#say")?.value ?? "";
-  const ok = !!text.trim() && mottoCheck(m, text, { lang: S!.lang, caller: c.name, used: new Set(c.mottoUsed) }) !== null;
+  const heard = c.messages.filter((x) => x.from === "caller").slice(-2).map((x) => x.text).join(" ");
+  const key = text.trim() ? mottoCheck(m, text, { lang: S!.lang, caller: c.name, used: new Set(c.mottoUsed), heard }) : null;
+  const ok = key !== null;
+  mottoTeamLive(key);
   const def = mottoDef(m.id);
   el.classList.toggle("ok", ok);
   el.innerHTML = `${def.emoji}${ok ? "<i>✔</i>" : ""}`;
@@ -1883,6 +1913,7 @@ function callSkeleton() {
       <div id="contest"></div>
       <div id="tunnel"></div>
       <div class="gimmick" id="gimmick" hidden></div>
+      <div class="mt-row" id="motto-row" hidden></div>
       <div class="sugg" id="sugg"></div>
       <form class="row" data-form="say" autocomplete="off"><button type="button" class="motto-live" id="motto-live" data-act="motto" hidden></button><input id="say" class="input" maxlength="220" placeholder="${L("Was sagst du dem Anrufer?", "What do you say to the caller?")}"><button class="btn sm" id="say-btn">${L("Senden ➤", "Send ➤")}</button></form>
     </div>`;

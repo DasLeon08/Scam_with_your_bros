@@ -10,13 +10,16 @@ es, ohne etwas zu lesen?
 
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
+56. **👵 Mehr Vertretungs-Chefs:** Bisher vier. Vier weitere mit eigener Regel und eigenem Gesicht.
+57. **🎤 Vier neue Karaoke-Lieder:** Es gibt erst vier.
+58. **🎃 Halloween und Sommer:** Bisher vier Feste, alle im Winter.
 43. **🧳 Betriebsausflug:** Einmal pro Woche statt einer Schicht: drei Stationen (Seilbahn, Souvenirladen, Gruppenfoto), an
     denen das Team abstimmt und etwas ins Büro mitbringt.
 44. **🕵️ Wer war's?** Jemand hat den Kuchen gegessen. Fünf Verdächtige, jeder Anrufer gibt am Telefon einen Hinweis.
 
 ## Erledigt
 
-- **🗓️ Motto des Tages** · ab Tag 2 eine von elf Regeln fürs Reden (reimen, nur Fragen, ohne «U» …). Der runde Knopf neben
+- **🗓️ Motto des Tages** · ab Tag 2 eine von 16 Regeln fürs Reden (reimen, nur Fragen, ohne «U» …). Der runde Knopf neben
   dem Eingabefeld leuchtet, sobald es passt. *Ausprobieren: Tag 1 beenden, Tag 2 starten.*
 - **🎓 Fortbildungen** · nach jeder Schicht eine von drei Karten (16 insgesamt), jede mit einem Haken. Das Team stimmt in der
   Bewertung oder im Shop ab. Gemessen: Keine Karte ist übermächtig (0,65 bis 0,87 der Quote, ohne Karte 0,71).
@@ -147,6 +150,13 @@ es, ohne etwas zu lesen?
 - **👑 Zwei neue Grosskunden** · Im Finale rufen jetzt sechs verschiedene an. Neu: Prudentia Flüster, Hüterin von neun Millionen
   Büchern (man muss «Psst» sagen), und Ulf der Unermessliche, ein Riese (man muss «Juhu» rufen). Mit je drei Launen, eigener
   Masche und Postkarte. *Im Finale: Wer schreit bei Prudentia zuerst?*
+- **Runde nach 55:** Zufallsspieler durch alle neuen Sachen (Werbespot, Blitz mit 2700 Antworten und 1500 Rückkehrern,
+  Kleiderschrank, neue Rollen): kein Absturz. Handy vierfach gebremst: überall 60 Bilder pro Sekunde. Woche gemessen: Zu zweit
+  ist es bis Tag 3 genau gleich schwer wie 2.5 (0,76 der Quote). Das Gehirn hielt «Bücher» für «buchen» und dachte, der Deal
+  komme zu früh; behoben.
+- **🔤 Fünf neue Mottos** · ABC-Tag, Rezept-Tag und Countdown-Tag spielt das ganze Team zusammen: Alle fünf Schritte gibt es
+  60 Bro-Bucks. Dazu der Papageien-Tag (ein Wort des Anrufers aufgreifen) und der Doppelt-doppelt-Tag. *Ab Tag 2, die Leiste über
+  dem Eingabefeld: Schafft ihr das ganze Alphabet?*
 
 ## Runden für Fehler, Tempo und Handy
 

@@ -402,11 +402,14 @@ verkaufen ist schwer (−15).
 **Tagesaufgabe:** Jeden Tag gibt es eine von 19 Zusatzaufgaben fürs Team, zum Beispiel «Hackt 3 Dateien» oder «Verkauft 2
 verschiedene Maschen». Der Bonus zählt zur Tagesquote.
 
-**🗓️ Motto des Tages:** Ab Tag 2 (und in der Schicht des Tages) gilt für die ganze Schicht eine von elf Regeln, die ändert,
+**🗓️ Motto des Tages:** Ab Tag 2 (und in der Schicht des Tages) gilt für die ganze Schicht eine von 16 Regeln, die ändert,
 *wie* man redet: reimen, nur Fragen stellen, höchstens fünf Wörter, ein Wort unterbringen, wie Piraten reden, ohne den
 Buchstaben U schreiben … Jeder Satz, der sich daran hält, bringt 3 bis 7 Vertrauen extra; derselbe Reim und dasselbe Tier
 zählen pro Gespräch nur einmal. Der runde Knopf neben dem Eingabefeld leuchtet schon beim Tippen auf, wenn es passt:
-Server und Browser benutzen dieselbe Prüfung (`shared/src/mottos.ts`).
+Server und Browser benutzen dieselbe Prüfung (`shared/src/mottos.ts`). An drei Tagen arbeitet das ganze Team zusammen: Am
+ABC-Tag beginnt jeder Satz mit dem nächsten Buchstaben, am Rezept-Tag müssen fünf Zutaten in die Sätze (Gespenster-Gulasch
+braucht Nebel und eine Socke), am Countdown-Tag wird jede Zahl kleiner als die letzte. Was einer sagt, führt der Nächste
+weiter, eine Leiste über dem Eingabefeld zeigt den Stand, und alle fünf Schritte gibt es 60 Bro-Bucks.
 
 **🎓 Fortbildungen:** Nach jeder Schicht (ausser bei der Schicht des Tages) stehen in der Bewertung drei von 16 Karten zur
 Wahl, zum Beispiel «Siegesrausch: Nach jedem Deal 30 Sekunden lang +3 pro Satz». Sie sind gratis und gelten bis zum Ende
@@ -682,7 +685,8 @@ Playwright-Tests, unter anderem:
 - **Stille Post:** Computer und Handy schreiben zwei Geschichten blind, hören zu, verteilen Herzen.
 - **Notdienst:** Computer und Handy reparieren zusammen Geräte, jedes der fünf Module wird wirklich bedient.
 - **Fortbildung:** Zwei Browser stimmen ab, die Karte gilt am nächsten Tag.
-- **Motto des Tages:** Der Knopf leuchtet beim Tippen, der Satz zählt, die Bewertung erwähnt es.
+- **Motto des Tages:** Der Knopf leuchtet beim Tippen, der Satz zählt, die Bewertung erwähnt es. Zu zweit kochen: Die Zutaten
+  liegen für alle im selben Topf, die letzte bringt die Prämie.
 - **Vulkan und Einrichtung:** Kaufen, aufstellen, fächeln, Ausbruch; am Handy während der Fasnacht.
 - **Duo und Umzug:** Handy und Computer führen denselben Anruf, Paul redet mit, und Bros Inc. zieht auf den Mond. Dabei
   dürfen in der Statistik keine Namen stehen.

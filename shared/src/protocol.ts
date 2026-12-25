@@ -887,6 +887,8 @@ export type GameEvent =
   | { kind: "paul"; text: string; amount: number }
   /** The word of the hour has been said. */
   | { kind: "word"; playerId: string; word: string; prize: number }
+  /** The whole team has finished five steps of the motto. */
+  | { kind: "motto"; text: string; prize: number }
   | { kind: "emote"; playerId: string; id: EmoteId }
   /** hit: both hands met; missed: Paul hit the lamp; otherwise it's only an offer. bonus: trust for all callers. */
   | { kind: "five"; playerId: string; to: string; hit: boolean; missed?: boolean; bonus: number }

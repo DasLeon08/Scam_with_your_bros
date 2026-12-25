@@ -147,9 +147,12 @@ import {
   isCourse,
   offerCourses,
   type CourseId,
+  MOTTO_TEAM,
   mottoCheck,
   mottoDef,
+  mottoNext,
   mottoText,
+  teamMotto,
   pickMotto,
   type Motto,
   FURNITURE,
@@ -615,6 +618,8 @@ export class GameEngine {
   private hotUntil = 0;
   private coldUntil = 0;
   private mottoHits = 0;
+  /** How often the whole team has finished five steps today. */
+  private mottoFull = 0;
   private startedAt = 0;
   private most = 0;
   private lastSeen = 0;
@@ -1390,7 +1395,7 @@ export class GameEngine {
 
   /** The first day has none: there is enough to learn. The shift of the day has the same one for everybody. */
   private pickMotto() {
-    this.mottoHits = 0;
+    this.mottoHits = this.mottoFull = 0;
     this.motto = null;
     if (this.daily) {
       const { motto, mottoPick } = this.daily;
@@ -1496,7 +1501,7 @@ export class GameEngine {
     if (this.mission) notes.unshift(this.mission.done ? `+ ${this.L("Tagesaufgabe geschafft", "Daily task done")}: +${this.mission.reward} Bro-Bucks` : `− ${this.L("Tagesaufgabe verpasst", "Daily task missed")}: ${this.missionTitle()}`);
     if (this.motto && this.mottoHits) {
       const { emoji, name } = mottoDef(this.motto.id);
-      notes.splice(1, 0, `+ ${emoji} ${name[this.lang]}: ${this.mottoHits}× ${this.L("eingehalten", "followed")}`);
+      notes.splice(1, 0, `+ ${emoji} ${name[this.lang]}: ${this.mottoHits}× ${this.L("eingehalten", "followed")}${this.mottoFull ? `, ${this.L("Prämie", "bonus")} +${this.mottoFull * MOTTO_TEAM.prize}` : ""}`);
     }
     const victim = rows.find((p) => p.stats.baited > 0);
     if (victim) notes.push(`− ${victim.name}: ${this.L("Bitte keine Katzen mehr abonnieren.", "No more cat subscriptions, please.")}`);
@@ -2128,10 +2133,21 @@ export class GameEngine {
       }
     }
     if (this.motto && !this.finale) {
-      const key = mottoCheck(this.motto, text, { lang: this.lang, caller: persona.name, used: call.mottoUsed });
+      const key = mottoCheck(this.motto, text, { lang: this.lang, caller: persona.name, used: call.mottoUsed, heard: call.messages.filter((m) => m.from === "caller").slice(-2).map((m) => m.text).join(" ") });
       if (key !== null) {
         const { emoji, name, trust } = mottoDef(this.motto.id);
-        if (key) call.mottoUsed.add(key);
+        if (teamMotto(this.motto.id)) {
+          const next = mottoNext(this.motto, key, this.lang);
+          if (next.full) {
+            this.mottoFull++;
+            this.bucks += MOTTO_TEAM.prize;
+            p.stats.bucks += MOTTO_TEAM.prize;
+            const done = { abc: this.L("fünf Buchstaben weiter", "five letters further"), recipe: `${this.motto.extra.split("|")[0]} ${this.L("ist fertig", "is ready")}`, count: this.L("Countdown geschafft, Start! 🚀", "Countdown finished, lift-off! 🚀") }[this.motto.id as "abc"];
+            this.systemChat(`${emoji} ${done} +${MOTTO_TEAM.prize} Bro-Bucks`);
+            this.event({ kind: "motto", text: `${emoji} ${done}`, prize: MOTTO_TEAM.prize });
+          }
+          this.motto = next.motto;
+        } else if (key) call.mottoUsed.add(key);
         this.mottoHits++;
         p.mottos++;
         delta += trust * (this.has("rhetoric") ? COURSE.rhetoric : 1);
