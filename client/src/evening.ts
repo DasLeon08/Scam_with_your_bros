@@ -2,6 +2,7 @@
 import { choiceCost, curioOf, dayKind, dayName, weekday, effectChips, eveningMoney, eveningOf, eveningText, type ClientMsg, type Effect, type PlayerView, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { drawing } from "./office";
 import { parcelMid, parcelMove, parcelScene } from "./parcel";
 import { sfx } from "./sound";
@@ -90,7 +91,7 @@ export function mountEvening(d: EveningDeps) {
     d.tickTimers();
   };
   const top = (s: RoomState, title: string) =>
-    (d.stage.querySelector("#ev-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>${title}</h2><span class="chip">${L("Tag", "Day")} ${s.day}</span>
+    (d.stage.querySelector("#ev-top")!.innerHTML = `${brand()}<h2>${title}</h2><span class="chip">${L("Tag", "Day")} ${s.day}</span>
         <span class="chip sw-time">⏱ <span data-ends="${s.evening!.endsAt}"></span></span><span class="wallet">💰 ${s.wallet} BB</span>${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`);
 
   return {

@@ -5,6 +5,7 @@ import {
 } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 import { hush, speak } from "./voice";
 
@@ -682,7 +683,7 @@ export function mountFlight(d: FlightDeps) {
       sfx.cash();
     }
     stageWas = `${x.stage}${x.seed}`;
-    $("#fl-top").innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🐦 ${L("Gudruns Flugstunde", "Gudrun's Flying Lesson")}</h2><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-fl="stop">${L("Beenden", "End")}</button>` : ""}`;
+    $("#fl-top").innerHTML = `${brand()}<h2>🐦 ${L("Gudruns Flugstunde", "Gudrun's Flying Lesson")}</h2><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-fl="stop">${L("Beenden", "End")}</button>` : ""}`;
     $("#fl-left").innerHTML = `<div class="pa-gudrun">${art.pigeon}</div><p class="bubble">${qu(L("Gurr. Ich habe Flugangst. Aber nur, wenn IHR fliegt.", "Coo. I'm afraid of flying. But only when YOU do it."))}</p>
       <ul class="fl-how"><li>↖️ ${L("Linker Flügel: links hoch", "Left wing: up and left")}</li><li>↗️ ${L("Rechter Flügel: rechts hoch", "Right wing: up and right")}</li><li>⌨️ ${L("Pfeiltasten oder tippen", "Arrow keys or tap")}</li></ul>
       <div class="fl-ladder">${[...ZONES].reverse().map((z) => `<div data-from="${z.from}"><span>${z.emoji}</span><b>${esc(z.name[uiLang()])}</b><small>${z.from ? `${z.from} m` : ""}</small></div>`).join("")}${d.record() ? `<p>🏆 ${L("Dein Rekord", "Your record")}: ${d.record()} m</p>` : ""}</div>`;

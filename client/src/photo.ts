@@ -2,6 +2,7 @@
 import { BOMBS, BRANCHES, PHOTO, POSES, PROPS, poseOf, propOf, type BombId, type BranchId, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, uiLang } from "./i18n";
+import { logoSvg } from "./logo";
 import { sfx } from "./sound";
 
 const W = 1120;
@@ -91,7 +92,9 @@ async function develop(s: RoomState, shot: Shot): Promise<Blob> {
   c.strokeRect(40, 40, W, H);
   c.fillStyle = INK;
   c.font = "52px Lilita, sans-serif";
-  c.fillText(caption(s), 44, H + 108);
+  const logo = logoSvg(s.logo, 120);
+  if (logo) { c.imageSmoothingEnabled = false; c.drawImage(await load(logo), 44, H + 58, 60, 60); }
+  c.fillText(caption(s), logo ? 118 : 44, H + 108);
   c.textAlign = "right";
   c.font = "34px Lilita, sans-serif";
   c.fillStyle = "#1f7a6d";

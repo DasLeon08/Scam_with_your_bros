@@ -53,7 +53,7 @@ button.chip.on { background: var(--mustard); }
 
 /* ---------- top bar ---------- */
 .top { position: absolute; left: 16px; right: 16px; top: 12px; height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 16px; }
-.logo-s { font-family: "Lilita"; font-size: 26px; line-height: .9; }
+.logo-s { font-family: "Lilita"; font-size: 26px; line-height: .9; display: flex; align-items: center; gap: 8px; } .logo-s .pix { flex: none; }
 .logo-s small { display: block; font-family: "Nunito"; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: var(--teal); }
 .clock { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .clock b { font-family: "Lilita"; font-size: 26px; font-weight: 400; }
@@ -85,7 +85,7 @@ button.chip.on { background: var(--mustard); }
 /* ---------- lobby ---------- */
 .lobby { position: absolute; inset: 24px 40px; display: grid; grid-template-columns: 420px 1fr; grid-template-rows: 100%; gap: 28px; }
 .lobby > .panel { min-height: 0; overflow: hidden; }
-.codebox { padding: 20px 26px; display: flex; flex-direction: column; gap: 10px; }
+.codebox { padding: 15px 26px 13px; display: flex; flex-direction: column; gap: 9px; }
 .code-big { font-family: "Lilita"; font-size: 66px; letter-spacing: 10px; text-align: center; background: var(--ink); color: var(--mustard); border-radius: 14px; padding: 6px 0; text-shadow: 4px 4px 0 var(--pink); user-select: all; }
 .players { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
 .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -2489,3 +2489,11 @@ button.room-sign { padding: 5px 11px; bottom: -16px; font-family: inherit; color
 .thing.t-visitor { flex: 0 0 84px; position: relative; } .thing.t-visitor svg { max-height: 80px; } .thing.t-visitor.wants::after { content: "💬"; position: absolute; right: -2px; top: -6px; font: 19px/1 system-ui; animation: bob 1.4s ease-in-out infinite; } .phone .thing.t-visitor { flex-basis: 68px; }
 .chip.visit-chip { background: #ffd9c2; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px; min-height: 30px; } .phone .chip.visit-chip { min-height: 38px; } .bubble-say { z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .thing.t-visitor.wants::after { animation: none; } }
+
+/* ---------------- the company logo ---------------- */
+.pix { vertical-align: middle; } .pix.stolen { transform: scaleX(-1) rotate(7deg); filter: hue-rotate(160deg) saturate(.7); } .logo-btn { display: inline-flex; align-items: center; gap: 6px; } .room-sign .pix { margin: -4px 5px -2px 0; } .fax-head .pix { margin: -5px 2px -3px 0; }
+.modal.logo-modal { width: 860px; padding: 16px 22px 18px; gap: 12px; } .logo-modal .row { gap: 12px; } .lg-main { display: grid; grid-template-columns: 448px 1fr; gap: 20px; align-items: start; } #lg-grid { width: 100%; aspect-ratio: 1; border: 4px solid var(--ink); border-radius: 12px; cursor: crosshair; touch-action: none; display: block; image-rendering: pixelated; }
+.lg-side { display: grid; gap: 13px; min-width: 0; } .lg-paints { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; } .lg-paints button { aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 10px; cursor: pointer; padding: 0; } .lg-paints button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); } .lg-tools { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; } .lg-tools .btn { padding: 6px 4px; font-size: 13.5px; } .lg-tools .btn.on { background: var(--mustard); } .lg-tools .btn[disabled] { opacity: .45; } .lg-label { font-weight: 800; font-size: 13px; margin-bottom: -8px; }
+.lg-stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .lg-stamps button { border: 3px solid var(--ink); border-radius: 10px; background: #fff; padding: 4px; cursor: pointer; line-height: 0; display: grid; place-items: center; } .lg-stamps svg { width: 100%; height: auto; max-width: 44px; } .lg-preview { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; } .lg-preview > div { display: flex; align-items: center; gap: 9px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 10px; font: 400 17px/1.05 "Lilita", system-ui, sans-serif; min-width: 0; } .lg-preview .copy { background: #ece5d6; border-style: dashed; font-size: 14px; } .lg-preview small { display: block; font: 700 11.5px/1.2 "Nunito", system-ui, sans-serif; font-style: italic; } .lg-preview p { margin: 0; grid-column: 1 / -1; font-weight: 700; font-size: 14px; color: var(--muted); } .lg-preview .pix { width: 40px; height: 40px; flex: none; }
+.phone .modal.logo-modal { width: calc(100% - 12px); padding: 10px; } .phone .logo-modal h2 { font-size: 19px; } .phone .logo-modal .row .hint { display: none; } .phone .logo-modal .lbl { display: none; } .phone .lg-main { grid-template-columns: 1fr; gap: 10px; } .phone #lg-grid { max-width: 340px; margin: 0 auto; } .phone .lg-side { gap: 9px; } .phone .lg-paints { grid-template-columns: repeat(13, 1fr); gap: 3px; } .phone .lg-paints button { border-width: 2px; border-radius: 7px; aspect-ratio: .8; } .phone .lg-tools .btn { font-size: 12.5px; }
+.wide .modal.logo-modal { width: 720px; padding: 8px 12px; } .wide .lg-main { grid-template-columns: 318px 1fr; gap: 12px; } .wide .lg-paints { grid-template-columns: repeat(7, 1fr); } .wide .lg-paints button { aspect-ratio: 1.35; } .wide .lg-side { gap: 6px; } .wide .lg-stamps svg { max-width: 30px; } .wide .lg-label { display: none; }

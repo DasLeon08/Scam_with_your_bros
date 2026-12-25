@@ -632,6 +632,8 @@ export interface RoomState {
   /** The competition: what they have earned today. */
   rival: { bucks: number } | null;
   duel: Duel;
+  /** 16 × 16 pixels (see logo.ts). */
+  logo: string;
   /** Somebody sits in the armchair today. */
   visitor: VisitView | null;
   /** The break room: the streak of paper balls. */
@@ -829,6 +831,8 @@ export type ClientMsg =
   | { t: "paul"; id: string }
   | { t: "evening"; do: "vote"; choice: number }
   | { t: "evening"; do: "go" }
+  /** Paint pixels of the company logo. */
+  | { t: "logo"; px: number[] }
   /** The break room: a paper ball, in or not. */
   | { t: "toss"; hit: boolean }
   /** The parcel: examine it, cross something out, or say what it is. */

@@ -8,7 +8,6 @@ Render startet nur bei `main`. Jedes Feature ist ein eigener Commit und lässt s
 Massstab: Macht es Spass, wenn man alleine oder zu zweit ist? Spielt sich die nächste Schicht dadurch anders? Versteht man
 es, ohne etwas zu lesen?
 
-51. **🖌️ Euer Firmenlogo:** Alle malen gleichzeitig auf ein kleines Pixelbild, danach hängt es im Büro und auf dem Teamfoto.
 52. **🙈 Streichanrufe:** Kinder rufen an und fragen nach Herrn Lich, Vorname Fröh. Wer ernst bleibt, gewinnt.
 48. **🎬 Der Werbespot:** Star, Ort und Slogan aussuchen, den Spot anschauen, und am nächsten Tag sprechen Anrufer darüber.
 42. **🪑 Stuhlrennen gegen Bruno:** Auf Bürostühlen durch den Gang, im Wechsel abstossen.
@@ -127,6 +126,8 @@ es, ohne etwas zu lesen?
   gemeinsame Serie fürs Team, und jeder Treffer macht den nächsten Wurf seltsamer. *In der Lobby auf «🗑️ Pause» tippen.*
 - **🛋️ Besuch im Büro** · wer zufrieden war, kommt ab Tag 3 vorbei, sitzt im Sessel, hilft eine Schicht lang und erzählt drei
   Dinge, wenn man ihn antippt. 20 Gäste. *Hör dir an, was Viktor Vesper über Kakao sagt.*
+- **🖌️ Euer Firmenlogo** · in der Lobby oben. Alle malen gleichzeitig auf 16 × 16 Pixeln, oder ihr nehmt eine Vorlage. Es
+  hängt überall, und die Konkurrenz klaut es. *Malt etwas und schaut am dritten Abend auf Siggis Fax.*
 
 ## Runden für Fehler, Tempo und Handy
 
@@ -166,6 +167,9 @@ es, ohne etwas zu lesen?
    Beschreibung. Ich habe daran nichts geändert.
 3. **Ist Gudruns Flug zu schwer oder zu leicht?** Meine Testpiloten kommen auf 170 bis 560 Meter, echte Hände kann ich nicht
    simulieren. Angenommen habe ich 75 Sekunden und den Mond ab 360 Metern. Alles steht oben in `shared/src/flight.ts`.
+4. **Ist eine freie Malfläche für dich in Ordnung?** Beim Firmenlogo kann man malen, was man will. Angenommen habe ich: Ja, denn
+   man sieht es nur im eigenen Raum, in den man nur mit dem Code kommt. Wenn nicht: In `client/src/logo.ts` reicht es, die
+   Vorlagen stehen zu lassen und die Malfläche zu sperren.
 
 ## Probleme
 

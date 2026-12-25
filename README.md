@@ -265,6 +265,12 @@ Fund liegt die nächste irgendwo. Räume, Hinweise und der Rätselmacher: `share
 Haken. Alles, was Bruno im Spiel sonst brüllt, kommt automatisch in ihrer Sprechweise heraus («Piep. Gar nichts. Akku bei 12
 Prozent.»), auch in der Bewertung. Ist ein Bro der Chef, fällt die Vertretung aus. Alles dazu: `shared/src/standins.ts`.
 
+**🖌️ Euer Firmenlogo.** In der Lobby, nach der Schicht und im Shop malen alle gleichzeitig auf ein Bild von 16 × 16 Pixeln: Stift,
+Füllen, Radierer, Spiegeln, Zurück und sechs Vorlagen für alle, die nicht malen können. Das Logo hängt oben links neben «Bros
+Inc.», am Büroschild und auf dem Teamfoto, und Schwipp & Schwager haben es auf ihrem Fax: spiegelverkehrt, schief und in anderen
+Farben. Gespeichert wird es im Spielstand und im eigenen Browser (für den nächsten Raum). Es ist nur im privaten Raum zu sehen.
+Farben und Vorlagen: `shared/src/logo.ts`, die Malfläche: `client/src/logo.ts`.
+
 **🛋️ Besuch im Büro.** Wer nach einem Deal zufrieden war, kommt ab Tag 3 manchmal vorbei und sitzt eine Schicht lang im
 Sessel (und ruft dann nicht an). Alle 20 Stammanrufer helfen auf ihre Art: Lotte verteilt Kekse (+4 Vertrauen), Ronny hält die
 Telefonleitung fest, Gundula Buh schwebt durch Firewalls. Wer den Besuch zwischendurch antippt, hört drei Sätze, die man am
@@ -607,6 +613,7 @@ Playwright-Tests, unter anderem:
 - **Drei Browser mit Maulwurf:** Ein Anruf wird weiterverbunden, der Maulwurf stört, das Team stimmt ab und enttarnt ihn.
 - **Rollentausch auf Englisch:** Drei Browser spielen eine ganze Runde bis zum Siegertreppchen.
 - **Ein Bro ist der Chef:** Drei Browser, der Chef am Handy: Kaffee, Brüllen, Mithören und die Bewertung.
+- **Firmenlogo:** Zu zweit malen, einen Strich zurück, eine Vorlage, und es hängt überall, auch bei der Konkurrenz.
 - **Besuch im Büro:** Oma Lotte sitzt im Sessel, erzählt zwei Bros drei Dinge und lässt ein Geschenk da.
 - **Der Pausenraum:** Treffen, daneben werfen, der andere sieht die Serie, und bei Schichtbeginn geht der Raum zu.
 - **Schwipp & Schwager:** Ein Anrufer wird abgeworben und zurückgeschnappt, das Fax am Abend, der Pokal im Regal.

@@ -5,6 +5,7 @@ import {
 } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 import { INK, S } from "./svg";
 import { hush, speak } from "./voice";
@@ -258,7 +259,7 @@ export function mountRepair(d: RepairDeps) {
     if (x.line !== last.line && x.stage !== "end") speak(x.personaId, x.line, state.lang);
     last = { stage: x.stage, round: x.round, strikes: x.strikes, solved, line: x.line };
 
-    put("#rp-top", `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🧰 ${L("Notdienst", "Emergency Service")}</h2>${x.stage === "end" ? "" : `<span class="chip">${L("Einsatz", "Job")} ${x.round}/${x.rounds}</span>`}${
+    put("#rp-top", `${brand()}<h2>🧰 ${L("Notdienst", "Emergency Service")}</h2>${x.stage === "end" ? "" : `<span class="chip">${L("Einsatz", "Job")} ${x.round}/${x.rounds}</span>`}${
       fixing ? `<span class="chip rp-clock">⏱ <span data-ends="${x.endsAt}"></span></span><span class="chip strikes" title="${L(`Fehler: Nach ${REPAIR.strikes} ist Schluss, jeder kostet ${REPAIR.penalty} Sekunden`, `Mistakes: ${REPAIR.strikes} and it's over, each one costs ${REPAIR.penalty} seconds`)}">${"💥".repeat(x.strikes)}${"⚪".repeat(REPAIR.strikes - x.strikes)}</span>` : ""
     }<span class="roomchip" style="margin-left:auto">${esc(state.code)}</span>${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-rp="stop">${L("🏁 Beenden", "🏁 Finish")}</button>` : ""}${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Verlassen", "Leave")}" aria-label="${L("Verlassen", "Leave")}">🚪</button>`);
     put("#rp-left", x.stage === "end"

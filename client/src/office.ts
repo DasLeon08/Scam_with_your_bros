@@ -5,6 +5,7 @@ import { decorStyle, windowOf } from "./decor";
 import { drawProject } from "./project";
 import { nest } from "./pets";
 import { L, uiLang } from "./i18n";
+import { logoSvg } from "./logo";
 
 /** Where things stand; the rest is in the shop's order. */
 const FLOOR = ["printer", "coffee", "dog", "carpet", "tube", "files", "snacks", "dining", "fan", "icecream", "generator", "antenna", "anchor", "boots", "scheme_gnome", "scheme_vacuum", "scheme_shadow", "scheme_stairs", "scheme_monday"];
@@ -70,7 +71,7 @@ export const drawing = (id: string): string => (id === "pigeon" ? art.pigeon : i
 const title = (id: string, name: (id: string) => string) => (id === "pigeon" ? L("Taube Gudrun", "Gudrun the pigeon") : id === "printer" ? L("Der Drucker", "The printer") : id === "cup" ? L("Der Wanderpokal", "The challenge cup") : id === "project" ? L("Euer Grossprojekt", "Your big project") : name(id));
 
 /** Changes only when something moves in or out, or somebody starts doing something else. */
-export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.duel.cup, s.visitor?.id, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
+export const officeKey = (s: RoomState) => [L("de", "en"), s.branch, s.duel.cup, s.logo, s.visitor?.id, JSON.stringify(s.decor), s.project, JSON.stringify([s.built, s.nest, s.hunt?.clues.length, s.hunt?.won]), s.owned.join(), s.cabinet.map((x) => x.id).join(), s.wish, s.day, s.season, s.happening?.id, s.intern ? 1 : 0, ...s.players.map((p) => `${p.id}${p.connected}${p.hat}${mood(s, p.id)}`)].join("|");
 
 const mood = (s: RoomState, id: string) =>
   s.chief?.playerId === id ? "👔" : s.calls.some((c) => !c.ended && (c.playerId === id || c.duo?.id === id) && !s.hacks.some((h) => h.playerId === id && !h.result)) ? "☎️" : s.hacks.some((h) => h.playerId === id && !h.result) ? "💻" : "☕";
@@ -99,7 +100,7 @@ export function office(s: RoomState, name: (id: string) => string, me = ""): str
   const shelves = rows(SHELF, 9);
   const floors = rows(FLOOR, 6);
   const mine = s.branch === "office";
-  const sign = `<${mine ? `button type="button" data-act="decor" title="${L("Renovieren", "Redecorate")}"` : "span"} class="room-sign">${mine ? "🎨 " : ""}${mine ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length - (s.duel.cup === "us" ? 1 : 0)}/${sold}</${mine ? "button" : "span"}>`;
+  const sign = `<${mine ? `button type="button" data-act="decor" title="${L("Renovieren", "Redecorate")}"` : "span"} class="room-sign">${logoSvg(s.logo, 18)}${mine ? "🎨 " : ""}${mine ? L("Euer Büro", "Your office") : `${BRANCHES[s.branch].emoji} ${BRANCHES[s.branch].name[uiLang()]}`} · 🛒 ${have.length - OFFICE_BASICS.length - (s.duel.cup === "us" ? 1 : 0)}/${sold}</${mine ? "button" : "span"}>`;
   return `<div style="${mine ? decorStyle(s.decor) : ""}" class="room b-${s.branch} ${mine ? "own" : ""} ${s.happening ? `ev-${s.happening.id}` : ""} ${s.happening?.id === "blackout" ? "dark" : ""}">
     ${mine ? `<i class="garland"></i>` : ""}${site}${shelves.map((ids, i) => `<div class="shelf">${row(ids)}${i === shelves.length - 1 ? sign : ""}</div>`).join("")}${floors.map((ids, i) => `<div class="floor">${i < floors.length - 1 ? row(ids) : `${chair}${row(ids.slice(0, 2))}<span class="desks">${bros.join("")}</span>${row(ids.slice(2))}${nest(s)}${s.hunt && !s.hunt.won ? `<button class="thing t-map" data-act="map" title="${L("Die Schatzkarte", "The treasure map")}" aria-label="${L("Die Schatzkarte", "The treasure map")}"><span>🗺️</span><i>${s.hunt.clues.length}/4</i></button>` : ""}`}</div>`).join("")}</div>${vitrine(s)}`;
 }

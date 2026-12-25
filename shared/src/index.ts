@@ -55,6 +55,7 @@ export * from "./parcel";
 export * from "./rival";
 export * from "./toss";
 export * from "./visitors";
+export * from "./logo";
 export { CLUES, HUNT, ROOMS, TRAITS, bury, chestOf, clueOf, left as roomsLeft, roomOf, type Clue, type HuntView, type Room, type Trait } from "./treasure";
 export * from "./week";
 export * from "./hackgames";

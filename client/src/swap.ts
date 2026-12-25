@@ -3,6 +3,7 @@ import { SWAP, quirkById, type ClientMsg, type Pack, type PlayerView, type RoomS
 import * as art from "./art";
 import type { Reward } from "./career";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 import { hush, speak } from "./voice";
 
@@ -188,7 +189,7 @@ export function mountSwap(d: SwapDeps) {
     const card = d.card();
     const caller = player(v.callerId);
     const key = `${v.stage}:${v.round}:${v.question}:${isCaller()}:${v.stage === "card" ? (card?.options.length ?? 0) : ""}:${v.stage === "end" ? state.hostId : ""}`;
-    $("#sw-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🎭 ${L("Rollentausch", "Role swap")}</h2>${
+    $("#sw-top")!.innerHTML = `${brand()}<h2>🎭 ${L("Rollentausch", "Role swap")}</h2>${
       v.stage === "end" ? "" : `<span class="chip">${L("Runde", "Round")} ${v.round}/${v.rounds}</span>${v.question && v.stage !== "guess" && v.stage !== "score" ? `<span class="chip">${L("Frage", "Question")} ${v.question}/${v.questions}</span>` : ""}<span class="chip on" style="font-size:16px">⏱ <span data-ends="${v.endsAt}"></span></span>`
     }<span class="roomchip" style="margin-left:auto">${esc(state.code)}</span>${isHost() && v.stage !== "end" ? `<button class="btn xs ghost" data-sw="stop">${L("🏁 Beenden", "🏁 Finish")}</button>` : ""}<button class="btn xs ghost" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
 

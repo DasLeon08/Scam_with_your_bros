@@ -1,4 +1,7 @@
 import {
+  NO_LOGO,
+  cleanLogo,
+  paintLogo,
   VISIT,
   VISITORS,
   VISIT_PERKS,
@@ -521,6 +524,7 @@ export class GameEngine {
   /** The competition across the street: their money, their next deals, whom they are ringing up. */
   private rival: { bucks: number; deals: { at: number; amount: number }[]; tries: number[]; ahead: boolean; saidAt: number } | null = null;
   private duel: Duel = noDuel();
+  private logo = NO_LOGO;
   /** Who sits in the armchair today, and who has been there lately. */
   private visit: VisitView | null = null;
   private visits: string[] = [];
@@ -1162,6 +1166,15 @@ export class GameEngine {
         if (msg.do === "vote") this.voteEvening(p, msg.choice);
         else if (msg.do === "go" && host && this.phase === "evening" && this.evening?.stage === "result") this.afterEvening();
         break;
+      case "logo": {
+        if (this.phase === "day") break; // nobody paints at work
+        const next = paintLogo(this.logo, msg.px);
+        if (next !== this.logo) {
+          this.logo = next;
+          this.touch();
+        }
+        break;
+      }
       case "toss":
         this.onToss(p, msg.hit === true);
         break;
@@ -2874,6 +2887,7 @@ export class GameEngine {
       evenings: this.evenings,
       paul: this.talents,
       duel: this.duel,
+      logo: this.logo,
       rita: this.ritaWeek,
       jingle: this.jingle,
       decor: this.decor,
@@ -2913,6 +2927,7 @@ export class GameEngine {
     this.cabinet = s.cabinet;
     this.evenings = s.evenings;
     this.duel = cleanDuel(s.duel);
+    if (cleanLogo(s.logo) !== NO_LOGO) this.logo = cleanLogo(s.logo);
     this.talents = s.paul;
     this.ritaWeek = s.rita;
     this.jingle = s.jingle;
@@ -5078,6 +5093,7 @@ export class GameEngine {
       queue: this.queue,
       rival: this.rival && this.phase === "day" && !this.finale ? { bucks: this.rival.bucks } : null,
       duel: this.duel,
+      logo: this.logo,
       visitor: this.phase === "day" && !this.finale ? this.visit : null,
       toss: this.toss,
       redButton: this.red && this.phase === "day" && !this.finale ? { stake: this.red.stake, line: this.red.line, tier: this.red.tier, pressed: this.red.pressed } : null,

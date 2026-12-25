@@ -1,5 +1,8 @@
 import "./style.css";
 import {
+  NO_LOGO,
+  paintAt,
+  pixel,
   VISIT_PERKS,
   visitorOf,
   twistOf,
@@ -113,7 +116,7 @@ import {
   type SwapCard,
 } from "@bros/shared";
 import * as art from "./art";
-import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, xpForSong, xpForEscape, myMail, newMail, readMail, decorate, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
+import { XP_CHIEF, XP_DAILY, XP_FINALE, XP_MOLE, career, convinced, flew, xpForFlight, xpForSong, xpForEscape, myMail, newMail, readMail, keepLogo, decorate, dailyDone, earn, exposedBaiter, foundIntel, invented, level, levelInfo, meetMates, progress, storiesEnded, streak, unlocked, wear, weekAdd, weekScore, wornHat, xpForDay, xpForPost, xpForRepair, xpForSwap, type Reward, pin, wallSeen, watchEvent, watchNothing, watchState, wornPin } from "./career";
 import { place, showFeedback, watchCrashes } from "./feedback";
 import { L, qu, setUiLang, uiLang } from "./i18n";
 import { Connection, createRoom, inToki, lastRoom, linkCode, onTokiHost, onTokiName, tellToki, tokiScore, wakeServer, type Profile } from "./net";
@@ -132,6 +135,7 @@ import { mountPaper } from "./paper";
 import { flightBeat, mountFlight } from "./flight";
 import { heardSinging, mountSing } from "./karaoke";
 import { faxHtml, poachChip, rivalPin, rivalText } from "./rival";
+import { brand, logoSvg, mountLogo, setLogo } from "./logo";
 import { mountToss } from "./toss";
 import { mountEscape } from "./escape";
 import { cardFront, mailHtml } from "./postcard";
@@ -403,6 +407,7 @@ function join(code: string) {
       render();
       bringBack(state);
       if (state.phase === "lobby" && state.hostId === you && !state.game && !state.resume && JSON.stringify(state.decor) === JSON.stringify(PLAIN_DECOR) && JSON.stringify(career.decor) !== JSON.stringify(PLAIN_DECOR)) send({ t: "decor", decor: career.decor });
+      if (state.phase === "lobby" && state.hostId === you && !state.game && !state.resume && state.logo === NO_LOGO && career.logo !== NO_LOGO) send({ t: "logo", px: [...career.logo].map((_, i) => pixel(i, paintAt(career.logo, i))) });
       if (wantsDaily && state.phase === "lobby") send({ t: "settings", mode: "daily" });
       wantsDaily = false;
       // somebody's very first shift: gently
@@ -804,6 +809,7 @@ function render(again = false) {
   const festive = S ? S.season : seasonOf(new Date());
   art.setFestive(festive);
   art.setStandin(S?.standin ?? "");
+  setLogo(S?.logo ?? NO_LOGO);
   if (again || screen?.key !== key) {
     stage.innerHTML = "";
     stage.dataset.screen = key;
@@ -813,6 +819,7 @@ function render(again = false) {
   }
   screen.update();
   if ($(".photo-modal")) booth?.update();
+  if (painter) S!.phase === "day" ? painter.close() : painter.update();
   if (breakRoom) S!.phase === "lobby" || S!.phase === "shop" || S!.phase === "review" ? breakRoom.update() : breakRoom.close();
   if ($(".hunt") && S) drawMap($("#overlay")!, S, isHost(), esc);
   // the quiz lies on top for everybody, until they close it
@@ -1036,7 +1043,7 @@ function mountLobby(): Mounted {
   stage.innerHTML = `
   <section class="screen lobby">
     <div class="panel codebox">
-      <div class="row"><h2 style="font-size:30px">${L("Dein Raum", "Your room")}</h2><span class="chip" style="margin-left:auto">${L("🧠 Schlaue Anrufer", "🧠 Smart callers")}</span></div>
+      <div class="row"><h2 style="font-size:30px">${L("Dein Raum", "Your room")}</h2><button class="btn ghost xs logo-btn" style="margin-left:auto" data-act="logo" id="logo-btn"></button></div>
       <div class="code-big" id="code-big"></div>
       <div class="row tools"><button class="btn ghost sm" data-act="copy">${L("📋 Kopieren", "📋 Copy")}</button><button class="btn ghost sm" data-act="career" title="${L("Karriere", "Career")}" aria-label="${L("Karriere", "Career")}">⭐ ${level()}</button><button class="btn ghost sm" data-act="tutorial" title="${L("So geht's", "How to play")}">❓</button><button class="btn ghost sm" data-act="feedback" title="Feedback" aria-label="Feedback">💬</button>${soundButton("sm")}<button class="btn ghost sm" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button></div>
       <p class="hint">${inToki ? L("Teile den Code oder nutze «Invite friends» auf Toki. ", "Share the code or use “Invite friends” on Toki. ") : ""}${L("Freunde treten nur mit diesem Code bei. Es gibt keine öffentlichen Räume und kein Matchmaking.", "Friends join with this code only. There are no public rooms and no matchmaking.")}</p>
@@ -1055,6 +1062,7 @@ function mountLobby(): Mounted {
     update() {
       const s = S!;
       $("#code-big")!.textContent = s.code;
+      put($("#logo-btn")!, `${s.logo === NO_LOGO ? "🖌️" : logoSvg(s.logo, 26)} ${L("Firmenlogo", "Company logo")}`);
       const online = s.players.filter((p) => p.connected);
       $("#count")!.textContent = `${online.length} / ${RULES.maxPlayers}`;
       const cards = online.map(
@@ -1214,7 +1222,7 @@ function mountDay(): Mounted {
 
       // top bar
       put($("#top")!, `
-        <div class="logo-s">Bros Inc.<small>CALLCENTER</small></div>
+        ${brand()}
         ${s.finale ? finaleBar(s.finale) : `<div class="clock"><span style="font-size:24px">🕑</span><b>${s.branch === "office" ? "" : `<span title="${esc(BRANCHES[s.branch].rule[uiLang()])}">${BRANCHES[s.branch].emoji}</span> `}${todayKind() ? `<span title="${esc(dayName(todayKind()!, s.day, uiLang()))}">${todayKind()!.emoji}</span> ` : ""}${L("Tag", "Day")} ${s.day} · <span data-clock></span></b></div>
         <div class="quota"><span class="display" style="font-size:18px">${L("Quote", "Quota")}</span>
           <div class="bar"><i style="width:${Math.min(100, (s.bucks / s.quota) * 100)}%; background:${s.bucks >= s.quota ? "var(--mustard)" : "var(--mint)"}"></i><span>${s.bucks} / ${s.quota}${s.rival && phone ? " BB" : " Bro-Bucks"}${s.bucks >= s.quota ? " ✔" : ""}${rivalText(s)}</span>${rivalPin(s)}</div></div>`}
@@ -2353,7 +2361,7 @@ function mountReview(): Mounted {
       $("#speech")!.textContent = qu(r.line);
       $(".boss-portrait")!.innerHTML = r.chief && player(r.chief.playerId) ? art.bro(player(r.chief.playerId)!.color, player(r.chief.playerId)!.hair, 400, "mustache") : art.bossBig();
       $(".boss-l")!.classList.toggle("faxed", !!r.rival);
-      put($("#rv-fax")!, r.rival ? faxHtml(r.rival, r.bucks, esc) : "");
+      put($("#rv-fax")!, r.rival ? faxHtml(r.rival, r.bucks, S!.logo, esc) : "");
       put($("#my-career")!, mine ? careerStrip(earn(r.daily ? `daily:${r.daily.date}` : dayKey(), xpForDay(mine.stats, r.stars, S!.mission?.done ?? false) + moleXp() + chiefXp() + (r.daily ? XP_DAILY : 0), false, deeds())) : "");
       put($("#report")!, `
         <div class="row" style="gap:16px">
@@ -2451,6 +2459,13 @@ function visitChip() {
   if (!x) return "";
   const perk = VISIT_PERKS[x.perk];
   return `<button type="button" class="chip visit-chip" data-act="poke" data-v="visitor" title="${esc(`${world().persona(x.id)!.name} ${x.how[uiLang()]}. ${perk.text[uiLang()]}`)}">🛋️ ${esc(first(world().persona(x.id)!.name))} ${perk.emoji} ${perk.short}</button>`;
+}
+let painter: ReturnType<typeof mountLogo> | null = null;
+function openPainter() {
+  const box = $("#overlay");
+  if (!box || !S) return;
+  painter?.close();
+  painter = mountLogo(box, { logo: () => S!.logo, send: (px) => send({ t: "logo", px }), esc, keep: keepLogo }, () => (painter = null));
 }
 let breakRoom: ReturnType<typeof mountToss> | null = null;
 function openBreakRoom() {
@@ -2806,6 +2821,12 @@ stage.addEventListener("click", async (e) => {
     case "quizclose":
       quizClosed = `${S?.code}:${S?.day}`;
       $("#overlay")!.innerHTML = "";
+      break;
+    case "logo":
+      openPainter();
+      break;
+    case "logoclose":
+      painter?.close();
       break;
     case "toss":
       openBreakRoom();

@@ -2,6 +2,7 @@
 import { GAPS, articleOf, pieces, type BestLine, type ClientMsg, type PaperView, type PaperWord, type PlayerView, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 import { hush, speak } from "./voice";
 
@@ -127,7 +128,7 @@ export function mountPaper(d: PaperDeps) {
     const s = d.state();
     const mine = x.desks.find((k) => k.playerId === d.me());
     const now = x.articles.at(-1);
-    $("#pa-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🗞️ ${L("Abendzeitung", "Evening Paper")}</h2>${x.stage === "end" ? "" : `<span class="chip">${L("Artikel", "Article")} ${x.round + 1}/${x.rounds}</span>`}${x.stage === "write" ? `<span class="chip rp-clock">⏱ <span data-ends="${x.endsAt}"></span></span>` : ""}<span class="roomchip" style="margin-left:auto">${esc(s.code)}</span>${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-pa="stop">${L("🏁 Beenden", "🏁 Finish")}</button>` : ""}${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
+    $("#pa-top")!.innerHTML = `${brand()}<h2>🗞️ ${L("Abendzeitung", "Evening Paper")}</h2>${x.stage === "end" ? "" : `<span class="chip">${L("Artikel", "Article")} ${x.round + 1}/${x.rounds}</span>`}${x.stage === "write" ? `<span class="chip rp-clock">⏱ <span data-ends="${x.endsAt}"></span></span>` : ""}<span class="roomchip" style="margin-left:auto">${esc(s.code)}</span>${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-pa="stop">${L("🏁 Beenden", "🏁 Finish")}</button>` : ""}${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Raum verlassen", "Leave room")}">🚪</button>`;
     const key = `${x.stage === "heart" ? "read" : x.stage}:${x.round}:${mine ? (mine.done ? "done" : "open") : ""}:${x.stage === "end" ? s.hostId : ""}`;
     if (key !== midKey) {
       const [stage, round] = midKey.split(":");

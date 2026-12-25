@@ -2,6 +2,7 @@
 import { INGREDIENTS, POST_STEPS, shortName, usesIngredient, type BestLine, type ClientMsg, type Pack, type PlayerView, type PostView, type RoomState } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 import { hush, speak } from "./voice";
 
@@ -155,7 +156,7 @@ export function mountPost(d: PostDeps) {
     const state = d.state();
     const story = x.stories[x.sheet];
     const key = `${x.stage === "heart" ? "read" : x.stage}:${x.step}:${x.stage === "end" ? state.hostId : ""}:${x.stage === "write" ? x.desks.some((k) => k.playerId === d.me()) : ""}`;
-    $("#po-top")!.innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>📜 ${L("Stille Post", "Pass It On")}</h2>${
+    $("#po-top")!.innerHTML = `${brand()}<h2>📜 ${L("Stille Post", "Pass It On")}</h2>${
       x.stage === "write" ? `<span class="chip">${L("Satz", "Sentence")} ${x.step + 1}/5</span><span class="chip rp-clock">⏱ <span data-ends="${x.endsAt}"></span></span>` : x.stage === "end" ? "" : `<span class="chip">${L("Geschichte", "Story")} ${x.sheet + 1}/${x.sheets}</span>`
     }<span class="roomchip" style="margin-left:auto">${esc(state.code)}</span>${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-po="stop">${L("🏁 Beenden", "🏁 Finish")}</button>` : ""}${d.soundButton()}<button class="btn xs ghost" data-act="leave" title="${L("Verlassen", "Leave")}" aria-label="${L("Verlassen", "Leave")}">🚪</button>`;
 

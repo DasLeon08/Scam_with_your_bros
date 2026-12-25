@@ -6,6 +6,7 @@ import {
 import * as art from "./art";
 import { roomSvg } from "./escape.art";
 import { L, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { sfx } from "./sound";
 
 export interface EscapeDeps {
@@ -187,7 +188,7 @@ export function mountEscape(d: EscapeDeps) {
       open = "";
     }
     if (x.done.includes("uv") && open === "fuses") open = "";
-    $("#es-top").innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🔐 ${L("Eingeschlossen!", "Locked In!")}</h2><span class="es-clock" id="es-clock"></span><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-es="stop">${L("Aufgeben", "Give up")}</button>` : ""}`;
+    $("#es-top").innerHTML = `${brand()}<h2>🔐 ${L("Eingeschlossen!", "Locked In!")}</h2><span class="es-clock" id="es-clock"></span><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && x.stage !== "end" ? `<button class="btn xs ghost" data-es="stop">${L("Aufgeben", "Give up")}</button>` : ""}`;
     clock();
     put($("#es-tabs"), ESC_ROOMS.map((r) => `<button type="button" class="${room === r.id ? "on" : ""}" data-es="go" data-v="${r.id}"><span>${r.emoji}</span><b>${esc(r.name[lang()])}</b><i>${s.players.filter((p) => p.connected && (p.id === d.me() ? room : x.where[p.id]) === r.id).map((p) => art.bro(p.color, p.hair, 26, p.hat)).join("")}</i></button>`).join(""));
     const pic = roomSvg(room, x, lang());

@@ -5,6 +5,7 @@ import {
 } from "@bros/shared";
 import * as art from "./art";
 import { L, qu, uiLang } from "./i18n";
+import { brand } from "./logo";
 import { playStep } from "./music";
 import { audio, sfx } from "./sound";
 import { hush } from "./voice";
@@ -329,7 +330,7 @@ export function mountSing(d: SingDeps) {
     }
     if (x.stage === "end" && stageWas !== "end") (x.result!.share >= 55 ? sfx.clap : sfx.oops)();
     stageWas = x.stage;
-    $("#sg-top").innerHTML = `<div class="logo-s">Bros Inc.<small>CALLCENTER</small></div><h2>🎤 ${song && (x.stage === "ready" || x.stage === "sing") ? esc(song.name[uiLang()]) : L("Warteschleifen-Karaoke", "Hold Music Karaoke")}</h2><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && (x.stage === "ready" || x.stage === "sing") ? `<button class="btn xs ghost" data-sg="stop">${L("Abbrechen", "Stop")}</button>` : ""}`;
+    $("#sg-top").innerHTML = `${brand()}<h2>🎤 ${song && (x.stage === "ready" || x.stage === "sing") ? esc(song.name[uiLang()]) : L("Warteschleifen-Karaoke", "Hold Music Karaoke")}</h2><span class="roomchip">${s.code}</span>${d.soundButton()}${isHost() && (x.stage === "ready" || x.stage === "sing") ? `<button class="btn xs ghost" data-sg="stop">${L("Abbrechen", "Stop")}</button>` : ""}`;
     const key = `${x.stage}${x.startAt}${s.hostId}`;
     if (key !== overKey) {
       overKey = key;

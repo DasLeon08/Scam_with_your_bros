@@ -2,7 +2,7 @@
  * What stays after a game: experience, level, unlocked hats and the album of callers.
  * Lives in localStorage (Toki syncs it). Only for looks, so nobody gains anything by cheating.
  */
-import { POSTCARDS, PLAIN_DECOR, cleanDecor, type Decor, BadgeWatcher, HATS, badgeOf, cleanBook, dateOf, LEVELS, cleanWeek, dayBefore, isDate, isPerfect, levelFor, mondayOf, weekBefore, type Badge, type BadgeBook, type GameEvent, type Hat, type RoomState, type PlayerStats, type WeekScore } from "@bros/shared";
+import { NO_LOGO, cleanLogo, POSTCARDS, PLAIN_DECOR, cleanDecor, type Decor, BadgeWatcher, HATS, badgeOf, cleanBook, dateOf, LEVELS, cleanWeek, dayBefore, isDate, isPerfect, levelFor, mondayOf, weekBefore, type Badge, type BadgeBook, type GameEvent, type Hat, type RoomState, type PlayerStats, type WeekScore } from "@bros/shared";
 
 const KEY = "bros.career";
 
@@ -35,6 +35,8 @@ interface Career {
   week: Record<string, number>;
   /** Friends I played with, and their weeks as I last saw them. Stays on this device. */
   mates: Mate[];
+  /** The last logo I have worked on: a new room of mine starts with it. */
+  logo: string;
   /** Postcards I have read (caller ids). */
   mail: string[];
   /** My taste in wallpaper: comes along into every new room. */
@@ -51,7 +53,7 @@ interface Career {
   unseen: number;
 }
 
-const empty = (): Career => ({ xp: 0, mail: [], flight: 0, decor: { ...PLAIN_DECOR }, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
+const empty = (): Career => ({ xp: 0, logo: NO_LOGO, mail: [], flight: 0, decor: { ...PLAIN_DECOR }, paid: [], callers: {}, intel: [], exposed: {}, finales: 0, inventions: {}, endings: [], daily: { date: "", best: 0, stars: 0, streak: 0 }, week: {}, mates: [], deeds: [], hat: "none", badges: cleanBook(null), pin: "", unseen: 0 });
 const count = (x: unknown): Record<string, number> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, n]) => typeof n === "number" && n > 0));
 const texts = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y) => typeof y === "string") : []);
 
@@ -60,6 +62,7 @@ function load(): Career {
     const c = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       xp: Number.isFinite(c.xp) && c.xp > 0 ? Math.floor(c.xp) : 0,
+      logo: cleanLogo(c.logo),
       mail: texts(c.mail),
       decor: cleanDecor(c.decor),
       flight: Number.isFinite(c.flight) && c.flight > 0 ? Math.floor(c.flight) : 0,
@@ -250,6 +253,10 @@ export const newMail = () => myMail().filter((id) => !career.mail.includes(id));
 export function readMail(id: string) {
   if (career.mail.includes(id)) return;
   career.mail.push(id);
+  save();
+}
+export function keepLogo(logo: string) {
+  career.logo = logo;
   save();
 }
 export function decorate(change: Partial<Decor>) {
